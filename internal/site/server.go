@@ -223,6 +223,10 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		c.Header("X-Robots-Tag", "noindex, nofollow")
 		renderer.render(c, "detail.html", DetailPage{Config: s.Config, App: app, RelatedApps: s.ActiveApps(), Canonical: phpCanonicalURL(c.Request.Host, c.Request.URL.Path), LegacyBaseURL: phpPublicBaseURL(requestScheme(c), c.Request.Host), RequestHost: c.Request.Host, InternalLinks: s.LinksFor("preview", "internal", app.Slug, app.Language, c.Request.Host), ExternalLinks: s.LinksFor("preview", "external", app.Slug, app.Language, c.Request.Host)})
 	})
+	feedPage := feedPageHandler(renderer, runtime, opts)
+	for _, feedPath := range []string{"/feed.php", "/feed", "/feed/"} {
+		router.GET(feedPath, feedPage)
+	}
 	public := func(c *gin.Context) {
 		path := strings.ToLower(c.Request.URL.Path)
 		if c.Request.Method != "GET" && c.Request.Method != "HEAD" {
