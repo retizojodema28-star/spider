@@ -258,3 +258,51 @@ func TestSlugFoldsVietnameseDiacritics(t *testing.T) {
 		}
 	}
 }
+
+// 开启 SearchBotOnly 后：搜索引擎蜘蛛拿到与关闭时一致的完整页面，其他请求返回 200 空正文；
+// 健康检查与静态资源不受影响。
+func TestSearchBotOnlyServesContentToSearchBotsOnly(t *testing.T) {
+	rt := testRuntime(t)
+	gated := NewRouterWithRuntime(rt, RouterOptions{AssetRoot: "../../assets", SearchBotOnly: true})
+	open := NewRouterWithRuntime(rt, RouterOptions{AssetRoot: "../../assets"})
+	fetch := func(router http.Handler, path, ua string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", path, nil)
+		r.Host = "partner.example.test"
+		r.Header.Set("User-Agent", ua)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		return w
+	}
+	const browser = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+	bots := []string{
+		"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+		"Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+		"Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)",
+	}
+	for _, path := range []string{"/", "/apps/example?domain=partner.example.test", "/link/", "/index.php?__apk_home_fallback=1"} {
+		for _, ua := range []string{browser, "", "curl/8.5", "WordPress/7.1.5; https://partner.example.test"} {
+			w := fetch(gated, path, ua)
+			if w.Code != 200 || w.Body.Len() != 0 {
+				t.Fatalf("%s UA=%q: code=%d len=%d, want 200 empty", path, ua, w.Code, w.Body.Len())
+			}
+			if got := w.Header().Get("Vary"); got != "User-Agent" {
+				t.Fatalf("%s UA=%q: Vary=%q", path, ua, got)
+			}
+		}
+		for _, ua := range bots {
+			w, want := fetch(gated, path, ua), fetch(open, path, ua)
+			if w.Code != 200 || !strings.Contains(w.Body.String(), "<title>") || w.Body.String() != want.Body.String() {
+				t.Fatalf("%s UA=%q: code=%d, bot page differs from ungated page", path, ua, w.Code)
+			}
+		}
+	}
+	if w := fetch(gated, "/healthz", browser); w.Code != 200 || !strings.Contains(w.Body.String(), `"ok":true`) {
+		t.Fatalf("healthz gated: code=%d body=%q", w.Code, w.Body.String())
+	}
+	if w := fetch(gated, "/health/live", browser); w.Code != 200 || w.Body.String() != "ok\n" {
+		t.Fatalf("health/live gated: code=%d body=%q", w.Code, w.Body.String())
+	}
+	if w := fetch(gated, "/assets/site.css", browser); w.Code != 200 || w.Body.Len() == 0 {
+		t.Fatalf("assets gated: code=%d len=%d", w.Code, w.Body.Len())
+	}
+}

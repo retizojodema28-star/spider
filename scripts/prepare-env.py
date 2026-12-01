@@ -25,6 +25,8 @@ settings = {
     'APP_ENV': 'development' if a.preview or a.existing_preview else 'production',
     'APP_PORT': '18082',
     'ADMIN_ORIGIN': a.admin_origin,
+    # 生产只给搜索引擎蜘蛛输出页面；本地预览要能用浏览器直接看，所以关闭
+    'SEARCH_BOT_ONLY': 'false' if a.preview or a.existing_preview else 'true',
     'ADMIN_USERNAME': 'admin',
     'ADMIN_PASSWORD': secrets.token_urlsafe(32),
     'MYSQL_PASSWORD': 'local-dev-password' if a.existing_preview else secrets.token_hex(24),

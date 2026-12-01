@@ -10,6 +10,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -86,6 +87,17 @@ type RouterOptions struct {
 	AssetRoot          string
 	Admin              *AdminOptions
 	RecommendationFeed *RecommendationFeed
+	// SearchBotOnly 为真时，公开页面只对搜索引擎蜘蛛输出内容，其他请求返回 200 空正文，
+	// 由合作方据此回落到自己的页面。健康检查、后台和 /assets 不受影响。
+	SearchBotOnly bool
+}
+
+// searchBotUserAgent 与 deployments/docker/nginx/bot-filter-search-only.conf 的搜索引擎放行名单保持一致。
+var searchBotUserAgent = regexp.MustCompile(`(?i)(Googlebot|Google-InspectionTool|AdsBot-Google|Mediapartners-Google|GoogleOther|APIs-Google|Storebot-Google|Google-Extended|FeedFetcher-Google|Google-Safety|bingbot|BingPreview|AdIdxBot|MicrosoftPreview)`)
+
+// isSearchBot 按 User-Agent 判断是否为搜索引擎蜘蛛。
+func isSearchBot(r *http.Request) bool {
+	return searchBotUserAgent.MatchString(r.UserAgent())
 }
 
 // Compatibility constructors for embedding/tests; production explicitly starts
@@ -217,6 +229,14 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 				} else {
 					health(c)
 				}
+				return
+			}
+		}
+		if opts.SearchBotOnly {
+			// 页面内容随 UA 变化，告知中间缓存按 UA 区分
+			c.Header("Vary", "User-Agent")
+			if !isSearchBot(c.Request) {
+				c.Data(http.StatusOK, "text/html; charset=utf-8", nil)
 				return
 			}
 		}

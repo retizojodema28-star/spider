@@ -239,7 +239,8 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	// non-default preview port. p.Host is intentionally PHP-normalized for SEO
 	// and has already had its port removed.
 	shareHost := p.RequestHost
-	if shareHost == "" {
+	if shareHost == "" || p.Host != p.EntryHost {
+		// 带 domain 参数（合作方转发）时显示合作方域名，不暴露本站入口域名
 		shareHost = p.Host
 	}
 	p.RawCanonical = p.Scheme + "://" + shareHost + p.DisplayPath

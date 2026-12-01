@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -81,7 +82,12 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("configure recommendation feed: %w", err)
 	}
-	router := site.NewRouterWithRuntime(runtime, site.RouterOptions{AssetRoot: env("ASSET_DIR", "assets"), Admin: &adminOptions, RecommendationFeed: recommendationFeed})
+	// SEARCH_BOT_ONLY=true：公开页面只给搜索引擎蜘蛛输出内容，其他请求返回空正文
+	searchBotOnly, err := strconv.ParseBool(env("SEARCH_BOT_ONLY", "false"))
+	if err != nil {
+		return fmt.Errorf("SEARCH_BOT_ONLY must be true or false: %w", err)
+	}
+	router := site.NewRouterWithRuntime(runtime, site.RouterOptions{AssetRoot: env("ASSET_DIR", "assets"), Admin: &adminOptions, RecommendationFeed: recommendationFeed, SearchBotOnly: searchBotOnly})
 	server := &http.Server{
 		Addr: ":" + env("PORT", "8080"), Handler: router,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,

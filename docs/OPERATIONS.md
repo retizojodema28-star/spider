@@ -36,6 +36,8 @@ Web 启动时迁移数据库、导入必要的中性样例并加载运行时快�
 - `/robots.txt`、`/sitemap.xml`：明确返回 404；未知普通路径仍按兼容规则生成页面。
 - 普通 404 通过 Nginx 内部转到 `/index.php?__apk_home_fallback=1`，最终返回首页内容和 HTTP 200；`robots.txt`、`sitemap.xml` 不参与该兜底。
 
+环境变量 `SEARCH_BOT_ONLY=true`（Compose 生产默认值）时，公开页面只对 User-Agent 属于 Google/Bing 搜索引擎蜘蛛的请求输出内容，名单与 `bot-filter-search-only.conf` 的放行名单一致；其他请求返回 HTTP 200 空正文并带 `Vary: User-Agent`，供合作方回落到自己的页面。`/healthz`、`/health/*`、`/admin` 和 `/assets` 不受影响。`prepare-env.py --preview` 写入 `false`，本地预览仍可用浏览器查看。前置缓存必须按“是否搜索蜘蛛”区分，否则会把空页面缓存给蜘蛛。
+
 详情页图片由本地资源索引提供。缺失图片使用本地样例回退；公开请求不会访问外站图片地址。链接生成遵循既定兼容规则，页面链接使用相对路径或配置的外部完整地址，不写死本机端口。
 
 ## Docker
