@@ -13,7 +13,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sony/gobreaker/v2"
 	xhtml "golang.org/x/net/html"
+	"golang.org/x/sync/singleflight"
 )
 
 const (
@@ -22,10 +24,20 @@ const (
 	recommendationFeedTimeout    = 4 * time.Second
 	recommendationFeedMaxBytes   = 512 << 10
 	recommendationFeedMaxEntries = 256
+	// 失败结果按 key 短暂缓存，避免同一页面反复等待上游。
+	recommendationFeedFailureTTL = 30 * time.Second
+	// 上游连续不可用（网络错误、超时、5xx）达到阈值后熔断，熔断期间所有
+	// 页面直接跳过推荐区块，不再逐个路径等待超时。
+	recommendationFeedTripFailures = 3
+	recommendationFeedOpenPeriod   = 30 * time.Second
 )
+
+// errRecommendationUnavailable 标记上游不可用类错误，只有这类错误计入熔断。
+var errRecommendationUnavailable = errors.New("recommendation feed unavailable")
 
 type cachedRecommendation struct {
 	body      template.HTML
+	err       error
 	expiresAt time.Time
 }
 
@@ -37,8 +49,10 @@ type RecommendationFeed struct {
 	client  *http.Client
 	now     func() time.Time
 
-	mu    sync.Mutex
-	cache map[string]cachedRecommendation
+	mu      sync.Mutex
+	cache   map[string]cachedRecommendation
+	flights singleflight.Group
+	breaker *gobreaker.CircuitBreaker[template.HTML]
 }
 
 func NewRecommendationFeed(rawURL string, client *http.Client) (*RecommendationFeed, error) {
@@ -60,6 +74,14 @@ func NewRecommendationFeed(rawURL string, client *http.Client) (*RecommendationF
 		client:  client,
 		now:     time.Now,
 		cache:   map[string]cachedRecommendation{},
+		breaker: gobreaker.NewCircuitBreaker[template.HTML](gobreaker.Settings{
+			Name:    "recommendation-feed",
+			Timeout: recommendationFeedOpenPeriod,
+			ReadyToTrip: func(counts gobreaker.Counts) bool {
+				return counts.ConsecutiveFailures >= recommendationFeedTripFailures
+			},
+			IsSuccessful: func(err error) bool { return !errors.Is(err, errRecommendationUnavailable) },
+		}),
 	}
 	previousCheck := client.CheckRedirect
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
@@ -80,6 +102,7 @@ func NewRecommendationFeed(rawURL string, client *http.Client) (*RecommendationF
 // Fetch asks the configured feed for the current content domain and original
 // request path. The returned fragment is parsed and rebuilt with an allowlist,
 // then cached briefly so public requests do not depend on upstream latency.
+// 同一 key 的并发请求合并为一次上游请求；失败结果同样短暂缓存。
 func (f *RecommendationFeed) Fetch(ctx context.Context, domain, requestPath string) (template.HTML, error) {
 	if f == nil {
 		return "", nil
@@ -93,14 +116,29 @@ func (f *RecommendationFeed) Fetch(ctx context.Context, domain, requestPath stri
 		requestPath = "/" + requestPath
 	}
 	cacheKey := strings.ToLower(domain) + "\x00" + requestPath
-	now := f.now()
 	f.mu.Lock()
-	if cached, ok := f.cache[cacheKey]; ok && now.Before(cached.expiresAt) {
+	if cached, ok := f.cache[cacheKey]; ok && f.now().Before(cached.expiresAt) {
 		f.mu.Unlock()
-		return cached.body, nil
+		return cached.body, cached.err
 	}
 	f.mu.Unlock()
 
+	value, err, _ := f.flights.Do(cacheKey, func() (any, error) {
+		// 合并后的请求被多个访客共享，不能因发起者断开连接而取消。
+		body, err := f.breaker.Execute(func() (template.HTML, error) {
+			return f.fetch(context.WithoutCancel(ctx), domain, requestPath)
+		})
+		// 熔断拒绝不是该 key 的结果，不写入缓存，熔断恢复后即可重新请求。
+		if !errors.Is(err, gobreaker.ErrOpenState) && !errors.Is(err, gobreaker.ErrTooManyRequests) {
+			f.store(cacheKey, body, err)
+		}
+		return body, err
+	})
+	body, _ := value.(template.HTML)
+	return body, err
+}
+
+func (f *RecommendationFeed) fetch(ctx context.Context, domain, requestPath string) (template.HTML, error) {
 	target := *f.baseURL
 	query := target.Query()
 	query.Set("domain", domain)
@@ -117,9 +155,12 @@ func (f *RecommendationFeed) Fetch(ctx context.Context, domain, requestPath stri
 	req.Header.Set("User-Agent", "apk-html-go-recommendation-feed/1.0")
 	resp, err := f.client.Do(req)
 	if err != nil {
-		return "", fmt.Errorf("request recommendation feed: %w", err)
+		return "", fmt.Errorf("%w: request: %w", errRecommendationUnavailable, err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode >= http.StatusInternalServerError {
+		return "", fmt.Errorf("%w: HTTP %d", errRecommendationUnavailable, resp.StatusCode)
+	}
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		return "", fmt.Errorf("recommendation feed returned HTTP %d", resp.StatusCode)
 	}
@@ -129,7 +170,7 @@ func (f *RecommendationFeed) Fetch(ctx context.Context, domain, requestPath stri
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, recommendationFeedMaxBytes+1))
 	if err != nil {
-		return "", fmt.Errorf("read recommendation feed: %w", err)
+		return "", fmt.Errorf("%w: read: %w", errRecommendationUnavailable, err)
 	}
 	if len(body) > recommendationFeedMaxBytes {
 		return "", errors.New("recommendation feed response is too large")
@@ -141,7 +182,17 @@ func (f *RecommendationFeed) Fetch(ctx context.Context, domain, requestPath stri
 	if strings.TrimSpace(string(safe)) == "" {
 		return "", errors.New("recommendation feed returned no usable content")
 	}
+	return safe, nil
+}
+
+func (f *RecommendationFeed) store(cacheKey string, body template.HTML, err error) {
+	now := f.now()
+	ttl := recommendationFeedCacheTTL
+	if err != nil {
+		ttl = recommendationFeedFailureTTL
+	}
 	f.mu.Lock()
+	defer f.mu.Unlock()
 	if len(f.cache) >= recommendationFeedMaxEntries {
 		for key, cached := range f.cache {
 			if !now.Before(cached.expiresAt) {
@@ -155,9 +206,7 @@ func (f *RecommendationFeed) Fetch(ctx context.Context, domain, requestPath stri
 			delete(f.cache, key)
 		}
 	}
-	f.cache[cacheKey] = cachedRecommendation{body: safe, expiresAt: now.Add(recommendationFeedCacheTTL)}
-	f.mu.Unlock()
-	return safe, nil
+	f.cache[cacheKey] = cachedRecommendation{body: body, err: err, expiresAt: now.Add(ttl)}
 }
 
 var recommendationAllowedTags = map[string]bool{

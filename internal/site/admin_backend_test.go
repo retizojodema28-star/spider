@@ -32,6 +32,7 @@ type adminHarness struct {
 	cookie      *http.Cookie
 	csrf        string
 	assets, lan string
+	host        string // 请求 Host，空值为 preview.test
 }
 
 func newAdminHarness(t *testing.T, db *gorm.DB) *adminHarness {
@@ -111,7 +112,11 @@ func (h *adminHarness) request(method, path string, body any, origin, csrf strin
 			h.t.Fatal(err)
 		}
 	}
-	r := httptest.NewRequest(method, "http://preview.test"+path, bytes.NewReader(data))
+	host := h.host
+	if host == "" {
+		host = "preview.test"
+	}
+	r := httptest.NewRequest(method, "http://"+host+path, bytes.NewReader(data))
 	r.Header.Set("Content-Type", "application/json")
 	if origin != "" {
 		r.Header.Set("Origin", origin)

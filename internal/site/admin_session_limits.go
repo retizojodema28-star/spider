@@ -3,7 +3,6 @@ package site
 import (
 	"context"
 	"errors"
-	"net"
 	"sync"
 	"time"
 
@@ -34,10 +33,7 @@ const (
 // anonymous session is not a rate-limit exemption. Bound concurrent expensive
 // work across all peers as well as each peer's attempts and the peer map itself.
 func (a *adminServer) beginLogin(c *gin.Context) bool {
-	host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
-	if err != nil {
-		host = c.Request.RemoteAddr
-	}
+	host := c.ClientIP()
 	now := time.Now()
 	a.limits.mu.Lock()
 	defer a.limits.mu.Unlock()
@@ -74,13 +70,11 @@ func (a *adminServer) endLogin() {
 	a.limits.mu.Unlock()
 }
 
-// Rate limiting is based on the socket peer, never spoofable forwarding headers.
-// The map is bounded even under a flood of distinct source addresses.
+// 限速按客户端 IP 计算：只有来自受信私网代理（Nginx）的 X-Real-IP 会被采用，
+// 公网对端自带的转发头一律忽略。The map is bounded even under a flood of
+// distinct source addresses.
 func (a *adminServer) allowAnonymous(c *gin.Context) bool {
-	host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
-	if err != nil {
-		host = c.Request.RemoteAddr
-	}
+	host := c.ClientIP()
 	now := time.Now()
 	a.limits.mu.Lock()
 	defer a.limits.mu.Unlock()

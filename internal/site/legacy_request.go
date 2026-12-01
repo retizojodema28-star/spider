@@ -481,6 +481,24 @@ func legacyQuery(raw string) map[string]string {
 	return q
 }
 
+// legacyRequestHosts 返回内容域名（`domain` 参数优先，否则为入口 Host）与入口
+// Host。语言绑定和站点配置都按这个顺序解析，保证同一请求取到同一套域名配置。
+func legacyRequestHosts(r *http.Request) (host, entryHost string) {
+	raw := r.RequestURI
+	if raw == "" {
+		raw = r.URL.RequestURI()
+	}
+	entryHost = normalizePHPHost(r.Host)
+	if entryHost == "" {
+		entryHost = "localhost"
+	}
+	host = entryHost
+	if domain := normalizePHPDomain(legacyQuery(raw)["domain"]); domain != "" {
+		host = domain
+	}
+	return host, entryHost
+}
+
 func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot) LegacyPage {
 	p := LegacyPage{RequestHost: r.Host}
 	p.RequestURI = r.RequestURI
@@ -488,14 +506,7 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot) LegacyPage
 		p.RequestURI = r.URL.RequestURI()
 	}
 	q := legacyQuery(p.RequestURI)
-	p.EntryHost = normalizePHPHost(r.Host)
-	if p.EntryHost == "" {
-		p.EntryHost = "localhost"
-	}
-	p.Host = p.EntryHost
-	if domain := normalizePHPDomain(q["domain"]); domain != "" {
-		p.Host = domain
-	}
+	p.Host, p.EntryHost = legacyRequestHosts(r)
 	p.Scheme = legacyRequestScheme(r)
 	path := p.RequestURI
 	p.HomeFallback = q["__apk_home_fallback"] == "1"

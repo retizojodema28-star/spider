@@ -6,9 +6,14 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"errors"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
+
+	"github.com/sony/gobreaker/v2"
 )
 
 func TestPublicRecommendationFeedAddsOriginalDomainAndPath(t *testing.T) {
@@ -129,5 +134,114 @@ func TestRecommendationRequestPathPreservesOriginalCase(t *testing.T) {
 	r = httptest.NewRequest(http.MethodGet, "http://outside.example/Apps/MixedCase.html?feed=1", nil)
 	if got := recommendationRequestPath(r); got != "/Apps/MixedCase.html" {
 		t.Fatalf("direct recommendation path = %q", got)
+	}
+}
+
+// 失败结果按 key 缓存 30 秒；4xx 属于内容问题，不触发熔断。
+func TestRecommendationFeedCachesFailuresBriefly(t *testing.T) {
+	var hits atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		http.NotFound(w, r)
+	}))
+	defer upstream.Close()
+	feed, err := NewRecommendationFeed(upstream.URL, upstream.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	feed.now = func() time.Time { return now }
+	for i := 0; i < 2; i++ {
+		if _, err := feed.Fetch(context.Background(), "example.com", "/same"); err == nil {
+			t.Fatal("404 feed returned no error")
+		}
+	}
+	if hits.Load() != 1 {
+		t.Fatalf("failed result not cached: %d upstream hits", hits.Load())
+	}
+	now = now.Add(recommendationFeedFailureTTL + time.Second)
+	_, _ = feed.Fetch(context.Background(), "example.com", "/same")
+	if hits.Load() != 2 {
+		t.Fatalf("failed result cached past its TTL: %d upstream hits", hits.Load())
+	}
+	for i := 0; i < recommendationFeedTripFailures+2; i++ {
+		_, _ = feed.Fetch(context.Background(), "example.com", fmt.Sprintf("/other-%d", i))
+	}
+	if want := int32(2 + recommendationFeedTripFailures + 2); hits.Load() != want {
+		t.Fatalf("4xx tripped the breaker: %d upstream hits, want %d", hits.Load(), want)
+	}
+}
+
+// 同一 key 的并发请求只打一次上游，且共享结果。
+func TestRecommendationFeedMergesConcurrentRequests(t *testing.T) {
+	var hits atomic.Int32
+	entered, release := make(chan struct{}, 1), make(chan struct{})
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		entered <- struct{}{}
+		<-release
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = fmt.Fprint(w, `<p>Shared</p>`)
+	}))
+	defer upstream.Close()
+	feed, err := NewRecommendationFeed(upstream.URL, upstream.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	const callers = 5
+	results := make(chan string, callers)
+	var wg sync.WaitGroup
+	fetch := func() {
+		defer wg.Done()
+		body, err := feed.Fetch(context.Background(), "example.com", "/merged")
+		if err != nil {
+			results <- "error: " + err.Error()
+			return
+		}
+		results <- string(body)
+	}
+	wg.Add(callers)
+	go fetch()
+	<-entered
+	for i := 1; i < callers; i++ {
+		go fetch()
+	}
+	time.Sleep(100 * time.Millisecond) // 让其余调用方加入同一次请求
+	close(release)
+	wg.Wait()
+	close(results)
+	for body := range results {
+		if body != "<p>Shared</p>" {
+			t.Fatalf("merged caller result = %q", body)
+		}
+	}
+	if hits.Load() != 1 {
+		t.Fatalf("concurrent requests not merged: %d upstream hits", hits.Load())
+	}
+}
+
+// 上游连续不可用后熔断：新路径不再逐个等待上游，而是立即跳过。
+func TestRecommendationFeedOpensBreakerWhenUpstreamUnavailable(t *testing.T) {
+	var hits atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer upstream.Close()
+	feed, err := NewRecommendationFeed(upstream.URL, upstream.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < recommendationFeedTripFailures; i++ {
+		if _, err := feed.Fetch(context.Background(), "example.com", fmt.Sprintf("/down-%d", i)); !errors.Is(err, errRecommendationUnavailable) {
+			t.Fatalf("5xx not classified as unavailable: %v", err)
+		}
+	}
+	_, err = feed.Fetch(context.Background(), "example.com", "/new-path")
+	if !errors.Is(err, gobreaker.ErrOpenState) {
+		t.Fatalf("breaker not open after consecutive failures: %v", err)
+	}
+	if hits.Load() != recommendationFeedTripFailures {
+		t.Fatalf("open breaker still requested upstream: %d hits", hits.Load())
 	}
 }

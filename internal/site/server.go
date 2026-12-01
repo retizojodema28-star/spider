@@ -118,7 +118,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 	router := gin.New()
 	router.RedirectTrailingSlash = false
 	router.RedirectFixedPath = false
-	_ = router.SetTrustedProxies(nil)
+	trustLocalProxies(router)
 	router.Use(gin.Recovery(), func(c *gin.Context) { c.Header("X-Content-Type-Options", "nosniff"); c.Next() })
 	health := func(c *gin.Context) {
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
@@ -218,7 +218,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 			c.Status(503)
 			return
 		}
-		cfg := s.ConfigForHost(c.Request.Host)
+		cfg := s.ConfigForHost(legacyRequestHosts(c.Request))
 		snapshot := publicSnapshot(s, cfg)
 		snapshot.LocalImageFiles = s.LocalImageFiles
 		snapshot.MaxRelatedLinks = &cfg.MaxRelatedLinks
@@ -270,6 +270,16 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 	router.GET("/health/startup", public)
 	router.NoRoute(public)
 	return router
+}
+
+// trustLocalProxies 让 c.ClientIP() 只采用同机/私网 Nginx 传来的 X-Real-IP
+// （Nginx 总是用 realip 之后的 $remote_addr 覆盖该头）；公网对端自带的转发头
+// 一律忽略。网段与 deployments/docker/nginx/default.conf 的 set_real_ip_from 一致。
+func trustLocalProxies(router *gin.Engine) {
+	router.RemoteIPHeaders = []string{"X-Real-IP"}
+	if err := router.SetTrustedProxies([]string{"127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"}); err != nil {
+		panic(err)
+	}
 }
 
 func envOr(key, fallback string) string {

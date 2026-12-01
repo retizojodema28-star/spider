@@ -146,3 +146,32 @@ func TestSampleLinksDoNotLeakIntoFormalHub(t *testing.T) {
 		}
 	}
 }
+
+// 反代接入时入口 Host 是本站、domain 参数是对方域名：站点配置、语言与图片
+// 绑定都必须按对方域名解析，未绑定时才回退入口 Host。
+func TestConfigForHostPrefersDomainParameterBinding(t *testing.T) {
+	s := &Snapshot{
+		Config:         SiteConfig{SiteKey: "default", DefaultLanguage: "id", ImageBasePath: "/assets"},
+		Configs:        []SiteConfig{{SiteKey: "default"}, {SiteKey: "partner", RoutePrefix: "apk"}, {SiteKey: "entry", RoutePrefix: "entry"}},
+		DomainBindings: []DomainBinding{{Domain: "partner.example", SiteKey: "partner", Language: "en"}, {Domain: "entry.example", SiteKey: "entry", Language: "th"}},
+		ImageBindings:  []DomainImageBinding{{Domain: "partner.example", ImageBasePath: "/assets/partner"}, {Domain: "entry.example", ImageBasePath: "/assets/entry"}},
+	}
+	for _, tc := range []struct {
+		target, site, lang, images string
+	}{
+		{"http://entry.example:18082/apps/x?domain=Partner.Example", "partner", "en", "/assets/partner"},
+		{"http://entry.example/apps/x?domain=unbound.example", "entry", "th", "/assets/entry"},
+		{"http://entry.example/apps/x", "entry", "th", "/assets/entry"},
+		{"http://other.example/apps/x", "default", "id", "/assets"},
+	} {
+		r := httptest.NewRequest(http.MethodGet, tc.target, nil)
+		cfg := s.ConfigForHost(legacyRequestHosts(r))
+		if cfg.SiteKey != tc.site || cfg.DefaultLanguage != tc.lang || cfg.ImageBasePath != tc.images {
+			t.Errorf("%s: site=%q lang=%q images=%q", tc.target, cfg.SiteKey, cfg.DefaultLanguage, cfg.ImageBasePath)
+		}
+		page := legacyRequest(r, cfg, LegacySnapshot{DomainBindings: s.DomainBindings, LanguageBank: &LanguageBank{}})
+		if page.RequestedLanguage != tc.lang {
+			t.Errorf("%s: page language %q, config language %q", tc.target, page.RequestedLanguage, tc.lang)
+		}
+	}
+}

@@ -316,6 +316,13 @@ func (a *adminServer) sessionInfo(c *gin.Context) {
 	adminOK(c, gin.H{"authenticated": s.UserID != 0, "csrf_token": s.CSRF, "expires_at": s.ExpiresAt})
 }
 
+// adminHost 判断请求是否发往 ADMIN_ORIGIN 的域名。端口不参与比较：前置
+// 代理可能改写端口，跨站写操作仍由 originOK 按完整 Origin 校验。
+func (a *adminServer) adminHost(c *gin.Context) bool {
+	want, err := url.Parse(a.opts.Origin)
+	return err == nil && snapshotHost(c.Request.Host) == snapshotHost(want.Host)
+}
+
 func (a *adminServer) originOK(c *gin.Context) bool {
 	if c.GetHeader("Sec-Fetch-Site") == "cross-site" {
 		return false

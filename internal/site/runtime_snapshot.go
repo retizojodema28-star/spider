@@ -214,25 +214,34 @@ func snapshotHost(host string) string {
 	return strings.ToLower(strings.TrimSuffix(strings.Trim(host, "[]"), "."))
 }
 
-func (s *Snapshot) ConfigForHost(host string) SiteConfig {
+// ConfigForHost 按候选域名的先后顺序解析站点配置：先命中绑定的域名生效。
+// 公开请求传入 (domain 参数域名, 入口 Host)，与语言绑定的解析顺序一致。
+func (s *Snapshot) ConfigForHost(hosts ...string) SiteConfig {
 	cfg := s.Config
-	host = snapshotHost(host)
-	for _, b := range s.DomainBindings {
-		if b.Domain == host {
-			for _, v := range s.Configs {
-				if v.SiteKey == b.SiteKey {
-					cfg = v
-					break
+domains:
+	for _, host := range hosts {
+		host = snapshotHost(host)
+		for _, b := range s.DomainBindings {
+			if b.Domain == host {
+				for _, v := range s.Configs {
+					if v.SiteKey == b.SiteKey {
+						cfg = v
+						break
+					}
 				}
+				cfg.DefaultLanguage = b.Language
+				break domains
 			}
-			cfg.DefaultLanguage = b.Language
-			break
 		}
 	}
-	for _, b := range s.ImageBindings {
-		if b.Domain == host {
-			cfg.ImageBasePath = b.ImageBasePath
-			break
+images:
+	for _, host := range hosts {
+		host = snapshotHost(host)
+		for _, b := range s.ImageBindings {
+			if b.Domain == host {
+				cfg.ImageBasePath = b.ImageBasePath
+				break images
+			}
 		}
 	}
 	return cfg

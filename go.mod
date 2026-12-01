@@ -6,8 +6,10 @@ require (
 	github.com/bingo-project/component-base v0.5.1
 	github.com/gin-gonic/gin v1.11.0
 	github.com/go-sql-driver/mysql v1.9.3
+	github.com/sony/gobreaker/v2 v2.4.0
 	golang.org/x/crypto v0.45.0
 	golang.org/x/net v0.47.0
+	golang.org/x/sync v0.19.0
 	golang.org/x/sys v0.39.0
 	gorm.io/driver/mysql v1.6.0
 	gorm.io/driver/sqlite v1.6.0

@@ -211,6 +211,8 @@ func TestReviewFollowupCanonicalProductionOrigin(t *testing.T) {
 				t.Fatalf("options: %+v", opts)
 			}
 			h.router = gin.New()
+			// 后台只在 ADMIN_ORIGIN 的域名下提供，请求 Host 与浏览器一致。
+			h.host = strings.TrimPrefix(tc.canonical, "https://")
 			if err := RegisterAdminRoutes(h.router, h.rt, opts); err != nil {
 				t.Fatal(err)
 			}
@@ -455,5 +457,66 @@ func TestReviewFollowupRegularFileOpenRejectsFIFOAndSymlink(t *testing.T) {
 			}
 			t.Fatalf("special-file open blocked: %s", path)
 		}
+	}
+}
+
+// 配置 ADMIN_ORIGIN 后，其他接入域名下的 /admin 不存在（交给公开兜底）。
+func TestAdminHiddenOutsideConfiguredOriginHost(t *testing.T) {
+	h := newAdminHarness(t, nil)
+	h.router = gin.New()
+	if err := RegisterAdminRoutes(h.router, h.rt, AdminOptions{Origin: "https://admin.example"}); err != nil {
+		t.Fatal(err)
+	}
+	for _, host := range []string{"preview.test", "partner.example", "admin.example.evil"} {
+		h.host = host
+		for _, path := range []string{"/admin/", "/admin/api/session"} {
+			if w, _ := h.request("GET", path, nil, "", ""); w.Code != 404 {
+				t.Errorf("%s%s exposed: %d", host, path, w.Code)
+			}
+		}
+	}
+	h.host = "ADMIN.example:8443"
+	if w, _ := h.request("GET", "/admin/", nil, "", ""); w.Code != 200 {
+		t.Fatalf("admin host rejected: %d", w.Code)
+	}
+}
+
+// 登录限速按访客 IP：只采信私网 Nginx 传来的 X-Real-IP，公网对端伪造的头无效。
+func TestAdminLoginLimitUsesClientIPFromTrustedProxyOnly(t *testing.T) {
+	h := newAdminHarness(t, nil)
+	session := h.call("GET", "/admin/api/session", nil, 200)
+	csrf := session["data"].(map[string]any)["csrf_token"].(string)
+	cookie := *h.cookie
+	body, _ := json.Marshal(map[string]any{"username": "unknown-limit-user", "password": "incorrect"})
+	login := func(peer, realIP string) int {
+		r := httptest.NewRequest("POST", "http://preview.test/admin/api/session/login", bytes.NewReader(body))
+		r.RemoteAddr = peer + ":40000"
+		r.Header.Set("Origin", "http://preview.test")
+		r.Header.Set("X-CSRF-Token", csrf)
+		r.Header.Set("X-Real-IP", realIP)
+		r.AddCookie(&cookie)
+		w := httptest.NewRecorder()
+		h.router.ServeHTTP(w, r)
+		return w.Code
+	}
+	const nginx = "172.18.0.3"
+	for i := 0; i < adminLoginAttemptsPerMinute; i++ {
+		if code := login(nginx, "203.0.113.7"); code == 429 {
+			t.Fatalf("attempt %d limited early", i+1)
+		}
+	}
+	if code := login(nginx, "203.0.113.7"); code != 429 {
+		t.Fatalf("same visitor behind nginx not limited: %d", code)
+	}
+	if code := login(nginx, "203.0.113.8"); code == 429 {
+		t.Fatal("another visitor behind nginx shares the limit")
+	}
+	for i := 0; i < adminLoginAttemptsPerMinute; i++ {
+		if code := login("198.51.100.9", fmt.Sprintf("203.0.113.%d", 100+i)); code == 429 {
+			t.Fatalf("public peer attempt %d limited early", i+1)
+		}
+	}
+	if code := login("198.51.100.9", "203.0.113.250"); code != 429 {
+		t.Fatalf("spoofed X-Real-IP from a public peer bypassed the limit: %d", code)
 	}
 }

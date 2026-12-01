@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -19,6 +20,8 @@ func RegisterAdminRoutes(router *gin.Engine, runtime *Runtime, opts AdminOptions
 	if router == nil || runtime == nil || runtime.Snapshot() == nil {
 		return fmt.Errorf("admin requires router and initialized runtime")
 	}
+	// 登录限速依赖 c.ClientIP()；gin.New() 默认信任任意来源的转发头，这里强制收紧。
+	trustLocalProxies(router)
 	if opts.Origin != "" {
 		u, err := parseAdminOrigin(opts.Origin)
 		if err != nil {
@@ -44,6 +47,12 @@ func RegisterAdminRoutes(router *gin.Engine, runtime *Runtime, opts AdminOptions
 	}
 	group := router.Group("/admin")
 	group.Use(func(c *gin.Context) {
+		// 配置了 ADMIN_ORIGIN 时，后台只在该域名下存在；其他接入域名访问
+		// /admin 按普通 404 处理（Nginx 会转为首页兜底），不暴露登录页。
+		if a.opts.Origin != "" && !a.adminHost(c) {
+			c.AbortWithStatus(http.StatusNotFound)
+			return
+		}
 		c.Header("Cache-Control", "no-store")
 		c.Header("X-Content-Type-Options", "nosniff")
 		c.Header("X-Frame-Options", "DENY")
