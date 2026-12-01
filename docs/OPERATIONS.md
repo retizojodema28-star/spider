@@ -47,7 +47,7 @@ docker compose -f deployments/docker/docker-compose.yaml ps
 curl -fsS http://127.0.0.1:18082/healthz
 ```
 
-公开入口由 Nginx 使用宿主机 `18082`，Go Web 仅在 Compose 内部监听 `8080`；Worker 健康检查使用容器内部端口 `8081`；MySQL 不发布宿主机端口。Nginx 不按 User-Agent 拦截请求（合作方需要在服务端调用页面再嵌入），只对每个访客 IP 使用 `10r/s`、`burst=40` 限速。访问日志写入 `nginx_logs` 卷，记录请求域名、路径、Referer、User-Agent、状态码和耗时。
+公开入口由 Nginx 使用宿主机 `18082`，Go Web 仅在 Compose 内部监听 `8080`；Worker 健康检查使用容器内部端口 `8081`；MySQL 不发布宿主机端口。Nginx 对 Google/Bing 搜索爬虫放行，对其他通用爬虫和采集器返回 403，并对每个 IP 使用 `10r/s`、`burst=40` 限速。访问日志写入 `nginx_logs` 卷，记录请求域名、路径、Referer、User-Agent、状态码和耗时。
 
 外部转发工具必须在工程目录之外启动。Go 工程只提供本地 `18082` 端口，由 Nginx 接收入站请求，不保存转发服务端地址、认证信息或外部端口配置。
 
