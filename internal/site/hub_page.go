@@ -224,7 +224,7 @@ func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time
 				if link.Domain != "" {
 					d = link.Domain
 				}
-				link.Anchor = map[string]string{"id": "cek di sini", "en": "check here", "th": "ตรวจสอบที่นี่", "vn": "kiem tra tai day"}[lang]
+				link.Anchor = map[string]string{"id": "cek di sini", "en": "check here", "th": "ตรวจสอบที่นี่", "vn": "kiểm tra tại đây"}[lang]
 				a.Link = &link
 			}
 			repl := strings.NewReplacer("{brand}", brand, "{domain}", d, "{date}", contentDate)
@@ -269,7 +269,7 @@ func hubTitle(suffix, brand string) string {
 	return legacyTrim(brand + " " + suffix)
 }
 func hubSlug(s string) string {
-	s = strings.Trim(legacyLower(hubSlugPattern.ReplaceAllString(s, "-")), "-")
+	s = strings.Trim(legacyLower(hubSlugPattern.ReplaceAllString(foldLatinDiacritics(s), "-")), "-")
 	if s == "" {
 		return "apk"
 	}
@@ -327,7 +327,7 @@ func hubJSONLD(p *HubPage) {
 	for _, f := range p.FAQ {
 		faq = append(faq, map[string]any{"@type": "Question", "name": f.Question, "acceptedAnswer": map[string]any{"@type": "Answer", "text": f.Answer}})
 	}
-	for _, data := range []any{map[string]any{"@context": "https://schema.org", "@type": "CollectionPage", "name": p.Title, "inLanguage": p.Language, "url": p.PageURL, "description": p.Description, "image": p.Images.Screenshots, "mainEntity": map[string]any{"@type": "ItemList", "numberOfItems": len(items), "itemListElement": items}}, map[string]any{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs}, map[string]any{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq}} {
+	for _, data := range []any{map[string]any{"@context": "https://schema.org", "@type": "CollectionPage", "name": p.Title, "inLanguage": htmlLanguage(p.Language), "url": p.PageURL, "description": p.Description, "image": p.Images.Screenshots, "mainEntity": map[string]any{"@type": "ItemList", "numberOfItems": len(items), "itemListElement": items}}, map[string]any{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs}, map[string]any{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq}} {
 		// Escape HTML delimiters while retaining identical parsed JSON values.
 		b, _ := json.Marshal(data)
 		p.JSONLD = append(p.JSONLD, template.JS(b))
@@ -336,9 +336,5 @@ func hubJSONLD(p *HubPage) {
 
 // RenderHubPage also supports callers without the server's pageRenderer.
 func RenderHubPage(w io.Writer, page HubPage) error {
-	t, err := template.ParseFS(templateFiles, "templates/hub.html")
-	if err != nil {
-		return err
-	}
-	return t.ExecuteTemplate(w, "hub.html", page)
+	return parsePageTemplates().ExecuteTemplate(w, "hub.html", page)
 }

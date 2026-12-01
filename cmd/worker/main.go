@@ -68,7 +68,7 @@ func run() error {
 	if root == "" {
 		root = "data/lan"
 	}
-	langs := []string{"id"}
+	langs := []string{"vn", "id"}
 	if raw := os.Getenv("LANGUAGES"); raw != "" {
 		langs = strings.Split(raw, ",")
 	}

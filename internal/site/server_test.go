@@ -2,21 +2,13 @@ package site
 
 import (
 	"bytes"
-	"encoding/json"
-	"html/template"
 	"strings"
 	"testing"
 	"time"
 )
 
 func TestDetailPageKeepsOriginalDownloadAnchor(t *testing.T) {
-	renderer := pageRenderer{templates: template.Must(template.New("pages").Funcs(template.FuncMap{
-		"requestImage": func(path string) string { return "/assets/" + strings.TrimPrefix(path, "/") },
-		"json": func(value any) template.JS {
-			data, _ := json.Marshal(value)
-			return template.JS(data)
-		},
-	}).ParseFS(templateFiles, "templates/*.html"))}
+	renderer := pageRenderer{templates: parsePageTemplates()}
 	app := DetailPage{Config: SiteConfig{DisplayName: "APK Hub"}, Canonical: "https://example.test/apps/sample-app", LegacyBaseURL: "http://example.test", App: App{
 		Slug: "sample-app", Name: "Sample App", PackageName: "example.sample", Developer: "Example",
 		Version: "1.0", Category: "Puzzle", Language: "id", Description: "Contoh deskripsi.",
@@ -38,13 +30,7 @@ func TestDetailPageKeepsOriginalDownloadAnchor(t *testing.T) {
 }
 
 func TestDetailPageRendersExternalLinksOnlyAndNoSourceURL(t *testing.T) {
-	renderer := pageRenderer{templates: template.Must(template.New("pages").Funcs(template.FuncMap{
-		"requestImage": func(path string) string { return "/assets/" + strings.TrimPrefix(path, "/") },
-		"json": func(value any) template.JS {
-			data, _ := json.Marshal(value)
-			return template.JS(data)
-		},
-	}).ParseFS(templateFiles, "templates/*.html"))}
+	renderer := pageRenderer{templates: parsePageTemplates()}
 	data := DetailPage{
 		Config:        SiteConfig{DisplayName: "APK Hub"},
 		Canonical:     "https://example.test/apps/sample-app",

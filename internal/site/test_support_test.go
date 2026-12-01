@@ -3,7 +3,6 @@ package site
 import (
 	"bytes"
 	"encoding/json"
-	"html/template"
 	"path/filepath"
 	"strconv"
 	"testing"
@@ -28,10 +27,7 @@ func legacyTestApps() []App {
 
 func legacyRenderForTest(t *testing.T, page LegacyPage) string {
 	t.Helper()
-	tpl := template.Must(template.New("pages").Funcs(template.FuncMap{
-		"requestImage": func(path string) string { return "/assets/" + path },
-		"json":         func(value any) template.JS { data, _ := json.Marshal(value); return template.JS(data) },
-	}).ParseFS(templateFiles, "templates/*.html"))
+	tpl := parsePageTemplates()
 	var body bytes.Buffer
 	if err := tpl.ExecuteTemplate(&body, "legacy.html", page); err != nil {
 		t.Fatal(err)

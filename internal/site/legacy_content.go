@@ -9,12 +9,12 @@ import (
 
 var legacyCategories = []string{"productivity", "tools", "education", "health", "music"}
 var legacyCategoryText = map[string]map[string]string{
-	"productivity": {"en": "Productivity", "id": "Produktivitas", "th": "เพิ่มประสิทธิภาพ", "vn": "Nang suat"},
-	"tools":        {"en": "Tools", "id": "Alat", "th": "เครื่องมือ", "vn": "Cong cu"},
-	"education":    {"en": "Education", "id": "Pendidikan", "th": "การศึกษา", "vn": "Giao duc"},
-	"health":       {"en": "Health", "id": "Kesehatan", "th": "สุขภาพ", "vn": "Suc khoe"},
-	"music":        {"en": "Music", "id": "Musik", "th": "เพลง", "vn": "Am nhac"},
-	"apps":         {"en": "Apps", "id": "Aplikasi", "th": "แอป", "vn": "Ung dung"},
+	"productivity": {"en": "Productivity", "id": "Produktivitas", "th": "เพิ่มประสิทธิภาพ", "vn": "Năng suất"},
+	"tools":        {"en": "Tools", "id": "Alat", "th": "เครื่องมือ", "vn": "Công cụ"},
+	"education":    {"en": "Education", "id": "Pendidikan", "th": "การศึกษา", "vn": "Giáo dục"},
+	"health":       {"en": "Health", "id": "Kesehatan", "th": "สุขภาพ", "vn": "Sức khỏe"},
+	"music":        {"en": "Music", "id": "Musik", "th": "เพลง", "vn": "Âm nhạc"},
+	"apps":         {"en": "Apps", "id": "Aplikasi", "th": "แอป", "vn": "Ứng dụng"},
 }
 
 func legacyCategory(category, lang string) string {
@@ -79,7 +79,7 @@ func legacyTitle(brand, hash, lang string, s LegacySnapshot) string {
 	case "th":
 		return brand + " ดาวน์โหลด APK - แอป Android หมวด" + category
 	case "vn":
-		return brand + " Tai APK - Ung dung Android " + category
+		return brand + " Tải APK - Ứng dụng Android " + category
 	default:
 		return brand + " APK Download - " + category + " Android App"
 	}

@@ -9,6 +9,10 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 var phpKeywordSuffixes = []string{
@@ -60,7 +64,30 @@ func phpKeywordChips(words []string, hash, brand string) []string {
 }
 
 func slugifyPHP(value string) string {
-	return strings.Trim(nonAlphaNum.ReplaceAllString(legacyLower(value), "-"), "-")
+	return strings.Trim(nonAlphaNum.ReplaceAllString(legacyLower(foldLatinDiacritics(value)), "-"), "-")
+}
+
+// foldLatinDiacritics 去掉拉丁字母上的声调/变音符号（越南语 "Ghi chú" → "Ghi chu"，
+// đ/Đ → d/D），用于生成 URL 路径；ASCII 与泰语等非拉丁文字原样保留。
+func foldLatinDiacritics(value string) string {
+	var b strings.Builder
+	for _, r := range value {
+		switch {
+		case r == 'đ':
+			b.WriteByte('d')
+		case r == 'Đ':
+			b.WriteByte('D')
+		case r < utf8.RuneSelf || !unicode.Is(unicode.Latin, r):
+			b.WriteRune(r)
+		default:
+			for _, d := range norm.NFD.String(string(r)) {
+				if !unicode.Is(unicode.Mn, d) {
+					b.WriteRune(d)
+				}
+			}
+		}
+	}
+	return b.String()
 }
 
 var nonAlphaNum = regexp.MustCompile(`[^a-z0-9]+`)

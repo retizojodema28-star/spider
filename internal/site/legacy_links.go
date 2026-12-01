@@ -165,7 +165,7 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 			case "th":
 				title = "รายการ APK " + title
 			case "vn":
-				title = "Danh sach APK " + legacyLower(title)
+				title = "Danh sách APK " + legacyLower(title)
 			default:
 				title += " APK List"
 			}
@@ -215,7 +215,7 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 		}
 		if len(p.SubdomainLinks) == 0 {
 			root := legacyRootDomain(p.Host, s.Hosts)
-			names := map[string][]string{"id": {"aplikasi", "unduhan", "aman", "pembaruan", "ulasan"}, "en": {"Apps", "Download", "Safe", "Update", "Review"}, "th": {"แอป", "ดาวน์โหลด", "ปลอดภัย", "อัปเดต", "รีวิว"}, "vn": {"ung dung", "tai ve", "an toan", "cap nhat", "danh gia"}}
+			names := map[string][]string{"id": {"aplikasi", "unduhan", "aman", "pembaruan", "ulasan"}, "en": {"Apps", "Download", "Safe", "Update", "Review"}, "th": {"แอป", "ดาวน์โหลด", "ปลอดภัย", "อัปเดต", "รีวิว"}, "vn": {"ứng dụng", "tải về", "an toàn", "cập nhật", "đánh giá"}}
 			texts := names[p.Language]
 			if texts == nil {
 				texts = names["en"]
@@ -228,7 +228,7 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 				case "th":
 					title = "มิเรอร์" + texts[i]
 				case "vn":
-					title = "Ban sao " + texts[i]
+					title = "Bản sao " + texts[i]
 				}
 				p.SubdomainLinks = append(p.SubdomainLinks, LegacyLink{Title: title, Path: "//" + sub + "." + root + "/apps"})
 			}
@@ -295,7 +295,7 @@ func legacyNavWord(s string) string {
 	if legacyDomainWord.MatchString(s) {
 		return strings.Split(legacyLower(s), ".")[0]
 	}
-	return legacyRouteWord(legacyTrim(s))
+	return legacyRouteWord(foldLatinDiacritics(legacyTrim(s)))
 }
 
 func legacyRootDomain(host string, hosts []string) string {

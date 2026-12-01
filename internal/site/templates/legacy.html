@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{.Language}}">
+<html lang="{{htmlLang .Language}}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{.Title}}</title><meta name="theme-color" content="#24cd77">
@@ -67,7 +67,7 @@ body{background:#f7f8fa}.detail-page{padding-bottom:30px}.detail-main{background
 <nav class="breadcrumbs" aria-label="Breadcrumb"><a {{.Href .HomeURL}}>{{.Labels.home}}</a><span>/</span><a {{.Href .GameURL}}>{{.Labels.games}}</a><span>/</span><a {{.Href .CategoryURL}}>{{.Labels.category}}</a><span>/</span><strong>{{.Brand}}</strong></nav>
 <div class="detail-grid"><div class="detail-main">
 <section class="app-hero">{{if .Images.Primary}}<img class="hero-icon" src="{{.Images.Primary}}" alt="{{.Brand}} APK image">{{end}}<div class="hero-copy"><h1>{{.Brand}}</h1><a class="developer-link" href="#apk-info">{{.Brand}}</a><p class="version-line">{{.Version}} · Android</p><div class="tag-row"><span class="tag">✓ {{.Labels.partner}}</span><span class="tag">✓ {{.Labels.trusted}}</span></div></div><div class="hero-rating"><strong>★ {{.RatingText}}</strong><span>{{.RatingCount}} {{.Labels.reviews}}</span></div><div class="hero-action"><a class="primary-action" href="#apk-info">{{.Labels.download_apk}} ({{.FileSize}})</a><a class="install-help" href="#security">{{.Labels.install_help}}</a></div></section>
-<p class="legacy-notice">Informasi pada halaman ini mengikuti aturan tampilan lama yang dihasilkan secara otomatis. Gambar lokal adalah contoh sementara. Situs ini tidak menyimpan atau menyediakan berkas APK.</p>
+<p class="legacy-notice">{{.Labels.legacy_notice}}</p>
 <p class="ap-tagline">{{.Description}}</p><div class="tag-row"><span class="tag">{{.UpdatedDate}} · {{.Labels.meta_updated}}</span><span class="tag">✓ {{.Labels.meta_safe_value}}</span><span class="tag">{{.Labels.content_rating_value}}</span><span class="tag">Android 6.0+</span></div>
 <section class="content-section" data-core-page-type="{{.PageType}}" data-core-content-mode="enhancement">
 <div class="legacy-panels">{{if .ShowListPanel}}{{if .ListLinks}}<section><h3>{{.Labels.list_heading}}</h3><ul>{{range .ListLinks}}<li><a {{$.Href .Path}}>{{.Title}}</a></li>{{end}}</ul></section>{{end}}{{end}}{{if .ShowSubdomainPanel}}{{if .SubdomainLinks}}<section><h3>{{.Labels.subdomain_heading}}</h3><ul>{{range .SubdomainLinks}}<li><a {{$.Href .Path}}>{{.Title}}</a></li>{{end}}</ul></section>{{end}}{{end}}</div></section>

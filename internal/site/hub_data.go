@@ -307,103 +307,103 @@ const hubCopyJSON = `{
   },
   "vn": {
     "i18n": {
-      "page.title_suffix": " - Trung tam tai APK dang tin cay",
-      "page.description": "Duyet cac lien ket tai APK, site mirror va nguon doi tac duoc chon loc cho %s. Noi dung duoc cap nhat dinh ky de giu qua trinh cai dat nhanh va an toan.",
-      "nav.heading": "Site mirror",
-      "side.heading": "Lien ket doi tac",
-      "main.heading": "Trung tam tai APK %s",
-      "main.subtitle": "Nguon APK mien phi duoc chon loc, mirror kieu chinh thuc va trang doi tac dang tin cay.",
-      "intro.heading": "Gioi thieu %s",
-      "intro.body": "%s la cong thong tin tong hop tai ve, ket noi nguoi dung voi cac mirror APK da duoc kiem tra. Moi lien ket duoc xem xet ve tinh kha dung va an toan. Khi ban can ban chinh thuc, mirror theo khu vuc hoac bo cai thay the, hub nay cung cap mot diem bat dau ro rang.",
-      "intro.cta": "Doi tac noi bat",
-      "footer.note": "Tat ca nhan hieu thuoc ve chu so huu tuong ung. Hub nay chi tong hop lien ket ben thu ba va khong luu tru tep APK truc tiep.",
-      "common.more": "Them",
-      "common.visit": "Truy cap"
+      "page.title_suffix": " - Trung tâm tải APK đáng tin cậy",
+      "page.description": "Duyệt các liên kết tải APK, trang mirror và nguồn đối tác được chọn lọc cho %s. Nội dung được cập nhật định kỳ để quá trình cài đặt luôn nhanh và an toàn.",
+      "nav.heading": "Trang mirror",
+      "side.heading": "Liên kết đối tác",
+      "main.heading": "Trung tâm tải APK %s",
+      "main.subtitle": "Nguồn APK miễn phí được chọn lọc, mirror kiểu chính thức và trang đối tác đáng tin cậy.",
+      "intro.heading": "Giới thiệu %s",
+      "intro.body": "%s là cổng thông tin tổng hợp tải về, kết nối người dùng với các mirror APK đã được kiểm tra. Mỗi liên kết đều được xem xét về tính khả dụng và an toàn. Khi bạn cần bản chính thức, mirror theo khu vực hoặc bộ cài thay thế, hub này cung cấp một điểm bắt đầu rõ ràng.",
+      "intro.cta": "Đối tác nổi bật",
+      "footer.note": "Tất cả nhãn hiệu thuộc về chủ sở hữu tương ứng. Hub này chỉ tổng hợp liên kết bên thứ ba và không lưu trữ tệp APK trực tiếp.",
+      "common.more": "Thêm",
+      "common.visit": "Truy cập"
     },
     "intro": [
-      "Ban dang tim APK {brand} trong nam {year}? Trang nay gom cac site mirror da kiem tra, bo cai theo khu vuc va kho doi tac vao mot noi. Moi lien ket ben duoi duoc kiem tra tinh kha dung va lam moi khi nguon thay doi. Nguoi moi co the chon mirror gan nhat, con nguoi truy cap lai co the danh dau trang de quay lai bat cu luc nao. Chung toi liet ke hon {count} muc da chon loc, hay bat dau tu phan dau neu can duong nhanh nhat.",
-      "Trai nghiem tai {brand} thay doi thuong xuyen: kenh chinh thuc luan chuyen, mirror co the bien mat va toc do tai phu thuoc khu vuc. Hub {brand} nay giai quyet viec do bang cach tong hop hon {count} diem vao va cap nhat theo lich cuon. Du ban can ban moi nhat, ban cu on dinh hay site doi tac co ban ban dia phuong hoa, ban co the tim thay tai day.",
-      "Nguon APK {brand} dang tin cay ngay cang kho tim khi nam {year} tiep dien. Chung toi duy tri hub nay de viec kham pha don gian hon: hon {count} mirror va trang doi tac duoc chon loc can than, moi muc deu duoc sap xep de de kiem tra. Hay danh dau trang neu ban thuong cai lai {brand}, cung mot URL van co the phuc vu danh sach duoc chon loc moi nhat."
+      "Bạn đang tìm APK {brand} trong năm {year}? Trang này gom các trang mirror đã kiểm tra, bộ cài theo khu vực và kho đối tác vào một nơi. Mỗi liên kết bên dưới đều được kiểm tra tính khả dụng và làm mới khi nguồn thay đổi. Người mới có thể chọn mirror gần nhất, còn người truy cập lại có thể đánh dấu trang để quay lại bất cứ lúc nào. Chúng tôi liệt kê hơn {count} mục đã chọn lọc, hãy bắt đầu từ phần đầu nếu bạn cần đường nhanh nhất.",
+      "Trải nghiệm tải {brand} thay đổi thường xuyên: kênh chính thức luân chuyển, mirror có thể biến mất và tốc độ tải phụ thuộc vào khu vực. Hub {brand} này giải quyết việc đó bằng cách tổng hợp hơn {count} điểm truy cập và cập nhật theo lịch cuốn chiếu. Dù bạn cần bản mới nhất, bản cũ ổn định hay trang đối tác đã bản địa hóa, bạn đều có thể tìm thấy tại đây.",
+      "Nguồn APK {brand} đáng tin cậy ngày càng khó tìm khi năm {year} tiếp diễn. Chúng tôi duy trì hub này để việc khám phá đơn giản hơn: hơn {count} mirror và trang đối tác được chọn lọc cẩn thận, mỗi mục đều được sắp xếp để dễ kiểm tra. Hãy đánh dấu trang nếu bạn thường cài lại {brand}, cùng một URL vẫn có thể phục vụ danh sách được chọn lọc mới nhất."
     ],
     "pack": {
       "related": [
-        "{brand} Chinh thuc",
+        "{brand} Chính thức",
         "{brand} APK",
-        "{brand} Dang nhap",
-        "{brand} Tai ve",
-        "{brand} Khu vuc",
-        "{brand} Thao luan"
+        "{brand} Đăng nhập",
+        "{brand} Tải về",
+        "{brand} Khu vực",
+        "{brand} Thảo luận"
       ],
       "resource_descriptions": [
-        "Dung nguon doi tac nay khi can mot diem truy cap {brand} on dinh voi dau vet ten mien ro rang tu {domain}.",
-        "Mirror nay giup nguoi truy cap so sanh tinh kha dung cua {brand}, luong tai ve va kha nang truy cap theo khu vuc.",
-        "Danh sach nay duoc chon lam tuyen ho tro cho {brand} khi duong dan chinh cham hoac tam thoi khong kha dung."
+        "Dùng nguồn đối tác này khi cần một điểm truy cập {brand} ổn định với dấu vết tên miền rõ ràng từ {domain}.",
+        "Mirror này giúp người truy cập so sánh tính khả dụng của {brand}, luồng tải về và khả năng truy cập theo khu vực.",
+        "Danh sách này được chọn làm tuyến hỗ trợ cho {brand} khi đường dẫn chính chậm hoặc tạm thời không khả dụng."
       ],
       "article": [
         {
-          "heading": "Tong quan truy cap da kiem tra",
-          "lead": "Nguoi dung {brand} thuong can mot trang giai thich noi tap hop cac diem truy cap APK, mirror va tai lieu ho tro hien tai. Trang nay giu cac tham chieu do o mot noi va hien thi mot tuyen doi tac on dinh nhu ",
-          "tail": " de khach truy cap co the kiem tra ten mien truoc khi mo trang cai dat hoac dang nhap."
+          "heading": "Tổng quan truy cập đã kiểm tra",
+          "lead": "Người dùng {brand} thường cần một trang giải thích nơi tập hợp các điểm truy cập APK, mirror và tài liệu hỗ trợ hiện tại. Trang này giữ các tham chiếu đó ở một nơi và hiển thị một tuyến đối tác ổn định như ",
+          "tail": " để khách truy cập có thể kiểm tra tên miền trước khi mở trang cài đặt hoặc đăng nhập."
         },
         {
-          "heading": "Ngu canh tai ve va mirror",
-          "lead": "Mot hub APK thuc te khong chi nen hien mot tu khoa. Trang can giai thich vi sao mirror ton tai va tuyen do phuc vu tai ve, truy cap tai khoan hay kha dung theo khu vuc. Vi vay snapshot {brand} hien tai gom cac nguon da kiem tra nhu ",
-          "tail": " cung voi cac trang noi bo ve APK, dang nhap va truy cap chinh thuc."
+          "heading": "Ngữ cảnh tải về và mirror",
+          "lead": "Một hub APK thực tế không nên chỉ hiển thị một từ khóa. Trang cần giải thích vì sao mirror tồn tại và tuyến đó phục vụ tải về, truy cập tài khoản hay khả dụng theo khu vực. Vì vậy snapshot {brand} hiện tại gồm các nguồn đã kiểm tra như ",
+          "tail": " cùng với các trang nội bộ về APK, đăng nhập và truy cập chính thức."
         },
         {
-          "heading": "Ghi chu an toan cho nguoi truy cap",
-          "lead": "Truoc khi dung bat ky trang ben thu ba nao, nguoi truy cap nen kiem tra ten mien, tranh yeu cau quyen bat thuong va giu cai dat bao mat Android trong tam kiem soat. Tham chieu nhu ",
-          "tail": " duoc hien thi nhu mot nguon ben ngoai, con trang nay chi la muc luc."
+          "heading": "Ghi chú an toàn cho người truy cập",
+          "lead": "Trước khi dùng bất kỳ trang bên thứ ba nào, người truy cập nên kiểm tra tên miền, tránh các yêu cầu quyền bất thường và giữ cài đặt bảo mật Android trong tầm kiểm soát. Tham chiếu như ",
+          "tail": " được hiển thị như một nguồn bên ngoài, còn trang này chỉ là mục lục."
         },
         {
-          "heading": "Ngay snapshot va do moi",
-          "lead": "Trang nay dung snapshot lien ket ben ngoai ngay {date}, nghia la danh sach doi tac hien thi se on dinh voi cung URL va ngay. Neu snapshot moi them nhieu tuyen hon, cac trang cu van giu pool ban dau. Mot tuyen duoc chon trong snapshot nay la ",
-          "tail": " va phan con lai cua trang giu thu tu deterministic cho cac lan crawl lap lai."
+          "heading": "Ngày snapshot và độ mới",
+          "lead": "Trang này dùng snapshot liên kết bên ngoài ngày {date}, nghĩa là danh sách đối tác hiển thị sẽ ổn định với cùng URL và cùng ngày. Nếu snapshot mới thêm nhiều tuyến hơn, các trang cũ vẫn giữ nhóm liên kết ban đầu. Một tuyến được chọn trong snapshot này là ",
+          "tail": " và phần còn lại của trang giữ thứ tự cố định cho các lần thu thập lặp lại."
         },
         {
-          "heading": "Dieu huong lien quan",
-          "lead": "Voi nguoi dung can hon mot diem vao, cac trang lien quan ben duoi tach ro muc dich chinh thuc, APK, dang nhap va thao luan. Nguon ben ngoai ",
-          "tail": " la mot phan cua duong kham pha {brand}, khong phai redirect bat buoc."
+          "heading": "Điều hướng liên quan",
+          "lead": "Với người dùng cần nhiều hơn một điểm truy cập, các trang liên quan bên dưới tách rõ mục đích chính thức, APK, đăng nhập và thảo luận. Nguồn bên ngoài ",
+          "tail": " là một phần của hành trình khám phá {brand}, không phải chuyển hướng bắt buộc."
         }
       ],
       "faq": [
         {
-          "q": "{brand} la gi?",
-          "a": "{brand} duoc trinh bay nhu mot chu de tai nguyen APK voi mirror, trang kieu chinh thuc va tham chieu doi tac lien quan."
+          "q": "{brand} là gì?",
+          "a": "{brand} được trình bày như một chủ đề tài nguyên APK với mirror, trang kiểu chính thức và tham chiếu đối tác liên quan."
         },
         {
-          "q": "Trang nay co luu tru tep APK truc tiep khong?",
-          "a": "Khong. Trang nay tong hop tham chieu va tuyen ben ngoai, khong luu tru tep APK truc tiep."
+          "q": "Trang này có lưu trữ tệp APK trực tiếp không?",
+          "a": "Không. Trang này tổng hợp tham chiếu và tuyến bên ngoài, không lưu trữ tệp APK trực tiếp."
         },
         {
-          "q": "Vi sao lien ket on dinh trong cung mot ngay?",
-          "a": "Trang dung snapshot {date}, nen cung URL va cung ngay se giu nguyen pool lien ket ben ngoai."
+          "q": "Vì sao liên kết ổn định trong cùng một ngày?",
+          "a": "Trang dùng snapshot {date}, nên cùng URL và cùng ngày sẽ giữ nguyên nhóm liên kết bên ngoài."
         },
         {
-          "q": "Nguoi truy cap nen kiem tra mirror nhu the nao?",
-          "a": "Hay kiem tra ten mien dich, tranh cac loi nhac dang nghi va so sanh voi trang chinh thuc hoac trang APK lien quan."
+          "q": "Người truy cập nên kiểm tra mirror như thế nào?",
+          "a": "Hãy kiểm tra tên miền đích, tránh các lời nhắc đáng ngờ và so sánh với trang chính thức hoặc trang APK liên quan."
         }
       ]
     },
     "resource": {
       "sentences": [
-        "{keyword} duoc ghi lai nhu mot muc tham chieu trung lap de kiem tra dich den va ghi chu cap nhat.",
-        "Muc {keyword} gom dich den, tom tat ngan va dieu huong lien quan trong mot bo cuc de doc.",
-        "Nguoi xem co the so sanh tham chieu {keyword} voi cac nguon khac truoc khi mo dich den."
+        "{keyword} được ghi lại như một mục tham chiếu trung lập để kiểm tra đích đến và ghi chú cập nhật.",
+        "Mục {keyword} gồm đích đến, tóm tắt ngắn và điều hướng liên quan trong một bố cục dễ đọc.",
+        "Người xem có thể so sánh tham chiếu {keyword} với các nguồn khác trước khi mở đích đến."
       ],
       "paragraphs": [
-        "Muc {keyword} la du lieu mau cuc bo. Ten mien dich den {domain} duoc lay tu du lieu lien ket duoc quan ly, con noi dung phu duoc tao on dinh.",
-        "Ho so {keyword} duoc tao tu snapshot cuc bo de cac lan truy cap lap lai giu nguyen thu tu trang va lien ket.",
-        "Tham chieu {keyword} dung de kiem tra cach hien thi lien ket, hinh anh cuc bo va trang da ngon ngu ma khong luu tep tai xuong."
+        "Mục {keyword} là dữ liệu mẫu cục bộ. Tên miền đích {domain} được lấy từ dữ liệu liên kết được quản lý, còn nội dung phụ được tạo ổn định.",
+        "Hồ sơ {keyword} được tạo từ snapshot cục bộ để các lần truy cập lặp lại giữ nguyên thứ tự trang và liên kết.",
+        "Tham chiếu {keyword} dùng để kiểm tra cách hiển thị liên kết, hình ảnh cục bộ và trang đa ngôn ngữ mà không lưu tệp tải xuống."
       ]
     },
     "sections": {
-      "external": "Lien ket ben ngoai",
-      "article": "Huong dan tai nguyen {brand}",
-      "internal_nav": "Dieu huong link bay ngay",
-      "resources": "Nguon ben ngoai noi bat",
-      "related": "Trang lien quan den {brand}",
-      "faq": "Cau hoi thuong gap"
+      "external": "Liên kết bên ngoài",
+      "article": "Hướng dẫn tài nguyên {brand}",
+      "internal_nav": "Điều hướng liên kết 7 ngày",
+      "resources": "Nguồn bên ngoài nổi bật",
+      "related": "Trang liên quan đến {brand}",
+      "faq": "Câu hỏi thường gặp"
     }
   }
 }`

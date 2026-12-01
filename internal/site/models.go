@@ -38,7 +38,7 @@ type SiteConfig struct {
 	ID                 uint   `gorm:"primaryKey"`
 	SiteKey            string `gorm:"size:120;uniqueIndex;not null"`
 	DisplayName        string `gorm:"size:200;not null"`
-	DefaultLanguage    string `gorm:"size:12;not null;default:id"`
+	DefaultLanguage    string `gorm:"size:12;not null;default:vn"`
 	RoutePrefix        string `gorm:"size:120;not null;default:''"`
 	DownloadBaseURL    string `gorm:"size:500"`
 	ImageBasePath      string `gorm:"size:255;not null;default:/assets"`

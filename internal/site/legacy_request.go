@@ -555,7 +555,7 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot) LegacyPage
 		lang = cfg.DefaultLanguage
 	}
 	if lang == "" {
-		lang = "id"
+		lang = "vn"
 	}
 	for _, host := range []string{p.Host, p.EntryHost} {
 		bound := ""
@@ -588,7 +588,7 @@ func (b *LanguageBank) legacyEffectiveLanguage(lang, fallback, def string) strin
 		fallback = "en"
 	}
 	if def == "" {
-		def = "id"
+		def = "vn"
 	}
 	for _, candidate := range []string{lang, fallback, def} {
 		candidate = legacyLanguage.ReplaceAllString(legacyLower(legacyTrim(candidate)), "")

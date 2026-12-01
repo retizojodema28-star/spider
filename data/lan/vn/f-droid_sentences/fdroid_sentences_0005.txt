@@ -1,0 +1,1000 @@
+Phần tóm tắt của Archlinux Forums giải thích chức năng chính trước khi người dùng tải về.
+Người dùng có thể mở liên kết mã nguồn của Caffeinate để xem mã và tài liệu của dự án.
+Ứng dụng để lên dây nhạc cụ.
+Giấy phép Apache-2.0 và liên kết mã nguồn giúp việc kiểm tra thông tin Bribri for AnySoftKeyboard dễ dàng hơn.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của BookStash.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của AmSprung.
+Danh sách mối đe dọa, mã của ứng dụng và công cụ quét đều là mã nguồn mở
+Ứng dụng Aster Mail: Encrypted Email có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Có thể tìm thấy App Manager trong danh mục Quản lý ứng dụng cùng các ứng dụng Android tương tự.
+Các tính năng chính của AddictoLogs được mô tả trong phần tóm tắt trên trang danh mục.
+Ứng dụng Bangumi đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Giấy phép AGPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin CarVita dễ dàng hơn.
+Trang chi tiết của Buckwheat: Budget manager cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+100 ngôn ngữ, tự động chọn công cụ tốt nhất cho ngôn ngữ của bạn Văn bản gọn gàng.
+Có thể tìm thấy AAT Another Activity Tracker trong danh mục Theo dõi & Chia sẻ vị trí cùng các ứng dụng Android tương tự.
+Basque for AnySoftKeyboard là phần mềm tự do được phát hành theo giấy phép Apache-2.0.
+Vuốt ngang và vuốt dọc để di chuyển.
+Thông tin danh mục Mật khẩu & Xác thực hai lớp giúp người dùng tìm thấy Advanced PassGen trong thư mục ứng dụng.
+Bote giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Trang danh mục của BaldPhone giúp người dùng xem mô tả ngắn và liên kết tải về.
+Ứng dụng Baby Touch Lock cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Jellemzők - Megjeleníti a sikertelen és sikeres buildeket - Megjeleníti az építési naplót a részletes képernyőn - Megjeleníti az alkalmazás közzétett verzióit - Megmutatja, hogy egy alkalmazás frissítésre szorul-e vagy letiltva van-e.
+Các tính năng: - Miễn phí và nguồn mở - Yêu cầu ít quyền hệ thống - Tốn ít pin - Không theo dõi - Giao diện đẹp - Nhanh và hiện đại
+Liên kết tải Auto Auto-Rotate có trên kho F-Droid và được cập nhật thường xuyên.
+Người dùng có thể xem lịch sử cập nhật của Acrylic Paint trước khi cài đặt trên thiết bị Android.
+Bily là phần mềm tự do được phát hành theo giấy phép GPL-3.0-or-later.
+Người dùng có thể đọc ghi chú cập nhật của CastBay để biết những thay đổi mới nhất.
+Thông tin giấy phép GPL-3.0-only của CastLab giúp người dùng hiểu rõ điều khoản sử dụng.
+Phần tóm tắt của Chibe giải thích chức năng chính trước khi người dùng tải về.
+Thông báo về tin nhắn SMS mới qua MAXS.
+Các tính năng chính của Burkan được mô tả trong phần tóm tắt trên trang danh mục.
+Vượt qua kiểm duyệt internet ở các khu vực hạn chế
+Anx Reader cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Phần tóm tắt của AppShelf giải thích chức năng chính trước khi người dùng tải về.
+Thông tin danh mục Hệ thống giúp người dùng tìm thấy ADBio trong thư mục ứng dụng.
+Bible Notify thuộc danh mục Đọc, phù hợp với người dùng cần các tính năng này.
+Phần tóm tắt của ADBungFu giải thích chức năng chính trước khi người dùng tải về.
+Có thể tìm thấy CClauncher trong danh mục Trình khởi chạy cùng các ứng dụng Android tương tự.
+Người dùng có thể đọc ghi chú cập nhật của Cambium để biết những thay đổi mới nhất.
+Ứng dụng 500 - Multiplayer card game thuộc danh mục Trò chơi bài và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Ứng dụng ANOTHERpass có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Người dùng có thể mở liên kết mã nguồn của AudioAnchor để xem mã và tài liệu của dự án.
+Câu lệnh (prompt) AI có thể chỉnh sửa hoàn toàn, giúp bạn kiểm soát giọng văn, ngữ cảnh hoặc ngôn ngữ đích.
+AN2Linux thuộc danh mục Kết nối, phù hợp với người dùng cần các tính năng này.
+Trang danh mục của AmbitSync giúp người dùng xem mô tả ngắn và liên kết tải về.
+Ứng dụng AirheadWaves thuộc danh mục Kết nối và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Ứng dụng Aria for Misskey đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Người dùng có thể so sánh Advanced PortChecker với các ứng dụng khác trong danh mục Khoa học & Giáo dục.
+Giấy phép MIT và liên kết mã nguồn giúp việc kiểm tra thông tin Bíblia Livre IPM dễ dàng hơn.
+Giấy phép MIT và liên kết mã nguồn giúp việc kiểm tra thông tin Cherry dễ dàng hơn.
+Ứng dụng Bugbane Beta đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+BackgroundWorkAround cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Người dùng có thể đọc ghi chú cập nhật của AquarellNotes để biết những thay đổi mới nhất.
+Cat Hunt là phần mềm tự do được phát hành theo giấy phép GPL-3.0-or-later.
+BLE Radar cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Liên kết tải AFH Downloader có trên kho F-Droid và được cập nhật thường xuyên.
+Ứng dụng Animation Maker có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng BabbyPaint có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng Astro Strike cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Bura thuộc danh mục Internet, phù hợp với người dùng cần các tính năng này.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của BF Interpreter.
+Chạy máy chủ FTP an toàn, chia sẻ tệp trên mạng cục bộ, không quảng cáo.
+Thông tin giấy phép Apache-2.0 của Audio Spectrum Analyzer giúp người dùng hiểu rõ điều khoản sử dụng.
+Người dùng có thể đọc ghi chú cập nhật của 2048 (Privacy Friendly) để biết những thay đổi mới nhất.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin BroadBoard dễ dàng hơn.
+Blink Comparison được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Thông tin danh mục Pin giúp người dùng tìm thấy BatteryTemperatureDisplay trong thư mục ứng dụng.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của AMARadio.
+Trang Brailliac: Braille Keyboard hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Các tính năng chính của Bagatur Chess Engine được mô tả trong phần tóm tắt trên trang danh mục.
+Người dùng có thể mở liên kết mã nguồn của Aurora Droid để xem mã và tài liệu của dự án.
+Người dùng có thể mở liên kết mã nguồn của Brazilian Portuguese for AnySoftKeyboard để xem mã và tài liệu của dự án.
+Giấy phép GPL-2.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Binary Kitchen Doorlock dễ dàng hơn.
+Trang AirPlay Server hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Để biết thêm thông tin, hãy xem Lưu ý : Hãy nhớ Luôn cho phép đối với ứng dụng này trong cài đặt hệ điều hành của bạn, để cho phép ứng dụng ghi các vị trí trong nền.
+Có thể tìm thấy Aalener Optik-Formelrechner trong danh mục Khoa học & Giáo dục cùng các ứng dụng Android tương tự.
+org.woheller69.arity thuộc danh mục Máy tính, phù hợp với người dùng cần các tính năng này.
+Child Resus Calc là phần mềm tự do được phát hành theo giấy phép GPL-3.0-or-later.
+Briar Mailbox thuộc danh mục Kết nối, phù hợp với người dùng cần các tính năng này.
+Giới hạn hằng ngày giúp bạn không bị quá tải.
+Khác với các máy tính khác, ứng dụng này không âm thầm gửi dữ liệu.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Accordion.
+Audio Source thuộc danh mục Đa phương tiện, phù hợp với người dùng cần các tính năng này.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin Bucharest Transit dễ dàng hơn.
+Ứng dụng Bullseye có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Người dùng có thể xem lịch sử cập nhật của Call Limiter trước khi cài đặt trên thiết bị Android.
+Tự động di chuyển các tệp đã tải xuống sang thư mục khác hoặc ổ đĩa ngoài.
+Ứng dụng Bienvenido a Internet thuộc danh mục Diễn đàn và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Ứng dụng dành cho các thiết bị Android này tìm kiếm các bức ảnh (JPEG) trên thiết bị và thêm hình thu nhỏ nếu chúng chưa có nó.
+Ameixa là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Người dùng có thể xem lịch sử cập nhật của An Light | Flashlight trước khi cài đặt trên thiết bị Android.
+Người dùng có thể mở liên kết mã nguồn của 99Managers Futsal Edition để xem mã và tài liệu của dự án.
+Thông tin danh mục Email giúp người dùng tìm thấy addy.io trong thư mục ứng dụng.
+Người dùng có thể so sánh Bulgarian for AnySoftKeyboard với các ứng dụng khác trong danh mục Bàn phím & Bộ gõ.
+Anki Image Occlusion được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Thông tin giấy phép GPL-3.0-only của Bluetooth QR & Barcode to PC giúp người dùng hiểu rõ điều khoản sử dụng.
+Các tính năng chính của Cardabase được mô tả trong phần tóm tắt trên trang danh mục.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Amarok.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin Apple Flinger dễ dàng hơn.
+Liên kết tải Calculator++ có trên kho F-Droid và được cập nhật thường xuyên.
+Thông tin danh mục DNS & Hosts giúp người dùng tìm thấy Athena: Firewall DNS AdBlocker trong thư mục ứng dụng.
+AwayDoomscrollin' giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Trang Advanced PassGen hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng AELF - Bible and day's reading có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của BOINC.
+AquaDroid được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Boilr cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Người dùng có thể xem lịch sử cập nhật của Bazarnote trước khi cài đặt trên thiết bị Android.
+Người dùng có thể mở liên kết mã nguồn của Advanced Charging Controller (ACCA) để xem mã và tài liệu của dự án.
+Các tính năng chính của Captain's Log được mô tả trong phần tóm tắt trên trang danh mục.
+Các tính năng chính của AgePony: Encrypt & Sign được mô tả trong phần tóm tắt trên trang danh mục.
+Ứng dụng Arcanum có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Ứng dụng Chibe cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Trang AniSync hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Block Sort - Reassemble Grid được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+CalSync - Notification Calendar Sync cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Người dùng có thể xem lịch sử cập nhật của Battleship trước khi cài đặt trên thiết bị Android.
+Người dùng có thể xem lịch sử cập nhật của Brailliac: Braille Keyboard trước khi cài đặt trên thiết bị Android.
+App Bundle Reporter thuộc danh mục Phát triển, phù hợp với người dùng cần các tính năng này.
+CarrierPony thuộc danh mục Nhắn tin, phù hợp với người dùng cần các tính năng này.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Bitcoin Wallet dễ dàng hơn.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Ceno Browser: Share the Web.
+Liên kết tải Autometer có trên kho F-Droid và được cập nhật thường xuyên.
+Ứng dụng AppShelf cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Liên kết tải AniHyou - AniList client có trên kho F-Droid và được cập nhật thường xuyên.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Trình quét mã vạch và QR dễ dàng hơn.
+Alex vs Bus: The Race thuộc danh mục Trò chơi hành động, phù hợp với người dùng cần các tính năng này.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Cheese BTC Widget.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin AddictoLogs dễ dàng hơn.
+Phần tóm tắt của org.woheller69.arity giải thích chức năng chính trước khi người dùng tải về.
+Alt Launcher thuộc danh mục Trình khởi chạy, phù hợp với người dùng cần các tính năng này.
+Người dùng có thể so sánh BookStash với các ứng dụng khác trong danh mục Đọc sách điện tử.
+Hầu hết các ứng dụng thời tiết hiển thị dữ liệu từ dịch vụ bên thứ ba hoặc từ một trạm quan trắc chính thức có thể cách xa nhiều kilômét.
+Liên kết tải AeroPayout có trên kho F-Droid và được cập nhật thường xuyên.
+Ứng dụng này không sử dụng API AccessibilityService để thu thập thông tin.
+Các tính năng chính của Amadz - Calling App được mô tả trong phần tóm tắt trên trang danh mục.
+Trang danh mục của BTC Map giúp người dùng xem mô tả ngắn và liên kết tải về.
+Các dịch vụ theo dõi có thể tạo ra nhiều hồ sơ quảng cáo toàn diện hơn và bán thông tin của bạn cho những tổ chức khác.
+Thông tin giấy phép Apache-2.0 của Blocker giúp người dùng hiểu rõ điều khoản sử dụng.
+Book's Story cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Thông tin giấy phép GPL-3.0-only của Bodhi Timer giúp người dùng hiểu rõ điều khoản sử dụng.
+Phần tóm tắt của Caffeine Health giải thích chức năng chính trước khi người dùng tải về.
+Trang danh mục của BlocksTV giúp người dùng xem mô tả ngắn và liên kết tải về.
+Trang danh mục của Activity Launcher giúp người dùng xem mô tả ngắn và liên kết tải về.
+Các tính năng chính của Bibledit được mô tả trong phần tóm tắt trên trang danh mục.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Bummerlzähler dễ dàng hơn.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của com.vladpen.cams.
+Người dùng có thể so sánh CaptureSposed với các ứng dụng khác trong danh mục Hệ thống.
+Thông tin danh mục Bàn phím & Bộ gõ giúp người dùng tìm thấy Cantonese Keyboard - Jyutping trong thư mục ứng dụng.
+Thông tin giấy phép MIT của BwareArea giúp người dùng hiểu rõ điều khoản sử dụng.
+Người dùng có thể xem lịch sử cập nhật của BookStash trước khi cài đặt trên thiết bị Android.
+Người dùng có thể đọc ghi chú cập nhật của Areada để biết những thay đổi mới nhất.
+Theo dõi các chất dinh dưỡng đa lượng theo thời gian
+HOẠT ĐỘNG VỚI BÀN PHÍM CỦA BẠN Bật “Nhập bằng giọng nói Marmalade” và phím micrô trên bàn phím sẽ mở một bảng Marmalade nhỏ để gõ ra những gì bạn nói.
+Thông tin giấy phép GPL-3.0-only của Bitcoin Wallet [testnet3] giúp người dùng hiểu rõ điều khoản sử dụng.
+Ứng dụng BinderFuzzy - Pentest Android Services có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Người dùng có thể mở liên kết mã nguồn của CalSync - Notification Calendar Sync để xem mã và tài liệu của dự án.
+Thông tin giấy phép GPL-3.0-only của Archiv giúp người dùng hiểu rõ điều khoản sử dụng.
+Trang chi tiết của Broccoli: The Green Recipe App cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Giấy phép MIT và liên kết mã nguồn giúp việc kiểm tra thông tin Calliope mini dễ dàng hơn.
+Người dùng có thể xem lịch sử cập nhật của Areada trước khi cài đặt trên thiết bị Android.
+Ứng dụng boxorg thuộc danh mục Quản lý kho và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Arcticons là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Quinb và một tựa game phản ứng / logic dành cho tối đa 4 người chơi trên một thiết bị.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin aShell dễ dàng hơn.
+Trang danh mục của Bangle.js Gadgetbridge giúp người dùng xem mô tả ngắn và liên kết tải về.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin Catima — Quản lý thẻ an toàn dễ dàng hơn.
+Battery Tile được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Người dùng có thể mở liên kết mã nguồn của AFReplacer để xem mã và tài liệu của dự án.
+Thông tin danh mục Khoa học & Giáo dục giúp người dùng tìm thấy Calyx - Grow Tracker trong thư mục ứng dụng.
+Thông tin giấy phép AGPL-3.0-or-later của 99Managers Futsal Edition giúp người dùng hiểu rõ điều khoản sử dụng.
+Ai cũng có thể tự chạy máy chủ của mình, và Tane làm việc với nó cũng tốt như vậy.
+Phần tóm tắt của Authorizer giải thích chức năng chính trước khi người dùng tải về.
+BlockDrop: Xếp khối thuộc danh mục Trò chơi giải đố, phù hợp với người dùng cần các tính năng này.
+Ứng dụng BodyCheck có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Thêm một máy chủ ownCloud ngay và lấy … Đám mây, Dữ liệu, Cách của bạn!
+Người dùng có thể xem lịch sử cập nhật của Burkan trước khi cài đặt trên thiết bị Android.
+Thông tin danh mục Sách nói giúp người dùng tìm thấy AudioAnchor trong thư mục ứng dụng.
+Bazarnote giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Người dùng có thể so sánh Bienvenido a Internet với các ứng dụng khác trong danh mục Diễn đàn.
+Các tính năng chính của Brazilian Portuguese for AnySoftKeyboard được mô tả trong phần tóm tắt trên trang danh mục.
+Người dùng có thể so sánh C2K — Couch to 5K & 10K với các ứng dụng khác trong danh mục Hẹn giờ.
+Ứng dụng Chance thuộc danh mục Xúc xắc và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Thông tin giấy phép Apache-2.0 của Android Permissions giúp người dùng hiểu rõ điều khoản sử dụng.
+Liên kết tải BitBanana có trên kho F-Droid và được cập nhật thường xuyên.
+Amber cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Ứng dụng aka Alarm cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Trang danh mục của Carrion giúp người dùng xem mô tả ngắn và liên kết tải về.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Breezy Weather.
+Ứng dụng BaldPhone cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Catima — Quản lý thẻ an toàn cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Người dùng có thể đọc ghi chú cập nhật của Ambio: Hẹn Giờ & Âm Thanh để biết những thay đổi mới nhất.
+Bote được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Binary Puzzle.
+Bitcoin Wallet [testnet3] giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Trang Call Blocker hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Phần tóm tắt của Anytime Podcast Player giải thích chức năng chính trước khi người dùng tải về.
+Có thể tìm thấy Checkers (Privacy Friendly) trong danh mục Trò chơi cờ bàn cùng các ứng dụng Android tương tự.
+Cheese BTC Widget là phần mềm tự do được phát hành theo giấy phép MIT.
+BVD cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Tuy nhiên, ngay cả khi nó hoàn toàn hoạt động trên nền web, bạn sẽ thích ứng dụng này nếu bạn muốn sử dụng Snapdrop thường xuyên hơn trong cuộc sống của mình.
+Ceno Browser: Share the Web thuộc danh mục Trình duyệt, phù hợp với người dùng cần các tính năng này.
+Người dùng có thể mở liên kết mã nguồn của Audio Recorder để xem mã và tài liệu của dự án.
+AudioLex được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+xếp hạng tuổi quốc tế: * ACB: G (tổng hợp) * LớpInd: L * ESRB: E (mọi người) * PEGI:3 * USK: 0 * IARC: 3
+Dù bạn đang duy trì sự tỉnh táo, từ bỏ những thói quen có hại hay xây dựng những thói quen tích cực, Grove giúp bạn tập trung vào sự tiến bộ đều đặn.
+Người dùng có thể xem lịch sử cập nhật của Aria for Misskey trước khi cài đặt trên thiết bị Android.
+Trang danh mục của BatteryBot Pro giúp người dùng xem mô tả ngắn và liên kết tải về.
+Chạm vào màn hình để backflip trong khi bạn đang ở trên không.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Cat Hunt.
+Bike Radar thuộc danh mục Thể thao & Sức khỏe, phù hợp với người dùng cần các tính năng này.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Bookaccio Book Tracker dễ dàng hơn.
+Ứng dụng CajuScan thuộc danh mục Quản lý tài chính và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Trang chi tiết của BabbyPaint cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Người dùng có thể mở liên kết mã nguồn của Acrylic Paint để xem mã và tài liệu của dự án.
+Người dùng có thể xem lịch sử cập nhật của Bily trước khi cài đặt trên thiết bị Android.
+Ứng dụng BackgroundWorkAround đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Trang Auxio hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng Battleship Game (Privacy Friendly) có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Arcanum thuộc danh mục Mã hóa tệp & Kho bảo mật, phù hợp với người dùng cần các tính năng này.
+Liên kết tải Bangle.js Gadgetbridge có trên kho F-Droid và được cập nhật thường xuyên.
+Thông tin giấy phép CC0-1.0 của Astro Strike giúp người dùng hiểu rõ điều khoản sử dụng.
+EinkBro là trình duyệt nhẹ và nhanh, được thiết kế cho các thiết bị E-Ink như máy đọc sách và máy tính bảng ghi chú điện tử.
+Người dùng có thể mở liên kết mã nguồn của Agenda Tech để xem mã và tài liệu của dự án.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Alarmetrics.
+Aktivpause to Go thuộc danh mục Thể thao & Sức khỏe, phù hợp với người dùng cần các tính năng này.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Battle for Burgers 🍔🍔🍔 dễ dàng hơn.
+Thông tin danh mục Kết nối giúp người dùng tìm thấy Ausha trong thư mục ứng dụng.
+Ứng dụng Auvae — growing close có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Người dùng có thể xem lịch sử cập nhật của Arso Vreme trước khi cài đặt trên thiết bị Android.
+Ứng dụng Basque for AnySoftKeyboard thuộc danh mục Bàn phím & Bộ gõ và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Trang danh mục của Audio Notes giúp người dùng xem mô tả ngắn và liên kết tải về.
+BookWyrm được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Ứng dụng 2050 có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Các tính năng chính của Ceno Browser: Share the Web được mô tả trong phần tóm tắt trên trang danh mục.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Arabic for AnySoftKeyboard.
+Thông tin giấy phép Apache-2.0 của Beacon Locator giúp người dùng hiểu rõ điều khoản sử dụng.
+Đánh thức loa thanh: ghép nối lấy URL và khóa bí mật bạn đã lưu trước đó trong tài khoản sync.odiousapps.com
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Auxio.
+Trang chi tiết của Anecdote cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+1List - Simple Lists for TODO, Shopping, Movies... là phần mềm tự do được phát hành theo giấy phép MIT.
+Bote cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+🌐 Đằng sau địa chỉ này là gì?
+Trang chi tiết của Agent cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Thông tin giấy phép MIT của Cardabase giúp người dùng hiểu rõ điều khoản sử dụng.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Bribri for AnySoftKeyboard.
+Trang chi tiết của Bubble Shooter cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Trang danh mục của Adresilo giúp người dùng xem mô tả ngắn và liên kết tải về.
+Người dùng có thể so sánh CarVita với các ứng dụng khác trong danh mục Bảo mật.
+Các tính năng chính của boxorg được mô tả trong phần tóm tắt trên trang danh mục.
+Box, Box! được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Thông tin danh mục Trình duyệt giúp người dùng tìm thấy Brevier trong thư mục ứng dụng.
+BabbyPaint là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Người dùng có thể so sánh Breathly với các ứng dụng khác trong danh mục Thiền.
+Người dùng có thể mở liên kết mã nguồn của Brainstonz for Android để xem mã và tài liệu của dự án.
+Thông tin danh mục Hình nền giúp người dùng tìm thấy Artificial Koi trong thư mục ứng dụng.
+Có thể tìm thấy Accelerrace trong danh mục Trò chơi thể thao cùng các ứng dụng Android tương tự.
+Thông tin danh mục Tải xuống giúp người dùng tìm thấy Captain qBit trong thư mục ứng dụng.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin org.elijaxapps.androidxmrigminer dễ dàng hơn.
+Trang danh mục của Albi giúp người dùng xem mô tả ngắn và liên kết tải về.
+Người dùng có thể so sánh BetterCounter với các ứng dụng khác trong danh mục Theo dõi thói quen.
+Có thể tìm thấy Al-Azan - Giờ Cầu Nguyện Salah trong danh mục Tôn giáo cùng các ứng dụng Android tương tự.
+Có thể tìm thấy Baby Name trong danh mục Khoa học & Giáo dục cùng các ứng dụng Android tương tự.
+Người dùng có thể xem lịch sử cập nhật của Book Listing App trước khi cài đặt trên thiết bị Android.
+Ứng dụng Battery Monitor cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Người dùng có thể đọc ghi chú cập nhật của AirLyrics để biết những thay đổi mới nhất.
+Người dùng có thể xem lịch sử cập nhật của Calculator trước khi cài đặt trên thiết bị Android.
+Người dùng có thể mở liên kết mã nguồn của Bubble để xem mã và tài liệu của dự án.
+Ứng dụng A Whip có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Liên kết tải CameraAlign có trên kho F-Droid và được cập nhật thường xuyên.
+Có thể tìm thấy BlockDrop: Xếp khối trong danh mục Trò chơi giải đố cùng các ứng dụng Android tương tự.
+Trang chi tiết của Aria2Android cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Ứng dụng Buge Files đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Thông tin danh mục Internet giúp người dùng tìm thấy ArcaneChat Private Messenger trong thư mục ứng dụng.
+Ứng dụng Andropolis cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Giấy phép MIT và liên kết mã nguồn giúp việc kiểm tra thông tin Analog Clock Widget dễ dàng hơn.
+nếu không, tàu sẽ tự động dừng lại.
+Hiển thị sự thay đổi cao độ theo thời gian.
+Ứng dụng AwakeOnLANMobile cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Ứng dụng Bematist cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Người dùng có thể đọc ghi chú cập nhật của Brownian Particles Live Wallpaper để biết những thay đổi mới nhất.
+Ứng dụng AIPOS Password Manager có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Phần tóm tắt của Bucharest Transit giải thích chức năng chính trước khi người dùng tải về.
+business.braid.polycule giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Cavity dễ dàng hơn.
+Trang 0x54ask hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng Bubble Shooter cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Ứng dụng Bubble thuộc danh mục Khoa học & Giáo dục và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Thông tin danh mục Lịch & Lịch trình giúp người dùng tìm thấy CalSync - Notification Calendar Sync trong thư mục ứng dụng.
+Thông tin danh mục DNS & Hosts giúp người dùng tìm thấy AdAway trong thư mục ứng dụng.
+Nhanh chóng tìm Raspberry Pi của bạn trên mạng của bạn
+Trang Assistral hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng 2 Player Battle cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Có thể tìm thấy BuzzKill trong danh mục Hệ thống cùng các ứng dụng Android tương tự.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Audio Recorder.
+Người dùng có thể mở liên kết mã nguồn của Audile để xem mã và tài liệu của dự án.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Binaural Beat.
+Thông tin giấy phép GPL-3.0-or-later của Audile giúp người dùng hiểu rõ điều khoản sử dụng.
+Liên kết tải ARK-Launcher có trên kho F-Droid và được cập nhật thường xuyên.
+Candle giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Dữ liệu thị trường chỉ nhằm mục đích cung cấp thông tin và không phải là lời khuyên tài chính.
+Trang danh mục của Bugaoshan giúp người dùng xem mô tả ngắn và liên kết tải về.
+Theo Dõi Quỹ Đạo : Theo bóng được đánh dấu khi chúng chạy.
+Có thể tìm thấy com.chatroom.app trong danh mục Nhắn tin cùng các ứng dụng Android tương tự.
+Bhagavad Gita là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Ứng dụng AtmosphereLogger đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Người dùng có thể đọc ghi chú cập nhật của AA-AuralListen Podcatcher để biết những thay đổi mới nhất.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của AAT Another Activity Tracker.
+CameraAlign được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+2026 Football Fixtures Widget giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+BFBAN Assistants giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Người dùng có thể so sánh Cartes IGN với các ứng dụng khác trong danh mục Điều hướng.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của AddisMapTransit.
+Phần tóm tắt của BobBall giải thích chức năng chính trước khi người dùng tải về.
+Có thể tìm thấy Anytime Podcast Player trong danh mục Đa phương tiện cùng các ứng dụng Android tương tự.
+BikeBridge cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Ứng dụng Balance có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Call Limiter giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Trang chi tiết của Cantonese Keyboard - Jyutping cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin AdGuard Content Blocker dễ dàng hơn.
+Authorizer là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Trang danh mục của AnDraw giúp người dùng xem mô tả ngắn và liên kết tải về.
+Người dùng có thể mở liên kết mã nguồn của Bruno's Meditation Timer để xem mã và tài liệu của dự án.
+Người dùng có thể đọc ghi chú cập nhật của auth's RNG để biết những thay đổi mới nhất.
+Liên kết tải AuthPass - KeePass compatible Password Manager có trên kho F-Droid và được cập nhật thường xuyên.
+Thông tin danh mục Internet giúp người dùng tìm thấy Based Cooking trong thư mục ứng dụng.
+Trang Bibledit hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+AndrOBD SensorProvider là phần mềm tự do được phát hành theo giấy phép GPL-3.0-or-later.
+Điều hướng qua nút và ô nhập liệu.
+Dịch vụ để chuyển tiếp các tin nhắn NMEA đến một máy chủ GPSd
+Các tính năng chính của Autu Mandu được mô tả trong phần tóm tắt trên trang danh mục.
+Ứng dụng Boop có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Các tính năng chính của Blitz: Fischer Chess Clock được mô tả trong phần tóm tắt trên trang danh mục.
+Breakout 71 giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Có thể tìm thấy Trình quét mã vạch và QR trong danh mục Đa phương tiện cùng các ứng dụng Android tương tự.
+Trang chi tiết của Birthday Countdown cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Đây là con số rất thỏa mãn khi nhìn nó giảm dần.
+Liên kết tải Activity Diary có trên kho F-Droid và được cập nhật thường xuyên.
+Thông tin danh mục Theo dõi thời gian giúp người dùng tìm thấy ActivityWatch trong thư mục ứng dụng.
+Các tính năng chính của Bluemoon được mô tả trong phần tóm tắt trên trang danh mục.
+App Manager cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Trang chi tiết của Andor's Trail cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Battery Notification được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Người dùng có thể so sánh BatteryTemperatureDisplay với các ứng dụng khác trong danh mục Pin.
+Autasker thuộc danh mục Lịch & Lịch trình, phù hợp với người dùng cần các tính năng này.
+Trang AutoScroller hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Giấy phép MIT và liên kết mã nguồn giúp việc kiểm tra thông tin BlueGate dễ dàng hơn.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của AuraOrbit.
+Người dùng có thể xem lịch sử cập nhật của Blue Line Console trước khi cài đặt trên thiết bị Android.
+CanIWebView là phần mềm tự do được phát hành theo giấy phép Apache-2.0.
+Giấy phép MIT và liên kết mã nguồn giúp việc kiểm tra thông tin BlocksTV dễ dàng hơn.
+Thông tin giấy phép GPL-3.0-only của AuthPass - KeePass compatible Password Manager giúp người dùng hiểu rõ điều khoản sử dụng.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của BonjourBrowser.
+Arabic for AnySoftKeyboard cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Giấy phép Apache-2.0 và liên kết mã nguồn giúp việc kiểm tra thông tin Blue Line Solar Info dễ dàng hơn.
+Thông tin giấy phép GPL-3.0-or-later của Bucharest Transit giúp người dùng hiểu rõ điều khoản sử dụng.
+Có thể tìm thấy Block Sort - Reassemble Grid trong danh mục Trò chơi giải trí cùng các ứng dụng Android tương tự.
+9P là phần mềm tự do được phát hành theo giấy phép GPL-2.0-only.
+Người dùng có thể xem lịch sử cập nhật của AdGuard Content Blocker trước khi cài đặt trên thiết bị Android.
+Hiển thị trên các ứng dụng khác (Display Over Other Apps): cần thiết để vẽ lớp phủ thẻ từ vựng lên trên ứng dụng bị chặn.
+Ứng dụng AdaptKey có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng 1toX cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Người dùng có thể xem lịch sử cập nhật của Cascada trước khi cài đặt trên thiết bị Android.
+Ứng dụng Caravella: Split Expenses đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Máy chủ đó phải cài đặt các tiện ích mở rộng WeeWX sau:
+Trang chi tiết của AirPlay Server cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Ứng dụng nhắn tin riêng tư.
+Ứng dụng Aria for Misskey thuộc danh mục Kết nối và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Người dùng có thể mở liên kết mã nguồn của AnySoftKeyboard - Hebrew Language Pack để xem mã và tài liệu của dự án.
+Người dùng có thể so sánh Aisleron Shopping List với các ứng dụng khác trong danh mục Danh sách mua sắm.
+Thông tin danh mục Internet giúp người dùng tìm thấy Candle trong thư mục ứng dụng.
+Thông tin danh mục Đa phương tiện giúp người dùng tìm thấy AnimeOne trong thư mục ứng dụng.
+Bubble Penetration thuộc danh mục Trò chơi hành động, phù hợp với người dùng cần các tính năng này.
+Alertly là phần mềm tự do được phát hành theo giấy phép Apache-2.0.
+Người dùng có thể đọc ghi chú cập nhật của Athena: Firewall DNS AdBlocker để biết những thay đổi mới nhất.
+Captain qBit là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Trang danh mục của Agent giúp người dùng xem mô tả ngắn và liên kết tải về.
+Có thể tìm thấy Bitcoin Ticker (+Widget) trong danh mục Thị trường & Giá cả cùng các ứng dụng Android tương tự.
+Người dùng có thể đọc ghi chú cập nhật của Amethyst để biết những thay đổi mới nhất.
+Các tính năng chính của BlitzMail được mô tả trong phần tóm tắt trên trang danh mục.
+Ví dụ: gắn cờ bằng cách nhấn hoặc nhấn giữ.
+Thông tin danh mục Ví vé & Thẻ giúp người dùng tìm thấy Cardabase trong thư mục ứng dụng.
+Các tính năng chính của ArrMatey được mô tả trong phần tóm tắt trên trang danh mục.
+Thông tin danh mục Quản lý ứng dụng giúp người dùng tìm thấy AppList trong thư mục ứng dụng.
+Aves có thể xử lý tất cả các loại hình ảnh và video, bao gồm cả JPEG và MP4 thông thường của bạn, cũng như những thứ kỳ lạ hơn như TIFF nhiều trang, SVG, AVI cũ và hơn thế nữa !
+Có thể tìm thấy Bote trong danh mục Quản lý tài chính cùng các ứng dụng Android tương tự.
+Trang chi tiết của Chalachithram cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Ceilingbounce giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Trang Aria for Misskey hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+BluePass được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Trong trận đấu với các máy tính, một người chơi có thể xoá sổ các ô chữ số của đối phương để dành được chiến thắng.
+Amaze File Utilities thuộc danh mục Truyền màn hình, phù hợp với người dùng cần các tính năng này.
+Ứng dụng Bugaoshan đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Block Blast dễ dàng hơn.
+Người dùng có thể mở liên kết mã nguồn của aka Alarm để xem mã và tài liệu của dự án.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Ceilingbounce.
+Ứng dụng Bubble Notice có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Chaka Book Reader.
+Ứng dụng Agendula: Tasks có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Có thể tìm thấy AstroClock trong danh mục Đồng hồ cùng các ứng dụng Android tương tự.
+Ứng dụng Blue Line Solar Info có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+BlocksTV thuộc danh mục Trò chơi giải đố, phù hợp với người dùng cần các tính năng này.
+Ứng dụng Caramelos đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Đồng thời loại bỏ dữ liệu exif trước khi chia sẻ hình ảnh.
+Ứng dụng App Manager có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Brethap cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Advanced PortChecker giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Các tính năng chính của CarVita được mô tả trong phần tóm tắt trên trang danh mục.
+Ứng dụng CalcYou có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Trang AdminControl hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng BlockDrop: Xếp khối có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Ứng dụng Autasker có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+BookStash được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Liên kết tải arXiv eXplorer - Mobile App for arXiv.org có trên kho F-Droid và được cập nhật thường xuyên.
+Buddy là phần mềm tự do được phát hành theo giấy phép Apache-2.0.
+Người dùng có thể xem lịch sử cập nhật của aShell You trước khi cài đặt trên thiết bị Android.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Balance the Ball.
+Ứng dụng BinClockWidget thuộc danh mục Đồng hồ và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Đây là một fork của wrapper Syncthing-Android cho Syncthing mang đến các cải thiện lớn như: * Thư mục, thiết bị và tiến trình đồng bộ nói chung có thể được dễ dàng đọc từ giao diện.
+Các tính năng chính của Azi Demo được mô tả trong phần tóm tắt trên trang danh mục.
+Ứng dụng Caffeinate đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Captain qBit giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Ứng dụng arXiv eXplorer - Mobile App for arXiv.org có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+CarVita giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Giấy phép Apache-2.0 và liên kết mã nguồn giúp việc kiểm tra thông tin Audio Notes dễ dàng hơn.
+Người dùng có thể so sánh Better Stundenplan với các ứng dụng khác trong danh mục Internet.
+Người dùng có thể xem lịch sử cập nhật của Cb_app: Client for using CommonBooking websites trước khi cài đặt trên thiết bị Android.
+HAI CHẾ ĐỘ THEO DÕI Chỉ bluetooth — mặc định.
+Liên kết tải Argus có trên kho F-Droid và được cập nhật thường xuyên.
+Có thể tìm thấy Cards With Cats trong danh mục Trò chơi bài cùng các ứng dụng Android tương tự.
+Liên kết tải Bluetooth LE Spam có trên kho F-Droid và được cập nhật thường xuyên.
+Có thể tìm thấy Call Limiter trong danh mục Điện thoại & Tin nhắn cùng các ứng dụng Android tương tự.
+Saber có mọi thứ bạn cần để giữ cho ghi chú của bạn ngăn nắp.
+Người dùng có thể đọc ghi chú cập nhật của Bouncy để biết những thay đổi mới nhất.
+AndBible: Học Kinh Thánh cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Người dùng có thể so sánh Balance với các ứng dụng khác trong danh mục Khoa học & Giáo dục.
+Ứng dụng ArchWiki Viewer có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Aurora Droid thuộc danh mục Hệ thống, phù hợp với người dùng cần các tính năng này.
+Trang danh mục của BinEd - Hex Editor giúp người dùng xem mô tả ngắn và liên kết tải về.
+Thông tin danh mục Lịch & Lịch trình giúp người dùng tìm thấy Bloom: Org-mode Notes & Tasks trong thư mục ứng dụng.
+Người dùng có thể đọc ghi chú cập nhật của Bangumi để biết những thay đổi mới nhất.
+Tính năng tường lửa sử dụng Dịch vụ Trợ năng của Android để phát hiện và ngăn chặn các ứng dụng chạy nền.
+Thông tin giấy phép GPL-3.0-or-later của Anonomi Messenger giúp người dùng hiểu rõ điều khoản sử dụng.
+Box, Box! là phần mềm tự do được phát hành theo giấy phép GPL-3.0-or-later.
+BetterCounter thuộc danh mục Theo dõi thói quen, phù hợp với người dùng cần các tính năng này.
+Có thể tìm thấy audav trong danh mục Sách nói cùng các ứng dụng Android tương tự.
+Người dùng có thể đọc ghi chú cập nhật của BeeCount Knitting Counter để biết những thay đổi mới nhất.
+Thông tin danh mục Internet giúp người dùng tìm thấy Cb_app: Client for using CommonBooking websites trong thư mục ứng dụng.
+Thông tin giấy phép MPL-2.0 của Ceno Browser: Share the Web giúp người dùng hiểu rõ điều khoản sử dụng.
+Ứng dụng Bona vortaro thuộc danh mục Đọc và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Ứng dụng Atalaya cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Thông tin danh mục Internet giúp người dùng tìm thấy atop trong thư mục ứng dụng.
+Trang Altcoin Prices hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Trang Anti-Vocale hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Basque for AnySoftKeyboard thuộc danh mục Bàn phím & Bộ gõ, phù hợp với người dùng cần các tính năng này.
+Bondwidth là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Người dùng có thể xem lịch sử cập nhật của BikeSharingHub trước khi cài đặt trên thiết bị Android.
+Ứng dụng com.arthur.arcade có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Trang chi tiết của 8Vim Keyboard cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Trang chi tiết của Ahorcado cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Ứng dụng Agendula: Tasks cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Ứng dụng ad-free có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng Audio Recorder thuộc danh mục Đa phương tiện và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Trang CalcYou hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng Alibi cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Bienvenido a Internet là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Phần tóm tắt của 9P giải thích chức năng chính trước khi người dùng tải về.
+Trang danh mục của BoltOn giúp người dùng xem mô tả ngắn và liên kết tải về.
+Hỗ trợ mạng nguyên bản: Hỗ trợ trực tiếp cho SFTP (khóa SSH & mật khẩu), máy chủ REST, và lưu trữ đối tượng tương thích với Amazon S3 (Garage, MinIO, Wasabi, Cloudflare R2, Backblaze B2).
+baresip+ thuộc danh mục Internet, phù hợp với người dùng cần các tính năng này.
+Trang chi tiết của Bloom: Org-mode Notes & Tasks cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Giấy phép Apache-2.0 và liên kết mã nguồn giúp việc kiểm tra thông tin Basque for AnySoftKeyboard dễ dàng hơn.
+Người dùng có thể xem lịch sử cập nhật của AnotherMonitor trước khi cài đặt trên thiết bị Android.
+Auto Profiles được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Ứng dụng Binary Eye thuộc danh mục Đa phương tiện và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Các tính năng chính của ArcheryStats được mô tả trong phần tóm tắt trên trang danh mục.
+Ứng dụng CClauncher có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng Aalener Optik-Formelrechner có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Trang BabakPlayer hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+xem các kết nối mạng : để tải xuống và phát trực tuyến âm thanh
+Birthday Calendar thuộc danh mục Lịch & Lịch trình, phù hợp với người dùng cần các tính năng này.
+Trang Audio Recorder hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Thông tin giấy phép MIT của Bíblia Livre IPM giúp người dùng hiểu rõ điều khoản sử dụng.
+Trang Alarm Plus hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Người dùng có thể xem lịch sử cập nhật của ANeko Reborn trước khi cài đặt trên thiết bị Android.
+AnySoftKeyboard cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Batch Uninstaller thuộc danh mục Quản lý ứng dụng, phù hợp với người dùng cần các tính năng này.
+Người dùng có thể xem lịch sử cập nhật của Aurora Store trước khi cài đặt trên thiết bị Android.
+Ứng dụng BlockAds: Clean Internet có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Ứng dụng Africa Quiz có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng BitAC - Bitcoin Address Checker thuộc danh mục Ví và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Ứng dụng aksharam thuộc danh mục Khoa học & Giáo dục và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Liên kết tải AnySoftKeyboard có trên kho F-Droid và được cập nhật thường xuyên.
+Trang chi tiết của BitBanana cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Phần tóm tắt của Atrium giải thích chức năng chính trước khi người dùng tải về.
+Bảo mật quyền riêng tư: API Key được lưu an toàn trên thiết bị của bạn.
+Ứng dụng Audio Source có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Ứng dụng BroadBoard đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Break.Down.Timer thuộc danh mục Hẹn giờ, phù hợp với người dùng cần các tính năng này.
+Ứng dụng Adnihilation có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+BluePass là phần mềm tự do được phát hành theo giấy phép MIT.
+Tiện ích Theo dõi hoạt động của bạn trực tiếp từ màn hình chính.
+Trang danh mục của Bibel-Kapitel-Losung giúp người dùng xem mô tả ngắn và liên kết tải về.
+Dành cho học, viết, lập trình và mọi việc đòi hỏi chú ý bền bỉ.
+Ứng dụng Brick Blast có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Các tính năng chính của BlockDrop: Xếp khối được mô tả trong phần tóm tắt trên trang danh mục.
+Người dùng có thể so sánh Bierverkostung với các ứng dụng khác trong danh mục Viết.
+Ứng dụng Auth Token có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Cái này được gọi là chế độ bỏ túi và cũng có thể được tắt ở màn hình cài đặt.
+Các tính năng chính của BeatBridge được mô tả trong phần tóm tắt trên trang danh mục.
+Các tính năng chính của apps_Packages Info - Updated ApplicationsInfos (² được mô tả trong phần tóm tắt trên trang danh mục.
+BikeTrackd giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Aria2Android giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Ứng dụng BusyBox đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Ứng dụng Blue Square Speedometer cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+WaveUp là một ứng dụng đánh thức điện thoại của bạn - bật màn hình lên - khi bạn vẫy tay trên cảm biến tiệm cận.
+Chúng tôi không thể theo dõi các trang web bạn truy cập
+Phần tóm tắt của Ball2Box giải thích chức năng chính trước khi người dùng tải về.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin CastLab dễ dàng hơn.
+Ứng dụng Trình quét mã vạch và QR có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Caravella: Split Expenses giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Tự động tải xuống, với trình quản lý Atom/RSS.
+Người dùng có thể mở liên kết mã nguồn của Blackjack để xem mã và tài liệu của dự án.
+Captain's Log giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+AndrOBD MQTTPublisher được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+BikeSharingHub thuộc danh mục Điều hướng, phù hợp với người dùng cần các tính năng này.
+Phần tóm tắt của Bluecheese giải thích chức năng chính trước khi người dùng tải về.
+CAPod - Companion for AirPods giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Không cần lo lắng về các trang web mà người dùng truy cập qua ứng dụng Snowflake của bạn.
+Ứng dụng Aurora Droid cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Blocker được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Người dùng có thể đọc ghi chú cập nhật của Actualizador ODNS để biết những thay đổi mới nhất.
+Sao lưu trực tuyến: ghép nối cấp cho TV một mã thông báo thiết bị.
+Ứng dụng Asteroid's Revenge có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Khôi phục toàn bộ ứng dụng hoặc các phần cụ thể (ví dụ: khôi phục dữ liệu mà không ghi đè lên APK đã cài đặt), thư mục tùy chỉnh, danh bạ và nhật ký cuộc gọi.
+Chúng tôi không thể bán, chia sẻ hoặc cho thuê dữ liệu của bạn Bắt đầu Tải NymVPN, tạo tài khoản ẩn danh mà không cần email hoặc tên, và bắt đầu duyệt web riêng tư.
+Liên kết tải Alpha GPS có trên kho F-Droid và được cập nhật thường xuyên.
+Liên kết tải ArchWiki Viewer có trên kho F-Droid và được cập nhật thường xuyên.
+Có thể tìm thấy AG Store trong danh mục Internet cùng các ứng dụng Android tương tự.
+Thiết lập các thiết bị báo động và Timer qua MAXS.
+Ứng dụng Capynib có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Ứng dụng CEToolbox đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Người dùng có thể đọc ghi chú cập nhật của CaptivePortalLogin để biết những thay đổi mới nhất.
+Thông tin danh mục Pin giúp người dùng tìm thấy BatteryBot trong thư mục ứng dụng.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin Bosun dễ dàng hơn.
+Activity Manager giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Bhagavad Gita thuộc danh mục Internet, phù hợp với người dùng cần các tính năng này.
+boxorg được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Trang chi tiết của Auto Profiles cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của BlueSound Controller.
+Liên kết tải Activity Trace có trên kho F-Droid và được cập nhật thường xuyên.
+10-bit Clock Widget giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+BeeCount Knitting Counter giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Ceno Browser: Share the Web được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Ứng dụng c3lingo audio thuộc danh mục Đa phương tiện và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Phần tóm tắt của BMI Calculator giải thích chức năng chính trước khi người dùng tải về.
+Accelerrace là phần mềm tự do được phát hành theo giấy phép MIT.
+Sửa và tìm kiếm thẻ ngay trong bài tập.
+Thông tin danh mục Thiền giúp người dùng tìm thấy Bruno's Meditation Timer trong thư mục ứng dụng.
+Phần tóm tắt của BitBanana giải thích chức năng chính trước khi người dùng tải về.
+Markleaf là ứng dụng ghi chú Markdown ưu tiên lưu cục bộ dành cho Android.
+không có gì đi ra ngoài trừ khi bạn đem một phần hạt giống ra chia sẻ hoặc nhắn cho ai đó.
+Trang chi tiết của Brethap cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Người dùng có thể đọc ghi chú cập nhật của audav để biết những thay đổi mới nhất.
+Người dùng có thể đọc ghi chú cập nhật của AusweisApp để biết những thay đổi mới nhất.
+Atmo Engine thuộc danh mục Hình nền, phù hợp với người dùng cần các tính năng này.
+Các tính năng chính của BMI Calculator được mô tả trong phần tóm tắt trên trang danh mục.
+Bluke được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Ứng dụng Arx Libertatis có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin ArtNet Receiver dễ dàng hơn.
+Phần tóm tắt của AURdroid giải thích chức năng chính trước khi người dùng tải về.
+ChatLaunch for WhatsApp thuộc danh mục Kết nối, phù hợp với người dùng cần các tính năng này.
+Ứng dụng Bangle.js Gadgetbridge có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Liên kết tải BinEd - Hex Editor có trên kho F-Droid và được cập nhật thường xuyên.
+Bag: Bitcoin Portfolio Monitor được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Người dùng có thể đọc ghi chú cập nhật của Alibi để biết những thay đổi mới nhất.
+Ứng dụng card10 Companion có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Activity Launcher là phần mềm tự do được phát hành theo giấy phép ISC.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin App Blocker: Curbox Detox dễ dàng hơn.
+BOINC là phần mềm tự do được phát hành theo giấy phép LGPL-3.0-or-later.
+Thiết kế Tối giản : Giao diện gọn gàng giúp bạn tập trung tối đa, không bị phân tâm.
+Người dùng có thể đọc ghi chú cập nhật của Broker 1961 để biết những thay đổi mới nhất.
+Người dùng có thể xem lịch sử cập nhật của Capy Reader trước khi cài đặt trên thiết bị Android.
+Ứng dụng BG2BangleJS có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+XEM SỰ TẬP TRUNG CỦA BẠN ĐÃ ĐI ĐÂU Lịch sử phiên ghi lại số giờ bạn thực sự bỏ ra.
+Người dùng có thể xem lịch sử cập nhật của Box Smasher trước khi cài đặt trên thiết bị Android.
+Hỗ trợ sao lưu và khôi phục một hoặc nhiều ứng dụng.
+Ứng dụng An Light | Flashlight cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+BookOrbit được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Ứng dụng Astro Loop có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Phát âm văn bản qua Văn bản thành giọng nói.
+AVIF Viewer giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Ứng dụng Agora có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng io.muetsch.anchrandroid có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của tk.al54.dev.badpixels.
+Tiện ích dành riêng cho Bitcoin.
+Trang chi tiết của CatShare cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Bosun giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Camera Folder là phần mềm tự do được phát hành theo giấy phép GPL-3.0-or-later.
+Các tính năng chính của Athena được mô tả trong phần tóm tắt trên trang danh mục.
+Phần tóm tắt của BlastOff giải thích chức năng chính trước khi người dùng tải về.
+Ứng dụng AudioAnchor có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng Cascada có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Người dùng có thể so sánh AndCode với các ứng dụng khác trong danh mục Trò chuyện AI.
+Bide et Musique là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Automation cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Thông tin danh mục Mật khẩu & Xác thực hai lớp giúp người dùng tìm thấy Aegis Authenticator trong thư mục ứng dụng.
+Các tính năng chính của BVD được mô tả trong phần tóm tắt trên trang danh mục.
+Có thể tìm thấy AndCode trong danh mục Trò chuyện AI cùng các ứng dụng Android tương tự.
+Người dùng có thể đọc ghi chú cập nhật của aShell để biết những thay đổi mới nhất.
+Người dùng có thể xem lịch sử cập nhật của Atrium trước khi cài đặt trên thiết bị Android.
+Người dùng có thể xem lịch sử cập nhật của com.halftab.breakthrough trước khi cài đặt trên thiết bị Android.
+Các tính năng chính của Calliope mini được mô tả trong phần tóm tắt trên trang danh mục.
+Là một dự án mã nguồn mở, chúng tôi không có bất kỳ lợi ích thương mại nào mà muốn làm cho thế giới tốt đẹp hơn một chút.
+Ứng dụng Brethap thuộc danh mục Thiền và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Bộ công cụ học Kinh Thánh mạnh mẽ: chú giải, đánh dấu, ghi chú, công cụ AI
+Các tính năng chính của audav được mô tả trong phần tóm tắt trên trang danh mục.
+Thông tin danh mục Pin giúp người dùng tìm thấy Beam trong thư mục ứng dụng.
+Trang chi tiết của Beacon Locator cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Trang Bag: Bitcoin Portfolio Monitor hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Thông tin danh mục Điều hướng giúp người dùng tìm thấy Bimba trong thư mục ứng dụng.
+CamEscape cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Ứng dụng Andropolis có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Phần tóm tắt của Cardabase giải thích chức năng chính trước khi người dùng tải về.
+BayesianBahn là phần mềm tự do được phát hành theo giấy phép MIT.
+Ứng dụng BlockDrop: Xếp khối đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của BleOta.
+Caffeine Health thuộc danh mục Thể thao & Sức khỏe, phù hợp với người dùng cần các tính năng này.
+Thông tin giấy phép MIT của c3lingo audio giúp người dùng hiểu rõ điều khoản sử dụng.
+Trang danh mục của ADBio giúp người dùng xem mô tả ngắn và liên kết tải về.
+Người dùng có thể mở liên kết mã nguồn của Birthday Calendar để xem mã và tài liệu của dự án.
+Thông tin danh mục Phát triển giúp người dùng tìm thấy Athena trong thư mục ứng dụng.
+Ứng dụng này có mã nguồn mở, bất kỳ ai cũng có thể xem mã nguồn, biết chính xác ứng dụng đang làm gì và xử lý dữ liệu của bạn ra sao.
+Ứng dụng CastBay có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Giấy phép AGPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin ArrowLoop dễ dàng hơn.
+Nhật ký được tạo ra và cung cấp cho người dùng gần như theo thời gian thực để phục vụ việc tự phân tích.
+Phần tóm tắt của BLE Manager giải thích chức năng chính trước khi người dùng tải về.
+Ứng dụng Be nice cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Chia sẻ tệp trực tiếp và an toàn mà không cần trung gian.
+Brix là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Auvae — growing close dễ dàng hơn.
+Phần tóm tắt của Ausha giải thích chức năng chính trước khi người dùng tải về.
+Các tính năng chính của Activity Manager được mô tả trong phần tóm tắt trên trang danh mục.
+BaldPhone được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Ứng dụng 9P thuộc danh mục Trò chơi chữ và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Linh Hoạt Tư Duy : Cặp trên đặt luật
+Liên kết tải An Light | Flashlight có trên kho F-Droid và được cập nhật thường xuyên.
+Ứng dụng AmSprung cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Trang Agenda Tech hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Trang Adiresy hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng Beat Feet có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng Bluke có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng boxorg có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Trang danh mục của Be nice giúp người dùng xem mô tả ngắn và liên kết tải về.
+aShell cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Ứng dụng Bullseye có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Ứng dụng another.im đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Cascada thuộc danh mục Trò chơi giải đố, phù hợp với người dùng cần các tính năng này.
+BLACKBOX giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Có thể tìm thấy Autasker trong danh mục Lịch & Lịch trình cùng các ứng dụng Android tương tự.
+Có thể tùy chỉnh bố cục màn hình khởi động và vị trí thanh điều hướng (trên hoặc dưới).
+Ứng dụng Ansible Sempahore Client thuộc danh mục Phát triển và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Ứng dụng Bugbane Beta có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Người dùng có thể xem lịch sử cập nhật của Another notes app trước khi cài đặt trên thiết bị Android.
+Trang danh mục của ANNO 1404 - Calculator giúp người dùng xem mô tả ngắn và liên kết tải về.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của AddictoLogs.
+Ứng dụng AltLocationServices đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Trang danh mục của Boilr giúp người dùng xem mô tả ngắn và liên kết tải về.
+Al-Quran - Simple giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Trang BusTO hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+BendyStraw được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Ambio: Hẹn Giờ & Âm Thanh cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Thông tin giấy phép GPL-3.0-only của Ad-silence giúp người dùng hiểu rõ điều khoản sử dụng.
+Trang danh mục của Beam giúp người dùng xem mô tả ngắn và liên kết tải về.
+Người dùng có thể so sánh Barcodegen với các ứng dụng khác trong danh mục Đồ họa.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Backtalk.
+Ứng dụng Bubble Penetration cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+bicyweather là phần mềm tự do được phát hành theo giấy phép GPL-3.0-or-later.
+Ứng dụng AnySoftKeyboard thuộc danh mục Bàn phím & Bộ gõ và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Thông tin danh mục Tôn giáo giúp người dùng tìm thấy Al-Azan - Giờ Cầu Nguyện Salah trong thư mục ứng dụng.
+Baly Groceries Tracker là phần mềm tự do được phát hành theo giấy phép MIT.
+Người dùng có thể so sánh 37C3 Wifi Setup với các ứng dụng khác trong danh mục Kết nối.
+Liên kết tải Better Internet Tiles có trên kho F-Droid và được cập nhật thường xuyên.
+Người dùng có thể mở liên kết mã nguồn của BlastOff để xem mã và tài liệu của dự án.
+Người dùng có thể đọc ghi chú cập nhật của BlocksTV để biết những thay đổi mới nhất.
+Người dùng có thể đọc ghi chú cập nhật của Average data usage widget để biết những thay đổi mới nhất.
+Ứng dụng AoD: Notification Light cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+AtmosphereLogger là phần mềm tự do được phát hành theo giấy phép PublicDomain.
+Một ứng dụng khách F-Droid hiện đại giàu tính năng.
+Trang danh mục của BitAC - Bitcoin Address Checker giúp người dùng xem mô tả ngắn và liên kết tải về.
+Các tính năng chính của Athena: Firewall DNS AdBlocker được mô tả trong phần tóm tắt trên trang danh mục.
+Các tính năng chính của Calendar Import-Export được mô tả trong phần tóm tắt trên trang danh mục.
+Người dùng có thể đọc ghi chú cập nhật của atop để biết những thay đổi mới nhất.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của another.im.
+Ứng dụng AiCamera có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Trang chi tiết của Ameixa Monochrome cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Người dùng có thể so sánh Atmo Engine với các ứng dụng khác trong danh mục Hình nền.
+Ứng dụng Better Schedule (Bakaláři) có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Người dùng có thể so sánh Alpha GPS với các ứng dụng khác trong danh mục Kết nối.
+Trang Casio G-Shock Smart Sync hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+AtmosphereLogger cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Trang Calendar Color hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng C2K — Couch to 5K & 10K thuộc danh mục Hẹn giờ và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Burkan là phần mềm tự do được phát hành theo giấy phép Apache-2.0.
+1010! Klooni giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Thông tin danh mục Phát triển giúp người dùng tìm thấy BleOta trong thư mục ứng dụng.
+Liên kết tải aFreeRDP có trên kho F-Droid và được cập nhật thường xuyên.
+Người dùng có thể xem lịch sử cập nhật của Audio Visualizer trước khi cài đặt trên thiết bị Android.
+Thông tin danh mục Ghi chú giúp người dùng tìm thấy Another notes app trong thư mục ứng dụng.
+Người dùng có thể so sánh BendyStraw với các ứng dụng khác trong danh mục Đa phương tiện.
+Người dùng có thể so sánh Bluecheese với các ứng dụng khác trong danh mục Bảo mật.
+Thông tin giấy phép GPL-3.0-only của Atalaya giúp người dùng hiểu rõ điều khoản sử dụng.
+Các tính năng chính của Atmo Engine được mô tả trong phần tóm tắt trên trang danh mục.
+Thông tin danh mục Trò chơi cờ bàn giúp người dùng tìm thấy com.rocket9labs.boxcars trong thư mục ứng dụng.
+Thông tin danh mục Khoa học & Giáo dục giúp người dùng tìm thấy Balance trong thư mục ứng dụng.
+Có thể tìm thấy Amber trong danh mục Internet cùng các ứng dụng Android tương tự.
+Trang danh mục của Alarmetrics giúp người dùng xem mô tả ngắn và liên kết tải về.
+Người dùng có thể mở liên kết mã nguồn của BallBreak để xem mã và tài liệu của dự án.
+Battery Tool | Hibernate Unused Apps là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Ứng dụng c3lingo audio có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Thông tin giấy phép AGPL-3.0-or-later của Brogue CE Android giúp người dùng hiểu rõ điều khoản sử dụng.
+Có một bí mật mà bạn muốn chia sẻ?
+DAVx⁵ là một ứng dụng quản lý và đồng bộ hoá CalDAV/CardDAV dành cho Android, nó tích hợp với ứng dụng lịch/danh bạ của Android.
+Ứng dụng AppListBackup có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Người dùng có thể xem lịch sử cập nhật của Arcticons Day & Night trước khi cài đặt trên thiết bị Android.
+Ứng dụng 1List - Simple Lists for TODO, Shopping, Movies... có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Liên kết tải Cambium có trên kho F-Droid và được cập nhật thường xuyên.
+Bona vortaro cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Phần tóm tắt của 2048 (Privacy Friendly) giải thích chức năng chính trước khi người dùng tải về.
+Các tính năng chính của baresip được mô tả trong phần tóm tắt trên trang danh mục.
+Không dùng đám mây nào cả.
+Không giống như ứng dụng nhắn tin trước đây của bạn, Olvid sẽ không bao giờ yêu cầu quyền truy cập vào danh bạ của bạn.
+Thông tin giấy phép Apache-2.0 của 8Vim Keyboard giúp người dùng hiểu rõ điều khoản sử dụng.
+Các tính năng chính của Blankee được mô tả trong phần tóm tắt trên trang danh mục.
+Các tính năng chính của CEToolbox được mô tả trong phần tóm tắt trên trang danh mục.
+Tìm kiếm trong cơ sở dữ liệu tích hợp gồm hàng nghìn thực phẩm
+Ứng dụng BobBall thuộc danh mục Trò chơi hành động và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+CalSync - Local Calendar Sync được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+BendyStraw cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Trang Alertly hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng Binary Kitchen Doorlock thuộc danh mục Internet và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Ứng dụng AndrOBD MQTTPublisher đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Các tính năng chính của Aurora Store được mô tả trong phần tóm tắt trên trang danh mục.
+Các tính năng chính của Call Counter được mô tả trong phần tóm tắt trên trang danh mục.
+Có thể tìm thấy Anonymous Messenger trong danh mục Kết nối cùng các ứng dụng Android tương tự.
+Aucards là phần mềm tự do được phát hành theo giấy phép GPL-3.0-or-later.
+Ứng dụng Baby Phone đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Liên kết tải APM có trên kho F-Droid và được cập nhật thường xuyên.
+BitBanana thuộc danh mục Ví, phù hợp với người dùng cần các tính năng này.
+Phần tóm tắt của Basque for AnySoftKeyboard giải thích chức năng chính trước khi người dùng tải về.
+Albi thuộc danh mục Quản lý sức khỏe, phù hợp với người dùng cần các tính năng này.
+Ứng dụng Brailliac: Braille Keyboard cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Liên kết tải Android Permissions có trên kho F-Droid và được cập nhật thường xuyên.
+Hãy luôn kiểm tra hai lần trước khi bạn chia sẻ.
+Có thể tìm thấy CBG -- Clavierhaus BackGammon trong danh mục Trò chơi cờ bàn cùng các ứng dụng Android tương tự.
+Trang chi tiết của AFReplacer cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Ứng dụng Bematist có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Người dùng có thể so sánh AoD: Notification Light với các ứng dụng khác trong danh mục Thông báo.
+Liên kết tải Calendula: Calendar có trên kho F-Droid và được cập nhật thường xuyên.
+Giấy phép MIT và liên kết mã nguồn giúp việc kiểm tra thông tin Ares - formerly Hermes Android dễ dàng hơn.
+Box Breathing được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Trang danh mục của BonjourBrowser giúp người dùng xem mô tả ngắn và liên kết tải về.
+Thông tin danh mục Khoa học & Giáo dục giúp người dùng tìm thấy Anki Image Occlusion trong thư mục ứng dụng.
+Athena là phần mềm tự do được phát hành theo giấy phép Apache-2.0.
+Người dùng có thể so sánh Automation với các ứng dụng khác trong danh mục Thông báo.
+Ứng dụng Agenda Tech có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Ứng dụng BetterCounter cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Người dùng có thể đọc ghi chú cập nhật của BetterUntis để biết những thay đổi mới nhất.
+Ứng dụng có thể xử lý nhiều định dạng mã vạch khác nhau:
+Ứng dụng Trình quét mã vạch và QR thuộc danh mục Đa phương tiện và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Ứng dụng Africa Quiz có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Amadz - Calling App.
+Thông tin danh mục Trò chơi cờ bàn giúp người dùng tìm thấy Boardgame Pal trong thư mục ứng dụng.
+Bulgarian for AnySoftKeyboard thuộc danh mục Bàn phím & Bộ gõ, phù hợp với người dùng cần các tính năng này.
+Phần tóm tắt của Caravella: Split Expenses giải thích chức năng chính trước khi người dùng tải về.
+500 - Multiplayer card game được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Phần tóm tắt của Arrow Escape: Infinite Puzzle giải thích chức năng chính trước khi người dùng tải về.
+Liên kết tải Baby Name có trên kho F-Droid và được cập nhật thường xuyên.
+Carburoid thuộc danh mục Thị trường & Giá cả, phù hợp với người dùng cần các tính năng này.
+Người dùng có thể xem lịch sử cập nhật của Bagatur Chess Engine trước khi cài đặt trên thiết bị Android.
+Có thể tìm thấy Auto Shine trong danh mục Hệ thống cùng các ứng dụng Android tương tự.
+Trang danh mục của AndrOBD GpsProvider giúp người dùng xem mô tả ngắn và liên kết tải về.
+ChatLaunch for WhatsApp là phần mềm tự do được phát hành theo giấy phép MIT.
+Ứng dụng Cherry cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Trang danh mục của AnySoftKeyboard 3D Theme giúp người dùng xem mô tả ngắn và liên kết tải về.
+Ứng dụng Calculator You: Toán & Đơn vị thuộc danh mục Máy tính và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Người dùng có thể xem lịch sử cập nhật của Accelerrace trước khi cài đặt trên thiết bị Android.
+Người dùng có thể đọc ghi chú cập nhật của Candle để biết những thay đổi mới nhất.
+Trang danh mục của Aruba Networks Login giúp người dùng xem mô tả ngắn và liên kết tải về.
+Trang BikeRoutePlanner hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Người dùng có thể xem lịch sử cập nhật của Chalachithram trước khi cài đặt trên thiết bị Android.
+Badge Magic được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+BLE Manager là phần mềm tự do được phát hành theo giấy phép MIT.
+Ứng dụng Auto Auto-Rotate có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Trình phát nhạc và video tốt nhất.
+Người dùng có thể mở liên kết mã nguồn của Advanced PassGen để xem mã và tài liệu của dự án.
+Ứng dụng Bépo clavier externe cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Trang danh mục của Aisleron Shopping List giúp người dùng xem mô tả ngắn và liên kết tải về.
+Trang danh mục của BiglyBT,️ Torrent Downloader giúp người dùng xem mô tả ngắn và liên kết tải về.
+Thông tin giấy phép MIT của Acutis Firewall giúp người dùng hiểu rõ điều khoản sử dụng.
+Ứng dụng Aalener Optik-Formelrechner cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Always On Clock được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Ứng dụng Acrylic Paint đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Trang Acho hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Có thể tìm thấy Arabic for AnySoftKeyboard trong danh mục Bàn phím & Bộ gõ cùng các ứng dụng Android tương tự.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin AWAGAM TLD and Domain Blocker dễ dàng hơn.
+CaptureSposed cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Người dùng có thể xem lịch sử cập nhật của Appstract Icon Pack trước khi cài đặt trên thiết bị Android.
+Phần tóm tắt của 2050 giải thích chức năng chính trước khi người dùng tải về.
+Phần tóm tắt của BLACKBOX giải thích chức năng chính trước khi người dùng tải về.
+Ứng dụng Al-Quran - Simple có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+ADBio là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Ứng dụng Captain qBit cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Người dùng có thể so sánh Adaptive Theme với các ứng dụng khác trong danh mục Hệ thống.
+AMARadio là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Hiện lời bạn nói theo thời gian thực ngay khi bạn nói, trên hầu hết các công cụ Biết khi nào bạn nói xong.
+Liên kết tải Birthday Adapter có trên kho F-Droid và được cập nhật thường xuyên.
+Người dùng có thể đọc ghi chú cập nhật của Amadz - Calling App để biết những thay đổi mới nhất.
+Người dùng có thể so sánh Ambio: Hẹn Giờ & Âm Thanh với các ứng dụng khác trong danh mục Âm thanh môi trường.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin ADBungFu dễ dàng hơn.
+Người dùng có thể mở liên kết mã nguồn của AlexCalc để xem mã và tài liệu của dự án.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Baby Monito.
+Bấm giờ cho mỗi lần đoán.
+Block Blast giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin CalEF (Calendar Entry Formatter) dễ dàng hơn.
+Phần tóm tắt của Auto Shine giải thích chức năng chính trước khi người dùng tải về.
+Các tính năng chính của 99Managers Futsal Edition được mô tả trong phần tóm tắt trên trang danh mục.
+Định dạng restic tiêu chuẩn: Các kho lưu trữ sử dụng định dạng restic gốc, mã nguồn mở.
+Người dùng có thể so sánh AppStow với các ứng dụng khác trong danh mục Quản lý ứng dụng.
+Người dùng có thể so sánh Bluetooth QR & Barcode to PC với các ứng dụng khác trong danh mục Đa phương tiện.
+Trang danh mục của AdGuard Content Blocker giúp người dùng xem mô tả ngắn và liên kết tải về.
+Calculator++ là phần mềm tự do được phát hành theo giấy phép Apache-2.0.
+Người dùng có thể xem lịch sử cập nhật của Captive Portal Controller trước khi cài đặt trên thiết bị Android.
+Người dùng có thể so sánh BetterUntis với các ứng dụng khác trong danh mục Internet.
+Phần tóm tắt của 2048 Open Fun Game giải thích chức năng chính trước khi người dùng tải về.
+Sử dụng thiết bị của bạn để làm cho nghiên cứu khoa học được tiến bộ.
+Ứng dụng Linwood Butterfly Nightly có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Phần tóm tắt của ARK-Launcher giải thích chức năng chính trước khi người dùng tải về.
+Người dùng có thể xem lịch sử cập nhật của Amadz - Calling App trước khi cài đặt trên thiết bị Android.
+Trang chi tiết của 2 Player Battle cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+BleOta thuộc danh mục Phát triển, phù hợp với người dùng cần các tính năng này.
+Trang danh mục của AndIodine giúp người dùng xem mô tả ngắn và liên kết tải về.
+Trang danh mục của tk.al54.dev.badpixels giúp người dùng xem mô tả ngắn và liên kết tải về.
+Ứng dụng Brevier đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Bluetooth luôn được theo dõi trong cả hai chế độ.
+Ứng dụng Backlog Tracker đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Có thể tìm thấy Based Cooking trong danh mục Internet cùng các ứng dụng Android tương tự.
+Các tính năng chính của AlexGames được mô tả trong phần tóm tắt trên trang danh mục.
+Người dùng có thể so sánh A2DP Volume với các ứng dụng khác trong danh mục Âm lượng.
+Ứng dụng AndCode đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Người dùng có thể so sánh Audio Spectrum Analyzer với các ứng dụng khác trong danh mục Đa phương tiện.
+BF Interpreter giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Gán lại nút khác nhau tùy theo ứng dụng đang ở nền trước (ví dụ Kênh +/- trong ứng dụng TV, một lần Page Up/Page Down trong Kodi, và một loạt lần nhấn D-pad để nhảy qua danh sách ở mọi nơi khác).
+Cfait là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Banana Split dễ dàng hơn.
+Phần tóm tắt của BayesianBahn giải thích chức năng chính trước khi người dùng tải về.
+Thông tin giấy phép GPL-3.0-or-later của AndrOBD giúp người dùng hiểu rõ điều khoản sử dụng.
+Mặc định nó sử dụng relay của n0.computer, nhưng bạn có thể tự chạy và dùng relay của mình: Về mặt trái, vì không có server để lưu tin nhắn, ứng dụng này cần phải chạy nền mới nhận tin nhắn được
+Liên kết tải Brainf có trên kho F-Droid và được cập nhật thường xuyên.
+Thông tin danh mục Trình khởi chạy giúp người dùng tìm thấy CClauncher trong thư mục ứng dụng.
+Liên kết tải com.chatroom.app có trên kho F-Droid và được cập nhật thường xuyên.
+Bacon - Bluetooth Controller giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Ứng dụng Captain qBit có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Người dùng có thể mở liên kết mã nguồn của Brethap để xem mã và tài liệu của dự án.
+Ứng dụng io.muetsch.anchrandroid thuộc danh mục Dấu trang và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Giấy phép AGPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Cache Cleaner dễ dàng hơn.
+Liên kết tải Apollo có trên kho F-Droid và được cập nhật thường xuyên.
+Phần tóm tắt của ANeko Reborn giải thích chức năng chính trước khi người dùng tải về.
+Carnet giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Người dùng có thể mở liên kết mã nguồn của Activity Manager để xem mã và tài liệu của dự án.
+com.chatroom.app là phần mềm tự do được phát hành theo giấy phép MIT.
+Mở: Mã nguồn mở và hoàn toàn không chứa bất kỳ trình theo dõi (trackers) nào.
+Không quảng cáo, không làm phiền và không cần tài khoản.
+Trang danh mục của Booming Music giúp người dùng xem mô tả ngắn và liên kết tải về.
+Người dùng có thể đọc ghi chú cập nhật của Captive Portal Controller để biết những thay đổi mới nhất.
+Trang CairnGPS hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Liên kết tải Amadz - Calling App có trên kho F-Droid và được cập nhật thường xuyên.
+Người dùng có thể đọc ghi chú cập nhật của AFWall+ để biết những thay đổi mới nhất.
+Có thể tìm thấy Calyx - Grow Tracker trong danh mục Khoa học & Giáo dục cùng các ứng dụng Android tương tự.
+Người dùng có thể mở liên kết mã nguồn của Bubble Share để xem mã và tài liệu của dự án.
+Ứng dụng BatteryBot thuộc danh mục Pin và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Trang AnkiEditor hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Thông tin danh mục Khoa học & Giáo dục giúp người dùng tìm thấy AudioLex trong thư mục ứng dụng.
+Thông tin giấy phép Apache-2.0 của Brownian Particles Live Wallpaper giúp người dùng hiểu rõ điều khoản sử dụng.
+Thông tin danh mục Kết nối giúp người dùng tìm thấy BikeBridge trong thư mục ứng dụng.
+Thông tin danh mục Danh sách mua sắm giúp người dùng tìm thấy Aisleron Shopping List trong thư mục ứng dụng.
+Call Limiter cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Ứng dụng 12345 - Learn Counting có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Ứng dụng Axichat có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Người dùng có thể so sánh Braincup - Rèn luyện trí não với các ứng dụng khác trong danh mục Trò chơi giáo dục.
+Trang BiliDownOut hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng AAAAXY có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+BẠN QUYẾT ĐỊNH KHI NÀO DỪNG Trong cửa sổ “Hãy nói” và các ứng dụng khác, Marmalade mặc định dùng công nghệ Smart Turn v3 để phát hiện khi bạn đã nói xong.
+Accessibility Button Launcher giúp người dùng sắp xếp hoạt động hằng ngày bằng các tính năng có sẵn trong ứng dụng.
+Ứng dụng C2K — Couch to 5K & 10K có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Thông tin danh mục Đa phương tiện giúp người dùng tìm thấy Binary Eye trong thư mục ứng dụng.
+Ứng dụng Android 2 Linux Notifications cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Ứng dụng Auto Shine cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Các tính năng chính của Advanced PortChecker được mô tả trong phần tóm tắt trên trang danh mục.
+Trang chi tiết của Beat Feet cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Ứng dụng BikeRoutePlanner có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của Blitz: Fischer Chess Clock.
+Trang danh mục của com.rocket9labs.boxcars giúp người dùng xem mô tả ngắn và liên kết tải về.
+BasicSync cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Người dùng có thể đọc ghi chú cập nhật của Android IP Camera để biết những thay đổi mới nhất.
+Phần tóm tắt của Azi Demo giải thích chức năng chính trước khi người dùng tải về.
+Cavity được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Calculator You là một máy tính tuyệt vời để giải các bài toán đơn giản.
+Người dùng có thể xem lịch sử cập nhật của AiCamera trước khi cài đặt trên thiết bị Android.
+Thông tin giấy phép MIT của AddisMapTransit giúp người dùng hiểu rõ điều khoản sử dụng.
+Ứng dụng BoB thuộc danh mục Thể thao & Sức khỏe và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+8Vim Keyboard thuộc danh mục Bàn phím & Bộ gõ, phù hợp với người dùng cần các tính năng này.
+Thông tin giấy phép GPL-3.0-or-later của Checkers (Privacy Friendly) giúp người dùng hiểu rõ điều khoản sử dụng.
+Người dùng có thể mở liên kết mã nguồn của BabakPlayer để xem mã và tài liệu của dự án.
+Nhập và xuất phiên 🌐 TÍNH NĂNG DUYỆT WEB
+Caravella: Split Expenses cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Giao diện Material Design hiện đại, gọn gàng
+Liên kết tải BlastOff có trên kho F-Droid và được cập nhật thường xuyên.
+Trang BaldPhone hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Trang danh mục của BVD giúp người dùng xem mô tả ngắn và liên kết tải về.
+Ứng dụng Bubble Notice đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Phần tóm tắt của CajuScan giải thích chức năng chính trước khi người dùng tải về.
+Ứng dụng Bullseye đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Từ bỏ việc tìm kiếm những chiếc thẻ tích điểm nhựa khi thanh toán tại quầy.
+Rằng bạn có thể sử dụng điện thoại của mình như một con lắc để đo gia tốc trọng trường cục bộ của Trái Đất?
+Ứng dụng Catima — Quản lý thẻ an toàn thuộc danh mục Ví vé & Thẻ và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+MÃ NGUỒN MỞ ProcrastiLearn là phần mềm miễn phí và mã nguồn mở (giấy phép Apache 2.0).
+AutoDND cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Có thể tìm thấy Blackjack trong danh mục Trò chơi bài cùng các ứng dụng Android tương tự.
+Không có truyền dữ liệu nền, nên pin của bạn sẽ dùng được lâu hơn.
+Battleship cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Người dùng có thể so sánh Apod MD với các ứng dụng khác trong danh mục Đa phương tiện.
+Trang Binary Kitchen Doorlock hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Giấy phép MIT và liên kết mã nguồn giúp việc kiểm tra thông tin Cb_app: Client for using CommonBooking websites dễ dàng hơn.
+AudioMeter cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Phần tóm tắt của Chance giải thích chức năng chính trước khi người dùng tải về.
+Trang Book's Story hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Người dùng có thể so sánh business.braid.polycule với các ứng dụng khác trong danh mục Internet.
+Trang danh mục của CalibRaw giúp người dùng xem mô tả ngắn và liên kết tải về.
+Phần mềm tải video/âm thanh và được thiết kế với Material You
+Thông báo khi nhiệt độ, lượng mưa trong ngày hoặc cường độ mưa đạt ngưỡng bạn đặt
+Giấy phép Apache-2.0 và liên kết mã nguồn giúp việc kiểm tra thông tin org.woheller69.arity dễ dàng hơn.
+Các tính năng chính của Always On Display Toggle được mô tả trong phần tóm tắt trên trang danh mục.
+Ứng dụng 10-bit Clock Widget cung cấp các tính năng chính được mô tả trong phần tóm tắt của trang.
+Người dùng có thể xem lịch sử cập nhật của ADBungFu trước khi cài đặt trên thiết bị Android.
+Bangumi được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Người dùng có thể mở liên kết mã nguồn của 10-bit Clock Widget để xem mã và tài liệu của dự án.
+ChemSearch cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Trang danh mục của BikeRoutePlanner giúp người dùng xem mô tả ngắn và liên kết tải về.
+Trang danh mục của ArrMatey giúp người dùng xem mô tả ngắn và liên kết tải về.
+Giấy phép Unlicense và liên kết mã nguồn giúp việc kiểm tra thông tin AG Store dễ dàng hơn.
+Bible Lock Screen thuộc danh mục Tôn giáo, phù hợp với người dùng cần các tính năng này.
+Trang Calibre-Web-Companion hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Người dùng có thể so sánh Buge Files với các ứng dụng khác trong danh mục Quản lý tệp.
+Các tính năng chính của Bépo clavier externe được mô tả trong phần tóm tắt trên trang danh mục.
+Phần tóm tắt của CalEF (Calendar Entry Formatter) giải thích chức năng chính trước khi người dùng tải về.
+Ứng dụng BlitzMail có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+▸ RECEIVE_BOOT_COMPLETED để tự động chạy khi thiết bị khởi động nếu được kích hoạt.
+Hãy chuyển sang dừng khi ngừng nói, hoặc đặt một từ kết thúc.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Balance the Ball dễ dàng hơn.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Cartes IGN dễ dàng hơn.
+Thao tác một chạm: mở URL, gọi điện, gửi email, thêm liên hệ, kết nối WiFi
+Trang Athena: Firewall DNS AdBlocker hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+NHANH: Phóng to/thu nhỏ, tìm kiếm và tính toán lộ trình đều cực kỳ nhanh.
+Ứng dụng CarVita có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+Phần tóm tắt của App Bundle Reporter giải thích chức năng chính trước khi người dùng tải về.
+Trang BoB hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Ứng dụng Arso Vreme có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Người dùng có thể xem lịch sử cập nhật của CEToolbox trước khi cài đặt trên thiết bị Android.
+Ứng dụng aShell You đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+K-9 Mail là dự án phát triển bởi cộng đồng.
+Brick Blast cung cấp giao diện đơn giản giúp người dùng hoàn thành công việc hằng ngày.
+Giấy phép GPL-3.0-only và liên kết mã nguồn giúp việc kiểm tra thông tin Bhagavad Gita dễ dàng hơn.
+Ứng dụng Bits & Bäume 2022 Schedule đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Ứng dụng Be nice đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Thông tin danh mục Đa phương tiện giúp người dùng tìm thấy AudioMeter trong thư mục ứng dụng.
+Trang chi tiết của ChemSearch cung cấp thông tin phiên bản, dung lượng tệp và ngày cập nhật.
+Ứng dụng AltLocationServices thuộc danh mục Điều hướng và có thể tìm thấy qua chức năng tìm kiếm của F-Droid.
+Trang Block Blast hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Thông tin danh mục Internet giúp người dùng tìm thấy Aria2Android trong thư mục ứng dụng.
+Giấy phép GPL-3.0-or-later và liên kết mã nguồn giúp việc kiểm tra thông tin Cardboard Museum dễ dàng hơn.
+ĐỊA HÌNH 3D & ĐỘ SÂU: Khám phá độ cao của núi, độ sâu của biển và các đường đồng mức chi tiết.
+Kiểm soát chi tiết: Chọn có bao gồm APK, dữ liệu ứng dụng, dữ liệu được bảo vệ trên thiết bị, tệp bên ngoài hoặc bộ đệm OBB hay không.
+Ứng dụng APK Explorer & Editor có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+Ứng dụng Akvo RSR Up có sẵn cho Android và có thể tải xuống từ kho F-Droid.
+AnySoftKeyboard - Hebrew Language Pack thuộc danh mục Bàn phím & Bộ gõ, phù hợp với người dùng cần các tính năng này.
+Phần tóm tắt của CClauncher giải thích chức năng chính trước khi người dùng tải về.
+Thông tin giấy phép GPL-3.0-only của Alarmetrics giúp người dùng hiểu rõ điều khoản sử dụng.
+Apple UnifiedNlp Backend là phần mềm tự do được phát hành theo giấy phép Apache-2.0.
+Trang c-beam hiển thị phần tóm tắt, phiên bản mới nhất và thông tin giấy phép của ứng dụng.
+Trang danh mục của AniHyou - AniList client giúp người dùng xem mô tả ngắn và liên kết tải về.
+Những điều chúng tôi không làm
+Người dùng có thể mở liên kết mã nguồn của AdAway để xem mã và tài liệu của dự án.
+Ứng dụng Auvae — growing close đáp ứng nhu cầu sử dụng hằng ngày với giao diện gọn nhẹ.
+Bible Verse App là phần mềm tự do được phát hành theo giấy phép GPL-3.0-only.
+Người dùng có thể đọc ghi chú cập nhật của 5G Proxy Client để biết những thay đổi mới nhất.
+Ứng dụng CDLC Player có thể dùng trên thiết bị Android với dung lượng lưu trữ vừa phải.
+OneBox là bộ công cụ tất cả trong một miễn phí: mở trực tiếp 100+ định dạng tệp, hơn 90 công cụ cho hình ảnh, PDF, tệp tin và cuộc sống hằng ngày — kèm một trợ lý AI thực thụ, không chỉ trả lời câu hỏi mà còn dùng bộ công cụ thay bạn.
+cxa.lineswallpaper được thiết kế cho người dùng Android ưu tiên ứng dụng mã nguồn mở.
+Người dùng có thể kiểm tra khả năng tương thích Android và phiên bản mới nhất của AsteroidOS Sync.

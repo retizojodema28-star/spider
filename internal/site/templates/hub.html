@@ -1,12 +1,12 @@
 {{define "hub.html"}}<!DOCTYPE html>
-<html lang="{{.Language}}">
+<html lang="{{htmlLang .Language}}">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title><meta name="description" content="{{.Description}}">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" {{.AbsoluteHref .CanonicalHref}}>
-{{range .Alternates}}<link rel="alternate" hreflang="{{.Language}}" {{.Href}}>{{end}}
-<meta property="og:type" content="website"><meta property="og:title" content="{{.Title}}">
+{{range .Alternates}}<link rel="alternate" hreflang="{{htmlLang .Language}}" {{.Href}}>{{end}}
+<meta property="og:locale" content="{{ogLocale .Language}}"><meta property="og:type" content="website"><meta property="og:title" content="{{.Title}}">
 <meta property="og:description" content="{{.Description}}"><meta property="og:url" content="{{.PageURL}}">
 {{if .Images.Primary}}<meta property="og:image" content="{{.Images.Primary}}"><meta property="og:image:secure_url" content="{{.Images.Primary}}"><meta property="og:image:alt" content="{{.Images.Alt}}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{{.Images.Primary}}"><meta name="twitter:image:alt" content="{{.Images.Alt}}">{{end}}
 {{range .JSONLD}}<script type="application/ld+json">{{.}}</script>{{end}}

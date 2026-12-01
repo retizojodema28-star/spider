@@ -1,6 +1,6 @@
 # APK HTML Go
 
-这是一个 Go 版 APK 应用目录站，包含公开页面、中文后台 API/UI、语言数据刷新 Worker、MySQL 持久化和本地图片资源。首期使用印尼语样例数据，页面展示 APK 资料和图片信息；工程不采集、存储或提供 APK 文件本身。
+这是一个 Go 版 APK 应用目录站，包含公开页面、中文后台 API/UI、语言数据刷新 Worker、MySQL 持久化和本地图片资源。默认语言为越南语（内部代码 `vn`，页面输出 `vi-VN`），同时保留印尼语；页面展示 APK 资料和图片信息；工程不采集、存储或提供 APK 文件本身。
 
 公开页面、后台和 Worker 使用同一套 Go 代码。公开请求读取启动或刷新后发布到内存的只读快照，后台写入 MySQL 后通过 revision 刷新快照；不依赖 Redis，也不需要 PV/UV 统计服务。
 
@@ -47,6 +47,7 @@ go mod tidy -diff
 - `internal/site`：公开页面、SEO 字段、链接规则、后台 API、快照和 Worker 逻辑。
 - `assets`：本地 CSS、图标和截图资源。
 - `data/seed`：中性样例应用和链接数据。
+- `data/lan/vn`：越南语词库和 F-Droid 句子库（来源见 `f-droid_sentences/SOURCE.md`）。
 - `data/lan/id`：印尼语词库和句子库。
 - `deployments/docker`：Go 应用、Nginx 入口和 Compose 部署文件；外部转发配置不放在这里。
 

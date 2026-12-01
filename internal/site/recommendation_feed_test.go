@@ -2,11 +2,11 @@ package site
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"errors"
 	"strings"
 	"sync"
 	"sync/atomic"

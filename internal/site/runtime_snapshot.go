@@ -125,14 +125,14 @@ func (r *Runtime) Reload(ctx context.Context) error {
 	for _, m := range metadata {
 		s.LinkMetadata[m.LinkID] = m
 	}
-	s.Config = SiteConfig{SiteKey: "default", DisplayName: "APK Hub", DefaultLanguage: "id", RoutePrefix: "", DownloadBaseURL: "https://download.invalid/apk/", ImageBasePath: "/assets", ExternalLinkLimit: 12, MaxRelatedLinks: 6}
+	s.Config = SiteConfig{SiteKey: "default", DisplayName: "APK Hub", DefaultLanguage: "vn", RoutePrefix: "", DownloadBaseURL: "https://download.invalid/apk/", ImageBasePath: "/assets", ExternalLinkLimit: 12, MaxRelatedLinks: 6}
 	for _, cfg := range s.Configs {
 		if cfg.SiteKey == "default" {
 			s.Config = cfg
 		}
 	}
 	if s.Config.DefaultLanguage == "" {
-		s.Config.DefaultLanguage = "id"
+		s.Config.DefaultLanguage = "vn"
 	}
 	for _, link := range s.Links {
 		if link.Kind == "main-external" {

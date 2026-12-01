@@ -68,7 +68,7 @@ func (a *adminServer) normalizeLink(b adminLinkInput, collection string) (SiteLi
 		return fail(err.Error())
 	}
 	if b.Language == "" {
-		b.Language = "id"
+		b.Language = "vn"
 	}
 	b.Language = strings.ToLower(strings.TrimSpace(b.Language))
 	if !languagePattern.MatchString(b.Language) && !(b.Language == "global" && (collection == "external" || collection == "main-external")) {

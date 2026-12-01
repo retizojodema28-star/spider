@@ -110,11 +110,18 @@ func NewRouterWithLanguageBank(db *gorm.DB, bank *LanguageBank) *gin.Engine {
 	return NewRouterWithRuntime(runtime, RouterOptions{})
 }
 
-func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
-	renderer := pageRenderer{templates: template.Must(template.New("pages").Funcs(template.FuncMap{
+// parsePageTemplates 解析公开页面与后台模板，路由和测试共用同一套模板函数。
+func parsePageTemplates() *template.Template {
+	return template.Must(template.New("pages").Funcs(template.FuncMap{
 		"requestImage": func(path string) string { return "/assets/" + strings.TrimPrefix(path, "/") },
+		"htmlLang":     htmlLanguage,
+		"ogLocale":     func(lang string) string { return legacyLabelsFor(lang).SEO.OGLocale },
 		"json":         func(value any) template.JS { data, _ := json.Marshal(value); return template.JS(data) },
-	}).ParseFS(templateFiles, "templates/*.html"))}
+	}).ParseFS(templateFiles, "templates/*.html"))
+}
+
+func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
+	renderer := pageRenderer{templates: parsePageTemplates()}
 	router := gin.New()
 	router.RedirectTrailingSlash = false
 	router.RedirectFixedPath = false

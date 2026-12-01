@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -172,6 +173,88 @@ func TestConfigForHostPrefersDomainParameterBinding(t *testing.T) {
 		page := legacyRequest(r, cfg, LegacySnapshot{DomainBindings: s.DomainBindings, LanguageBank: &LanguageBank{}})
 		if page.RequestedLanguage != tc.lang {
 			t.Errorf("%s: page language %q, config language %q", tc.target, page.RequestedLanguage, tc.lang)
+		}
+	}
+}
+
+// 越南语数据随仓库提供：词库与 F-Droid 句库都能加载，句子带越南语声调。
+func TestVietnameseLanguageBankShipsWithRepository(t *testing.T) {
+	bank, err := LoadLanguageBank("../../data/lan", "vn")
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := bank.languages["vn"]
+	if len(data.words) < 200 || len(data.sentences) < 19000 {
+		t.Fatalf("vn bank too small: words=%d sentences=%d", len(data.words), len(data.sentences))
+	}
+	accented := 0
+	for _, sentence := range data.sentences[:200] {
+		if strings.ContainsAny(sentence, "ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệịỉĩọỏốồổỗộớờởỡợụủứừửữựỳỷỹỵ") {
+			accented++
+		}
+	}
+	if accented < 190 {
+		t.Fatalf("only %d/200 vn sentences carry Vietnamese diacritics", accented)
+	}
+}
+
+// 未指定 lan 时默认输出越南语页面：标准语言/地区标记，路径里的关键词去掉声调。
+func TestPublicPagesDefaultToVietnamese(t *testing.T) {
+	db := testSiteDB(t)
+	if err := MigrateAdmin(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := Seed(db, "../../data/seed/apps.json"); err != nil {
+		t.Fatal(err)
+	}
+	rt, err := NewRuntime(context.Background(), db, RuntimeOptions{LanguageRoot: "../../data/lan", Languages: []string{"vn"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	router := NewRouterWithRuntime(rt, RouterOptions{})
+	fetch := func(path string) string {
+		t.Helper()
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		r.Host = "fengyun.example"
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s status %d", path, w.Code)
+		}
+		return w.Body.String()
+	}
+	detail := fetch("/apps/ghi-chu")
+	for _, want := range []string{`<html lang="vi-VN">`, `content="vi_VN"`, "Tải APK", "Trang web này không lưu trữ"} {
+		if !strings.Contains(detail, want) {
+			t.Errorf("detail page missing %q", want)
+		}
+	}
+	if strings.Contains(detail, "Informasi pada halaman") {
+		t.Error("Vietnamese detail page still shows the Indonesian notice")
+	}
+	// 关键词进入 /apps/<slug> 与导航路径，链接里不应残留越南语声调字母。
+	for _, href := range regexp.MustCompile(`href="([^"]*)"`).FindAllStringSubmatch(detail, -1) {
+		if strings.ContainsFunc(href[1], func(r rune) bool { return r > 127 }) {
+			t.Errorf("link keeps non-ASCII letters: %s", href[1])
+		}
+	}
+	hub := fetch("/link/")
+	for _, want := range []string{`<html lang="vi-VN">`, `hreflang="vi-VN"`, `content="vi_VN"`, `"inLanguage":"vi-VN"`, "Trung tâm tải APK"} {
+		if !strings.Contains(hub, want) {
+			t.Errorf("hub page missing %q", want)
+		}
+	}
+}
+
+func TestSlugFoldsVietnameseDiacritics(t *testing.T) {
+	for in, want := range map[string]string{
+		"Ghi chú nhanh":    "ghi-chu-nhanh",
+		"Đồng hồ báo thức": "dong-ho-bao-thuc",
+		"free fire 2027":   "free-fire-2027",
+		"แอป":              "",
+	} {
+		if got := slugifyPHP(in); got != want {
+			t.Errorf("slugifyPHP(%q) = %q, want %q", in, got, want)
 		}
 	}
 }
