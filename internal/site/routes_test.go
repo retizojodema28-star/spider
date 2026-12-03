@@ -65,7 +65,7 @@ func TestIndonesianCategoryPHPResponses(t *testing.T) {
 	for _, tc := range []struct{ host, path, title, kind string }{
 		{"preview.example.test:18443", "/category/sample/?lan=id", "", "subdomain"},
 		{"preview.example.test:18443", "/category/reader/?lan=id", "", "subdomain"},
-		{"example.com", "/category/game/?lan=id", "", "detail"},
+		{"example.com", "/category/game/?lan=id", "", "list"}, // 所有路径都按首页出内容
 		{"example.com", "/apps", "", "list"},
 	} {
 		req := httptest.NewRequest("GET", tc.path, nil)

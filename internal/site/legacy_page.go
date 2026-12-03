@@ -166,7 +166,7 @@ type LegacyImages struct {
 type LegacyPage struct {
 	StatusCode                                                                            int
 	Config                                                                                SiteConfig
-	Host, EntryHost, RequestHost, Scheme, RequestURI, HashURI                             string
+	Host, EntryHost, RequestHost, Scheme, RequestURI, HashURI, ClientIP                   string
 	NormalizedPath, ContentPath, DisplayPath, RoutePrefix                                 string
 	RequestedLanguage, Language, PageType, Hash, ContentHash                              string
 	RecommendTierFilter                                                                   int
@@ -209,7 +209,8 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	if snapshot.LanguageBank == nil {
 		return LegacyPage{}, errors.New("legacy render requires a language-bank snapshot")
 	}
-	p := legacyRequest(r, config, snapshot)
+	// 非 hub 的公开请求一律渲染首页内容，内容只随 domain + 请求 IP 变化。
+	p := legacyRequest(r, config, snapshot, true)
 	p.Config = config
 	p.StatusCode = http.StatusOK
 	p.Preview = snapshot.Preview

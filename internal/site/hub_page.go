@@ -107,7 +107,7 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 	if legacy.LanguageBank == nil {
 		legacy.LanguageBank = &LanguageBank{}
 	}
-	req := legacyRequest(r, config, legacy)
+	req := legacyRequest(r, config, legacy, false)
 	if !ShouldHandleHub(req.NormalizedPath, snapshot.Config) {
 		return HubPage{}, ErrNotHubRoute
 	}
@@ -116,7 +116,7 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 	if _, ok := hubCopies[lang]; !ok {
 		lang = "en"
 	}
-	hash := sha1Hex(req.Scheme + "|" + req.Host + "|" + lang + "|" + req.EntryHost + "|" + req.HashURI)
+	hash := sha1Hex(req.Scheme + "|" + req.Host + "|" + req.ClientIP + "|" + lang + "|" + req.EntryHost + "|" + req.HashURI)
 	brand := "APK Hub"
 	if m := hubBrandPath.FindStringSubmatch(req.NormalizedPath); m != nil && strings.Trim(m[1], "-") != "" {
 		brand = strings.ToUpper(strings.ReplaceAll(strings.Trim(m[1], "-"), "-", " "))

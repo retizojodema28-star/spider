@@ -499,8 +499,9 @@ func legacyRequestHosts(r *http.Request) (host, entryHost string) {
 	return host, entryHost
 }
 
-func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot) LegacyPage {
-	p := LegacyPage{RequestHost: r.Host}
+// homeOnly 为 true 时正文按首页生成，URL 字段仍用真实路径（hub 需要按路径出内容，传 false）。
+func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly bool) LegacyPage {
+	p := LegacyPage{RequestHost: r.Host, ClientIP: legacyClientIP(r)}
 	p.RequestURI = r.RequestURI
 	if p.RequestURI == "" {
 		p.RequestURI = r.URL.RequestURI()
@@ -542,6 +543,11 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot) LegacyPage
 	p.RoutePrefix = NormalizeLegacyPrefix(cfg.RoutePrefix)
 	p.ContentPath = RemoveLegacyPrefix(p.NormalizedPath, p.RoutePrefix)
 	p.DisplayPath = ApplyLegacyPrefix(p.ContentPath, p.RoutePrefix)
+	if homeOnly {
+		// URL（canonical、分享链接）保留真实路径，正文内容按首页生成。
+		p.ContentPath = RemoveLegacyPrefix(normalizePHPPath("/"), p.RoutePrefix)
+		p.HashURI = "/"
+	}
 	p.HashURI = legacyHashURI(p.HashURI, p.RoutePrefix)
 	lang, ok := q["lan"]
 	if !ok {
@@ -573,7 +579,7 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot) LegacyPage
 	p.RequestedLanguage = lang
 	p.Language = s.LanguageBank.legacyEffectiveLanguage(lang, s.FallbackLanguage, cfg.DefaultLanguage)
 	p.RecommendTierFilter, p.RecommendFiltered = recommendTierFromRequest(r)
-	p.Hash = sha1Hex(p.Scheme + "|" + p.Host + "|" + p.Language + "|" + p.EntryHost + "|" + p.HashURI)
+	p.Hash = sha1Hex(p.Scheme + "|" + p.Host + "|" + p.ClientIP + "|" + p.Language + "|" + p.EntryHost + "|" + p.HashURI)
 	p.PageType = legacyPageTypeNormalized(p.Host, p.ContentPath)
 	trigger := s.HubTrigger
 	if trigger == "" {

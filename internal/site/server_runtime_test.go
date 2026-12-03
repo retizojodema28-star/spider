@@ -170,7 +170,7 @@ func TestConfigForHostPrefersDomainParameterBinding(t *testing.T) {
 		if cfg.SiteKey != tc.site || cfg.DefaultLanguage != tc.lang || cfg.ImageBasePath != tc.images {
 			t.Errorf("%s: site=%q lang=%q images=%q", tc.target, cfg.SiteKey, cfg.DefaultLanguage, cfg.ImageBasePath)
 		}
-		page := legacyRequest(r, cfg, LegacySnapshot{DomainBindings: s.DomainBindings, LanguageBank: &LanguageBank{}})
+		page := legacyRequest(r, cfg, LegacySnapshot{DomainBindings: s.DomainBindings, LanguageBank: &LanguageBank{}}, true)
 		if page.RequestedLanguage != tc.lang {
 			t.Errorf("%s: page language %q, config language %q", tc.target, page.RequestedLanguage, tc.lang)
 		}
@@ -304,5 +304,39 @@ func TestSearchBotOnlyServesContentToSearchBotsOnly(t *testing.T) {
 	}
 	if w := fetch(gated, "/assets/site.css", browser); w.Code != 200 || w.Body.Len() == 0 {
 		t.Fatalf("assets gated: code=%d len=%d", w.Code, w.Body.Len())
+	}
+}
+
+// 公开页正文只由 domain + 请求 IP 决定：路径不影响内容，URL 仍用真实路径；
+// IP 取 X-Real-IP，对方自带的 X-Forwarded-For 不参与。
+func TestLegacyContentHashUsesDomainAndRequestIP(t *testing.T) {
+	build := func(target, realIP, forwarded string) LegacyPage {
+		r := httptest.NewRequest(http.MethodGet, target, nil)
+		r.Host = "fengyun.cfd"
+		r.RemoteAddr = "172.24.0.5:40000"
+		if realIP != "" {
+			r.Header.Set("X-Real-IP", realIP)
+		}
+		if forwarded != "" {
+			r.Header.Set("X-Forwarded-For", forwarded)
+		}
+		return legacyRequest(r, SiteConfig{}, LegacySnapshot{LanguageBank: &LanguageBank{}}, true)
+	}
+	home := build("/?domain=a.example", "212.38.162.108", "")
+	inner := build("/apps/xyz/?domain=a.example", "212.38.162.108", "9.9.9.9")
+	if home.Hash != inner.Hash || inner.ContentPath != "/" || inner.PageType != home.PageType {
+		t.Fatalf("同 domain 同 IP 的不同路径应出相同首页内容: %+v", inner)
+	}
+	if inner.DisplayPath != "/apps/xyz" {
+		t.Fatalf("URL 应保留真实路径，got %q", inner.DisplayPath)
+	}
+	if build("/?domain=a.example", "64.225.30.39", "").Hash == home.Hash {
+		t.Fatal("不同请求 IP 应得到不同内容哈希")
+	}
+	if build("/?domain=b.example", "212.38.162.108", "").Hash == home.Hash {
+		t.Fatal("不同 domain 应得到不同内容哈希")
+	}
+	if got := build("/", "", "9.9.9.9").ClientIP; got != "172.24.0.5" {
+		t.Fatalf("缺 X-Real-IP 时应退回 TCP 对端地址，got %q", got)
 	}
 }

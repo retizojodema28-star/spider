@@ -176,6 +176,23 @@ func normalizePHPDomain(domain string) string {
 	return domain
 }
 
+// legacyClientIP 返回发起请求那台机器的 IP：容器 nginx 用 $remote_addr 覆盖写入
+// X-Real-IP（宿主机 nginx 已按 CF-Connecting-IP 还原并覆盖 X-Forwarded-For），
+// 所以反代站点自己转发的访客 IP 不会进来。头缺失或非法时退回 TCP 对端地址。
+func legacyClientIP(r *http.Request) string {
+	if ip := net.ParseIP(legacyTrim(r.Header.Get("X-Real-IP"))); ip != nil {
+		return ip.String()
+	}
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		return ip.String()
+	}
+	return ""
+}
+
 func legacyRequestScheme(r *http.Request) string {
 	forwarded := legacyLower(legacyTrim(strings.Split(r.Header.Get("X-Forwarded-Proto"), ",")[0]))
 	if forwarded == "http" || forwarded == "https" {
