@@ -8,21 +8,19 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
-// FeedPage is the standalone "Link Terkait" access page. The upstream
-// recommendation fragment is sanitized by RecommendationFeed; the recommend
-// query parameter adds the site's own external links filtered by
-// recommend_tier.
+// FeedPage is the standalone upstream-style "Link Terkait" access page.
+// The upstream fragment is sanitized by RecommendationFeed; recommend then
+// replaces some of its list items with the site's own external links.
 type FeedPage struct {
-	Language      string
-	Title         string
-	Domain        string
-	Path          string
-	Heading       string
-	FeedHTML      template.HTML
-	Recommended   []SiteLink
-	ShowRecommend bool
+	Language string
+	Title    string
+	Domain   string
+	Path     string
+	FeedHTML template.HTML
 }
 
 func feedPageHandler(renderer pageRenderer, runtime *Runtime, opts RouterOptions) gin.HandlerFunc {
@@ -94,7 +92,6 @@ func feedPageHandler(renderer pageRenderer, runtime *Runtime, opts RouterOptions
 			if limit <= 0 || limit > 50 {
 				limit = 12
 			}
-			candidates := []SiteLink{}
 			for _, link := range snapshot.Links {
 				if !link.Enabled || link.SiteKey != siteKey || link.Kind != "external" || link.Language != lang {
 					continue
@@ -102,30 +99,131 @@ func feedPageHandler(renderer pageRenderer, runtime *Runtime, opts RouterOptions
 				if link.Domain != "" && link.Domain != "global" && link.Domain != snapshotHost(domain) {
 					continue
 				}
-				candidates = append(candidates, link)
-			}
-			sortLinks(candidates)
-			for _, link := range candidates {
 				if !recommendTierMatches(link.RecommendTier, tier, filtered) {
 					continue
 				}
 				recommended = append(recommended, link)
-				if len(recommended) >= limit {
-					break
-				}
 			}
+			sortLinks(recommended)
+			if len(recommended) > limit {
+				recommended = recommended[:limit]
+			}
+		}
+		if len(recommended) > 0 {
+			feedHTML = mergeRecommendedLinks(feedHTML, recommended)
 		}
 
 		c.Header("X-Runtime-Revision", strconv.FormatUint(snapshot.Revision, 10))
 		renderer.render(c, "feed.html", FeedPage{
-			Language:      lang,
-			Title:         "Link Terkait - " + domain,
-			Domain:        domain,
-			Path:          requestPath,
-			Heading:       recommendationHeading(lang),
-			FeedHTML:      feedHTML,
-			Recommended:   recommended,
-			ShowRecommend: hasRecommend,
+			Language: lang,
+			Title:    "Link Terkait - " + domain,
+			Domain:   domain,
+			Path:     requestPath,
+			FeedHTML: feedHTML,
 		})
 	}
+}
+
+// mergeRecommendedLinks replaces the first N upstream list items that contain
+// an anchor with the requested recommendations. The surrounding section,
+// headings, and remaining upstream links stay intact, so the page keeps the
+// upstream feed look instead of adding a second list at the bottom.
+func mergeRecommendedLinks(fragment template.HTML, links []SiteLink) template.HTML {
+	if len(links) == 0 {
+		return fragment
+	}
+	if strings.TrimSpace(string(fragment)) == "" {
+		return renderFeedLinks(links)
+	}
+	context := &html.Node{Type: html.ElementNode, Data: "div", DataAtom: atom.Div}
+	nodes, err := html.ParseFragment(strings.NewReader(string(fragment)), context)
+	if err != nil {
+		return renderFeedLinks(links)
+	}
+	targets := []*html.Node{}
+	for _, node := range nodes {
+		collectLinkItems(node, &targets)
+	}
+	if len(targets) == 0 {
+		return renderFeedLinks(links)
+	}
+	for i, link := range links {
+		if i >= len(targets) {
+			break
+		}
+		replaceLinkItem(targets[i], link)
+	}
+	var b strings.Builder
+	for _, node := range nodes {
+		if err := html.Render(&b, node); err != nil {
+			return fragment
+		}
+	}
+	return template.HTML(b.String())
+}
+
+func collectLinkItems(n *html.Node, out *[]*html.Node) {
+	if n.Type == html.ElementNode && n.Data == "li" && hasAnchor(n) {
+		*out = append(*out, n)
+		return
+	}
+	for child := n.FirstChild; child != nil; child = child.NextSibling {
+		collectLinkItems(child, out)
+	}
+}
+
+func hasAnchor(n *html.Node) bool {
+	if n.Type == html.ElementNode && n.Data == "a" {
+		return true
+	}
+	for child := n.FirstChild; child != nil; child = child.NextSibling {
+		if hasAnchor(child) {
+			return true
+		}
+	}
+	return false
+}
+
+func replaceLinkItem(li *html.Node, link SiteLink) {
+	for li.FirstChild != nil {
+		li.RemoveChild(li.FirstChild)
+	}
+	text := strings.TrimSpace(link.AnchorText)
+	if text == "" {
+		text = link.TargetURL
+	}
+	anchor := &html.Node{
+		Type:     html.ElementNode,
+		Data:     "a",
+		DataAtom: atom.A,
+		Attr: []html.Attribute{
+			{Key: "href", Val: link.TargetURL},
+			{Key: "target", Val: "_blank"},
+			{Key: "rel", Val: "noopener"},
+		},
+	}
+	anchor.AppendChild(&html.Node{Type: html.TextNode, Data: text})
+	li.AppendChild(anchor)
+	if remark := strings.TrimSpace(link.Remark); remark != "" {
+		li.AppendChild(&html.Node{Type: html.TextNode, Data: " — " + remark})
+	}
+}
+
+func renderFeedLinks(links []SiteLink) template.HTML {
+	section := &html.Node{Type: html.ElementNode, Data: "section", DataAtom: atom.Section}
+	heading := &html.Node{Type: html.ElementNode, Data: "h2", DataAtom: atom.H2}
+	heading.AppendChild(&html.Node{Type: html.TextNode, Data: "Link Terkait"})
+	section.AppendChild(heading)
+	list := &html.Node{Type: html.ElementNode, Data: "ul", DataAtom: atom.Ul}
+	for _, link := range links {
+		item := &html.Node{Type: html.ElementNode, Data: "li", DataAtom: atom.Li}
+		replaceLinkItem(item, link)
+		list.AppendChild(item)
+	}
+	section.AppendChild(list)
+	var b strings.Builder
+	if err := html.Render(&b, section); err != nil {
+		return ""
+	}
+	return template.HTML(b.String())
 }

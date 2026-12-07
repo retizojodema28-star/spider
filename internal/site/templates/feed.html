@@ -10,11 +10,11 @@ body{margin:0;background:#f5f7fb;color:#1f2937;font:15px/1.7 -apple-system,Blink
 main{width:min(920px,94vw);margin:32px auto;padding:28px 32px;background:#fff;border:1px solid #e5e7eb;border-radius:14px;box-shadow:0 16px 40px rgba(15,23,42,.06)}
 h1{margin:0 0 4px;font-size:24px;line-height:1.3}
 .meta{margin:0 0 20px;color:#64748b;font-size:13px;word-break:break-all}
-.feed section,.recommend{margin-top:22px;padding-top:16px;border-top:1px solid #eef2f7}
-.feed h2,.recommend h2{margin:0 0 8px;font-size:18px}
+.feed section{margin-top:22px;padding-top:16px;border-top:1px solid #eef2f7}
+.feed h2{margin:0 0 8px;font-size:18px}
 .feed p{margin:8px 0;color:#475569}
-.feed ul,.recommend ul{margin:8px 0;padding-left:20px}
-.feed li,.recommend li{margin:5px 0}
+.feed ul{margin:8px 0;padding-left:20px}
+.feed li{margin:5px 0}
 a{color:#2563eb;text-decoration:none}
 a:hover{text-decoration:underline}
 .empty{color:#94a3b8}
@@ -28,14 +28,6 @@ a:hover{text-decoration:underline}
 <p class="meta">{{.Domain}} &middot; {{.Path}}</p>
 </header>
 {{if .FeedHTML}}<div class="feed">{{.FeedHTML}}</div>{{else}}<p class="empty">Feed unavailable.</p>{{end}}
-{{if and .ShowRecommend .Recommended}}
-<section class="recommend">
-<h2>{{.Heading}}</h2>
-<ul>
-{{range .Recommended}}<li><a href="{{.TargetURL}}" target="_blank" rel="noopener">{{.AnchorText}}</a>{{if .Remark}} &mdash; {{.Remark}}{{end}}</li>
-{{end}}</ul>
-</section>
-{{end}}
 </main>
 </body>
 </html>{{end}}
