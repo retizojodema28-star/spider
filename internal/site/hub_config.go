@@ -31,7 +31,7 @@ type HubConfig struct {
 }
 
 func DefaultHubConfig() HubConfig {
-	return HubConfig{Enabled: true, TriggerKeyword: "link", SubdomainDSL: "{s10n10}", SubdomainCount: 20, ExternalMin: 80, ExternalMax: 120, BottomLinkCount: 6, DateNavNumMax: 2000, IntroMinWords: 220}
+	return HubConfig{Enabled: true, TriggerKeyword: "link", SubdomainDSL: "{s10n10}", SubdomainCount: 20, ExternalMin: 24, ExternalMax: 32, BottomLinkCount: 4, DateNavNumMax: 2000, IntroMinWords: 220}
 }
 
 var hubTriggerPattern = regexp.MustCompile(`^[a-z0-9_-]{1,32}$`)

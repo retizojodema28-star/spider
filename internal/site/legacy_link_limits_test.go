@@ -172,6 +172,103 @@ func TestLegacyRecommendFiltersBeforeTwoHundredRowCeiling(t *testing.T) {
 	}
 }
 
+func TestLegacyWeightedPoolBreaksTwoHundredRowMonopolyAndAvoidsChurn(t *testing.T) {
+	external := make([]LegacyManagedLink, 0, 740)
+	// 200 links from system 3 (weight 200) that previously monopolized 100% of top-200 slots.
+	for i := 0; i < 200; i++ {
+		external = append(external, LegacyManagedLink{
+			ID: uint(i + 1), Enabled: true, AnchorText: fmt.Sprintf("Sys3 %03d", i+1),
+			TargetURL: fmt.Sprintf("https://sys3-%03d.example/", i+1), RecommendTier: 3, Weight: 200,
+		})
+	}
+	// 500 links from system 1 (weight 100) that previously got 0% exposure on home/detail pages.
+	for i := 0; i < 500; i++ {
+		external = append(external, LegacyManagedLink{
+			ID: uint(201 + i), Enabled: true, AnchorText: fmt.Sprintf("Sys1 %03d", i+1),
+			TargetURL: fmt.Sprintf("https://sys1-%03d.example/", i+1), RecommendTier: 1, Weight: 100,
+		})
+	}
+	// 40 cold-start uncrawled new sites boosted to weight 300.
+	for i := 0; i < 40; i++ {
+		external = append(external, LegacyManagedLink{
+			ID: uint(701 + i), Enabled: true, AnchorText: fmt.Sprintf("Boost %03d", i+1),
+			TargetURL: fmt.Sprintf("https://boost-%03d.example/", i+1), RecommendTier: 4, Weight: 300,
+		})
+	}
+
+	snapshot := LegacySnapshot{LanguageBank: legacyTestBank(t), Apps: legacyTestApps(), ShowExternalPanel: true, ExternalLinks: external}
+	cfg := SiteConfig{SiteKey: "default", DefaultLanguage: "id", ExternalLinkLimit: 12}
+
+	hitsSys1, hitsSys3, hitsBoost := 0, 0, 0
+	for p := 0; p < 120; p++ {
+		uri := fmt.Sprintf("/apps/app-route-%03d?lan=id", p)
+		req := httptest.NewRequest("GET", "http://preview.example.test"+uri, nil)
+		req.RequestURI = uri
+		page, err := BuildLegacyPage(req, cfg, snapshot)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(page.ExternalLinks) != 12 {
+			t.Fatalf("page %d external links = %d, want 12", p, len(page.ExternalLinks))
+		}
+		for _, link := range page.ExternalLinks {
+			switch {
+			case strings.Contains(link.Path, "https://sys1-"):
+				hitsSys1++
+			case strings.Contains(link.Path, "https://sys3-"):
+				hitsSys3++
+			case strings.Contains(link.Path, "https://boost-"):
+				hitsBoost++
+			}
+		}
+	}
+	if hitsSys1 == 0 || hitsSys3 == 0 || hitsBoost == 0 {
+		t.Fatalf("expected all tiers to receive crawl exposure, got sys1=%d sys3=%d boost=%d", hitsSys1, hitsSys3, hitsBoost)
+	}
+	avgSys1 := float64(hitsSys1) / 500.0
+	avgSys3 := float64(hitsSys3) / 200.0
+	avgBoost := float64(hitsBoost) / 40.0
+	if !(avgBoost > avgSys3 && avgSys3 > avgSys1) {
+		t.Fatalf("per-link exposure did not scale with weight: boost=%.2f sys3=%.2f sys1=%.2f", avgBoost, avgSys3, avgSys1)
+	}
+
+	// Disabling one selected link on a route must keep the other 11 links intact (no full-page churn).
+	req := httptest.NewRequest("GET", "http://preview.example.test/apps/churn-check?lan=id", nil)
+	req.RequestURI = "/apps/churn-check?lan=id"
+	before, err := BuildLegacyPage(req, cfg, snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	removedURL := before.ExternalLinks[0].Path
+	updated := append([]LegacyManagedLink(nil), external...)
+	for i := range updated {
+		if updated[i].TargetURL == removedURL {
+			updated[i].Enabled = false
+		}
+	}
+	snapshot.ExternalLinks = updated
+	after, err := BuildLegacyPage(req, cfg, snapshot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	afterSet := map[string]bool{}
+	for _, link := range after.ExternalLinks {
+		afterSet[link.Path] = true
+	}
+	if afterSet[removedURL] {
+		t.Fatalf("disabled link %s still rendered", removedURL)
+	}
+	kept := 0
+	for _, link := range before.ExternalLinks[1:] {
+		if afterSet[link.Path] {
+			kept++
+		}
+	}
+	if kept != 11 {
+		t.Fatalf("disabling 1 link caused link churn: only %d/11 remaining links preserved", kept)
+	}
+}
+
 func mapKeysEqual(left, right map[string]bool) bool {
 	if len(left) != len(right) {
 		return false

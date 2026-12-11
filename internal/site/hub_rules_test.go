@@ -123,6 +123,80 @@ func TestHubLinkSelectionFiltersRecommendTierWithinPHPCount(t *testing.T) {
 
 // ExampleBuildHubPage covers the pure builder boundary used by the public
 // /link endpoint and the administration/migration code that owns its data.
+func TestHubDefaultDensityAndContextualWrapping(t *testing.T) {
+	cfg := DefaultHubConfig()
+	if cfg.ExternalMin != 24 || cfg.ExternalMax != 32 || cfg.BottomLinkCount != 4 {
+		t.Fatalf("unexpected SEO hub density defaults: %+v", cfg)
+	}
+	records := map[int]HubExternalRecord{}
+	for i := 1; i <= 120; i++ {
+		w := 60
+		if i > 100 {
+			w = 300
+		}
+		records[i] = HubExternalRecord{
+			ID:         i,
+			Domain:     fmt.Sprintf("site-%03d.example", i),
+			AnchorText: fmt.Sprintf("Partner App %03d", i),
+			TargetURL:  fmt.Sprintf("https://site-%03d.example/", i),
+			Weight:     w,
+			Enabled:    true,
+		}
+	}
+	snap := HubSnapshot{
+		Config:          &cfg,
+		ActiveDate:      "2026-12-10",
+		SnapshotMaxIDs:  map[string]int{"2026-12-10": 120},
+		ExternalRecords: records,
+	}
+	r := httptest.NewRequest("GET", "http://hub.example/link/?lan=vn", nil)
+	r.RequestURI = "/link/?lan=vn"
+	page, err := BuildHubPage(r, SiteConfig{DefaultLanguage: "vn"}, LegacySnapshot{Now: time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)}, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(page.LeftLinks) < 24 || len(page.LeftLinks) > 32 || len(page.BottomLinks) != 4 {
+		t.Fatalf("unexpected rendered link counts: left=%d bottom=%d", len(page.LeftLinks), len(page.BottomLinks))
+	}
+	for i, l := range page.LeftLinks {
+		if l.Context == "" {
+			t.Fatalf("left link %d (%s) missing contextual sentence", i, l.URL)
+		}
+	}
+	var buf fmt.Stringer
+	_ = buf
+	var sb testStringWriter
+	if err := RenderHubPage(&sb, page); err != nil {
+		t.Fatal(err)
+	}
+	if got := sb.String(); got == "" || !containsAll(got, `class="hub-link-item"`, `class="hub-link-context"`) {
+		t.Fatalf("rendered hub HTML missing contextual link wrapper")
+	}
+}
+
+type testStringWriter struct{ b []byte }
+
+func (w *testStringWriter) Write(p []byte) (int, error) { w.b = append(w.b, p...); return len(p), nil }
+func (w *testStringWriter) String() string              { return string(w.b) }
+
+func containsAll(s string, subs ...string) bool {
+	for _, sub := range subs {
+		if !reflect.ValueOf(len(sub) == 0 || indexStr(s, sub) >= 0).Bool() {
+			return false
+		}
+	}
+	return true
+}
+
+func indexStr(s, sub string) int {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return i
+		}
+	}
+	return -1
+}
+
 func ExampleBuildHubPage() {
 	r := httptest.NewRequest("GET", "http://example.test/link?lan=id", nil)
 	r.RequestURI = "/link?lan=id"

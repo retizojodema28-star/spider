@@ -242,8 +242,17 @@ func (a *adminServer) links(c *gin.Context) {
 			return err
 		}
 		if l.Kind == "external" && l.SiteKey == "default" {
-			if err := tx.Model(&RuntimeExternalRecord{}).Where("link_id = ?", l.ID).Update("recommend_tier", l.RecommendTier).Error; err != nil {
+			var snapshots []RuntimeExternalRecord
+			if err := tx.Where("link_id = ?", l.ID).Find(&snapshots).Error; err != nil {
 				return err
+			}
+			for _, rec := range snapshots {
+				if err := tx.Model(&RuntimeExternalRecord{}).Where("id = ?", rec.ID).Updates(map[string]any{
+					"recommend_tier": l.RecommendTier,
+					"payload":        runtimePHPLinkJSON(l, m.SourceFile, rec.ID),
+				}).Error; err != nil {
+					return err
+				}
 			}
 		}
 		if m.PHPID == 0 {

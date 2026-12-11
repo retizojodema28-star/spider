@@ -48,8 +48,11 @@ h1,h2,h3,p{margin-top:0}
 .hub-link-section{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}
 .hub-link-section h2{font-size:19px;line-height:1.35;margin:0 0 16px}
 .hub-link-section h3{font-size:16px;line-height:1.35;margin:22px 0 12px}
-.hub-link-buttons{display:flex;flex-wrap:wrap;gap:8px}.hub-link-button{display:inline-flex;align-items:center;max-width:100%;padding:7px 11px;border:1px solid #d8e5dd;border-radius:4px;background:#f4faf6;color:#176b3c;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.hub-link-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hub-link-item{padding:12px 14px;border:1px solid var(--line);border-radius:6px;background:#fafcfb}
+.hub-link-buttons{display:flex;flex-wrap:wrap;gap:8px}.hub-link-button{display:inline-flex;align-items:center;max-width:100%;padding:5px 10px;border:1px solid #d8e5dd;border-radius:4px;background:#f4faf6;color:#176b3c;font-size:13px;font-weight:650;overflow-wrap:anywhere}
 .hub-link-button:hover{background:#eaf6ee;text-decoration:none}
+.hub-link-context{margin:8px 0 0;font-size:13px;line-height:1.6;color:#4a5560}
 .faq details{padding:13px 0;border-top:1px solid var(--line)}
 .faq summary{cursor:pointer;font-size:14px;font-weight:650}
 .faq p{font-size:13px;color:var(--muted);margin:10px 0 0}
@@ -60,7 +63,7 @@ h1,h2,h3,p{margin-top:0}
 .foot{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 @media(max-width:1160px){.topnav-inner{width:calc(100% - 40px)}}
 @media(max-width:880px){.main{padding:24px}}
-@media(max-width:600px){.wrap{width:calc(100% - 28px);padding-top:18px}.topnav-inner{width:calc(100% - 28px);min-height:58px}.main{padding:22px 16px}.main h1{font-size:23px}.date-nav-grid{grid-template-columns:minmax(0,1fr);gap:16px}.intro{padding:16px}.seo-image{padding:12px}.article h2,.related h2,.faq h2,.date-nav h2{font-size:18px}}
+@media(max-width:600px){.wrap{width:calc(100% - 28px);padding-top:18px}.topnav-inner{width:calc(100% - 28px);min-height:58px}.main{padding:22px 16px}.main h1{font-size:23px}.date-nav-grid,.hub-link-list{grid-template-columns:minmax(0,1fr);gap:12px}.intro{padding:16px}.seo-image{padding:12px}.article h2,.related h2,.faq h2,.date-nav h2{font-size:18px}}
 </style>
 </head><body>
 <nav class="topnav" aria-label="{{.Labels.nav_heading}}"><div class="topnav-inner"><span class="topnav-h">{{.Labels.nav_heading}}</span>{{range .Subdomains}}<a {{$.Href .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}}>{{.Anchor}}</a>{{end}}</div></nav>
@@ -72,7 +75,7 @@ h1,h2,h3,p{margin-top:0}
 {{if .Images.Primary}}<figure class="seo-image"><img src="{{.Images.Primary}}" alt="{{.Images.Alt}}" width="1200" height="630" loading="eager"></figure>{{end}}
 {{if .DateNavigation}}<section class="date-nav" aria-label="{{.Sections.internal_nav}}"><h2>{{.Sections.internal_nav}}</h2><div class="date-nav-grid">{{range .DateNavigation}}<div class="date-nav-day"><h3>{{.Label}}</h3><div class="date-nav-links">{{range .Links}}<a {{$.Href .URL}}>{{.Anchor}}</a>{{end}}</div></div>{{end}}</div></section>{{end}}
 {{if .RestArticles}}<section class="article article-more" aria-label="延伸正文"><h2>{{.Sections.article}}</h2>{{range .RestArticles}}<article class="article-block"><h3>{{.Heading}}</h3><p>{{.Lead}}{{with .Link}}<a {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{end}}{{.Tail}}</p></article>{{end}}</section>{{end}}
-{{if .LeftLinks}}<section class="hub-link-section" aria-label="{{.Sections.external}}"><h2>{{.Sections.external}}</h2><div class="hub-link-buttons">{{range .LeftLinks}}<a class="hub-link-button" {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{end}}</div></section>{{end}}
+{{if .LeftLinks}}<section class="hub-link-section" aria-label="{{.Sections.external}}"><h2>{{.Sections.external}}</h2><div class="hub-link-list">{{range .LeftLinks}}<div class="hub-link-item"><a class="hub-link-button" {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{if .Context}}<p class="hub-link-context">{{.Context}}</p>{{end}}</div>{{end}}</div></section>{{end}}
 {{if .RecommendedHTML}}<section class="hub-link-section recommended-sites-section" id="recommended-sites"><h2>{{.RecommendedHeading}}</h2><div class="recommended-feed-content">{{.RecommendedHTML}}</div></section>{{end}}
 {{if .RelatedPages}}<section class="related" aria-label="相关站内页面"><h2>{{.Sections.related}}</h2><div class="related-links">{{range .RelatedPages}}<a {{$.Href .URL}}>{{.Anchor}}</a>{{end}}</div></section>{{end}}
 {{if .FAQ}}<section class="faq" aria-label="FAQ"><h2>{{.Sections.faq}}</h2>{{range .FAQ}}<details><summary>{{.Question}}</summary><p>{{.Answer}}</p></details>{{end}}</section>{{end}}

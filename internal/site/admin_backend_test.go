@@ -271,6 +271,14 @@ func TestAdminLinksImportRollbackAndPreprocess(t *testing.T) {
 	if err := h.db.Where("link_id = ?", link.ID).First(&snapshotRecord).Error; err != nil || snapshotRecord.RecommendTier != 0 {
 		t.Fatalf("snapshot recommend tier was not updated: %+v err=%v", snapshotRecord, err)
 	}
+	if hubRec := h.rt.Snapshot().Hub.ExternalRecords[int(snapshotRecord.ID)]; !hubRec.Enabled || hubRec.AnchorText != "Changed" || hubRec.TargetURL != "https://example.com/new" {
+		t.Fatalf("hub snapshot record did not sync enabled/target fields on PUT: %+v", hubRec)
+	}
+	h.call("PUT", "/admin/api/external-links", map[string]any{"id": id, "anchor_text": "Changed", "target_url": "https://example.com/new", "recommend_tier": 0, "weight": 250, "enabled": false}, 200)
+	if hubRec := h.rt.Snapshot().Hub.ExternalRecords[int(snapshotRecord.ID)]; hubRec.Enabled || hubRec.Weight != 250 {
+		t.Fatalf("hub snapshot record did not sync disable/weight on PUT: %+v", hubRec)
+	}
+	h.call("PUT", "/admin/api/external-links", map[string]any{"id": id, "anchor_text": "Changed", "target_url": "https://example.com/new", "recommend_tier": 0, "weight": 100, "enabled": true}, 200)
 	h.call("POST", "/admin/api/external-links", map[string]any{"anchor_text": "Tier two", "target_url": "https://tier.test/", "recommend_tier": 2}, 200)
 	h.call("POST", "/admin/api/external-links", map[string]any{"anchor_text": "Bad tier", "target_url": "https://tier.test/", "recommend_tier": -1}, 422)
 	before := h.rt.Snapshot().Revision

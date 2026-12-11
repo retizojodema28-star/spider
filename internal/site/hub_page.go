@@ -75,9 +75,10 @@ type hubCopy struct {
 	Intro    []string          `json:"intro"`
 	Sections map[string]string `json:"sections"`
 	Pack     struct {
-		Related []string     `json:"related"`
-		Article []HubArticle `json:"article"`
-		FAQ     []LegacyFAQ  `json:"faq"`
+		Related              []string     `json:"related"`
+		ResourceDescriptions []string     `json:"resource_descriptions"`
+		Article              []HubArticle `json:"article"`
+		FAQ                  []LegacyFAQ  `json:"faq"`
 	} `json:"pack"`
 	Resource struct {
 		Sentences  []string `json:"sentences"`
@@ -198,6 +199,9 @@ func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time
 	}
 	today := now.Format("2006-01-02")
 	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinks(hash, date, today, cfg, legacy, snapshot, recommendTier, recommendFiltered)
+	for i := range p.LeftLinks {
+		p.LeftLinks[i].Context = hubLinkContext(copy, p.LeftLinks[i], brand, hash, i)
+	}
 	p.Subdomains = HubSubdomainNavigation(domain, cfg.SubdomainCount, hash, snapshot.Subdomains[NormalizeHubDomain(domain)])
 	p.NavigationDate = NormalizeHubDate(date)
 	if p.NavigationDate == "" {
@@ -275,6 +279,31 @@ func hubSlug(s string) string {
 	}
 	return s
 }
+func hubLinkContext(copy hubCopy, link HubLink, brand, hash string, index int) string {
+	domain := link.Domain
+	if domain == "" {
+		domain = hubURLHost(link.URL)
+	}
+	keyword := legacyTrim(link.Anchor)
+	if keyword == "" {
+		if domain != "" {
+			keyword = hubTLD.ReplaceAllString(domain, "")
+		} else {
+			keyword = brand
+		}
+	}
+	keyword = keyword[:min(120, len(keyword))]
+	templates := make([]string, 0, len(copy.Resource.Sentences)+len(copy.Pack.ResourceDescriptions))
+	templates = append(templates, copy.Resource.Sentences...)
+	templates = append(templates, copy.Pack.ResourceDescriptions...)
+	if len(templates) == 0 {
+		return ""
+	}
+	pickIdx := int((hubHex(sha1Hex(hash+"|link-ctx|"+link.URL), 0, 8) + uint64(index)) % uint64(len(templates)))
+	repl := strings.NewReplacer("{keyword}", keyword, "{brand}", brand, "{domain}", domain)
+	return legacyTrim(repl.Replace(templates[pickIdx]))
+}
+
 func hubResource(copy hubCopy, link HubLink, brand, hash, image string) HubResource {
 	domain := link.Domain
 	if domain == "" {

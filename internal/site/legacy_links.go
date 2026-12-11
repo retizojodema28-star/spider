@@ -3,10 +3,12 @@ package site
 import (
 	"bytes"
 	"encoding/json"
+	"math"
 	"net"
 	"net/url"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 )
 
@@ -237,7 +239,7 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 	}
 	externalLimit := max(0, min(legacyMaxPageExternalLinks, p.Config.ExternalLinkLimit))
 	if s.ShowExternalPanel && externalLimit > 0 {
-		rows := legacyExternalRowsFiltered(external, legacyMaxPageExternalLinks, p.RecommendTierFilter, p.RecommendFiltered)
+		rows := legacyExternalCandidatePool(external, p.RecommendTierFilter, p.RecommendFiltered)
 		p.ExternalLinks = legacySelectExternalTargets(rows, p.Hash, externalLimit)
 		if len(p.ExternalLinks) == 0 && !p.RecommendFiltered {
 			base := p.Config.DownloadBaseURL
@@ -250,7 +252,7 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 		}
 	}
 	if externalLimit > 0 {
-		rows := legacyExternalRows(main, legacyMaxPageExternalLinks)
+		rows := legacyExternalCandidatePool(main, 0, false)
 		preferred := []LegacyManagedLink{}
 		for _, row := range rows {
 			lang := legacyLower(row.Language)
@@ -261,10 +263,7 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 		if len(preferred) > 0 {
 			rows = preferred
 		}
-		rows = legacyShuffle(rows, func(l LegacyManagedLink) string {
-			return sha1Hex(p.Hash + "|main-page-external-link|" + string(l.hashJSON(false)))
-		})
-		p.MainExternalLinks = legacyExternalTargets(rows[:min(externalLimit, len(rows))])
+		p.MainExternalLinks = legacySelectWeightedTargets(rows, p.Hash, "|main-page-external-link|", externalLimit)
 	}
 	for _, item := range [][2]string{{"telegram", "TG"}, {"instagram", "IG"}, {"x", "X"}, {"youtube", "YT"}, {"link", "LK"}} {
 		p.SocialLinks = append(p.SocialLinks, LegacyLink{Title: item[1], Path: p.internalURL("/"+item[0]+"/", false)})
@@ -311,15 +310,8 @@ func legacyRootDomain(host string, hosts []string) string {
 	return strings.Join(parts[max(0, len(parts)-2):], ".")
 }
 
-func legacyExternalRows(rows []LegacyManagedLink, limit int) []LegacyManagedLink {
-	return legacyExternalRowsFiltered(rows, limit, 0, false)
-}
-
-func legacyExternalRowsFiltered(rows []LegacyManagedLink, limit, recommendTier int, recommendFiltered bool) []LegacyManagedLink {
-	if limit <= 0 {
-		return nil
-	}
-	out := []LegacyManagedLink{}
+func legacyExternalCandidatePool(rows []LegacyManagedLink, recommendTier int, recommendFiltered bool) []LegacyManagedLink {
+	out := make([]LegacyManagedLink, 0, len(rows))
 	for _, row := range rows {
 		if row.Enabled && row.TargetURL != "" && recommendTierMatches(row.RecommendTier, recommendTier, recommendFiltered) {
 			out = append(out, row)
@@ -331,6 +323,18 @@ func legacyExternalRowsFiltered(rows []LegacyManagedLink, limit, recommendTier i
 		}
 		return out[i].ID > out[j].ID
 	})
+	return out
+}
+
+func legacyExternalRows(rows []LegacyManagedLink, limit int) []LegacyManagedLink {
+	return legacyExternalRowsFiltered(rows, limit, 0, false)
+}
+
+func legacyExternalRowsFiltered(rows []LegacyManagedLink, limit, recommendTier int, recommendFiltered bool) []LegacyManagedLink {
+	if limit <= 0 {
+		return nil
+	}
+	out := legacyExternalCandidatePool(rows, recommendTier, recommendFiltered)
 	return out[:min(len(out), min(legacyMaxPageExternalLinks, limit))]
 }
 
@@ -344,16 +348,60 @@ func legacyExternalTargets(rows []LegacyManagedLink) []LegacyLink {
 	return out
 }
 
-// legacySelectExternalTargets applies the request-level recommend_tier filter
-// before ranking, then returns one deterministic list using the PHP total.
+// legacySelectExternalTargets samples from the full enabled candidate pool using
+// deterministic weighted rendezvous hashing so higher-weight tiers receive
+// proportionally more crawl slots without starving normal-weight links beyond row 200.
 func legacySelectExternalTargets(rows []LegacyManagedLink, pageHash string, limit int) []LegacyLink {
+	return legacySelectWeightedTargets(rows, pageHash, "|external-link|", limit)
+}
+
+func legacySelectWeightedTargets(rows []LegacyManagedLink, pageHash, salt string, limit int) []LegacyLink {
 	if limit <= 0 || len(rows) == 0 {
 		return nil
 	}
-	rows = legacyShuffle(rows, func(l LegacyManagedLink) string {
-		return sha1Hex(pageHash + "|external-link|" + string(l.hashJSON(false)))
+	uniform := true
+	firstWeight := rows[0].Weight
+	for i := 1; i < len(rows); i++ {
+		if rows[i].Weight != firstWeight {
+			uniform = false
+			break
+		}
+	}
+	if uniform {
+		shuffled := legacyShuffle(rows, func(l LegacyManagedLink) string {
+			return sha1Hex(pageHash + salt + string(l.hashJSON(false)))
+		})
+		return legacyExternalTargets(shuffled[:min(limit, len(shuffled))])
+	}
+	type scoredLink struct {
+		row    LegacyManagedLink
+		score  float64
+		digest string
+	}
+	const denom = float64(uint64(1) << 52)
+	scored := make([]scoredLink, len(rows))
+	for i, row := range rows {
+		digest := sha1Hex(pageHash + salt + string(row.hashJSON(false)))
+		rawBits, _ := strconv.ParseUint(digest[:13], 16, 64)
+		u := (float64(rawBits&(uint64(1)<<52-1)) + 0.5) / denom
+		w := float64(max(10, min(2000, row.Weight)))
+		scored[i] = scoredLink{
+			row:    row,
+			score:  -math.Log(u) / w,
+			digest: digest,
+		}
+	}
+	sort.SliceStable(scored, func(i, j int) bool {
+		if scored[i].score != scored[j].score {
+			return scored[i].score < scored[j].score
+		}
+		return scored[i].digest < scored[j].digest
 	})
-	return legacyExternalTargets(rows[:min(limit, len(rows))])
+	chosen := make([]LegacyManagedLink, 0, min(limit, len(scored)))
+	for i := 0; i < min(limit, len(scored)); i++ {
+		chosen = append(chosen, scored[i].row)
+	}
+	return legacyExternalTargets(chosen)
 }
 
 func (l LegacyManagedLink) hashJSON(internal bool) []byte {

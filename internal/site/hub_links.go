@@ -3,6 +3,7 @@ package site
 import (
 	"fmt"
 	"html/template"
+	"math"
 	"net/url"
 	"regexp"
 	"sort"
@@ -38,6 +39,7 @@ type HubLink struct {
 	Anchor        string `json:"anchor"`
 	URL           string `json:"url"`
 	Domain        string `json:"domain,omitempty"`
+	Context       string `json:"context,omitempty"`
 	RecommendTier int    `json:"recommend_tier,omitempty"`
 }
 
@@ -280,19 +282,63 @@ func (s HubSnapshot) selectSnapshot(date, hash string, needed, filterTier int, f
 		}
 		selected = append(selected, r)
 	}
+	candidateCap := needed
+	// Scan whether active records carry differentiated weights; if so, oversample
+	// a deterministic candidate window and pick proportional to weight.
+	hasVariedWeight := false
+	firstWeight := -1
+	for id, rec := range s.ExternalRecords {
+		if id <= maxID && rec.Enabled && hubHTTP.MatchString(rec.TargetURL) && recommendTierMatches(rec.RecommendTier, filterTier, filtered) {
+			if firstWeight == -1 {
+				firstWeight = rec.Weight
+			} else if rec.Weight != firstWeight {
+				hasVariedWeight = true
+				break
+			}
+		}
+	}
+	if hasVariedWeight {
+		candidateCap = min(maxID, max(needed*4, 120))
+	}
 	start := int(hubHex(sha1Hex(date+"|start|"+hash), 0, 8)%uint64(maxID)) + 1
 	step := int(hubHex(sha1Hex(date+"|step|"+hash), 0, 8)%uint64(max(1, maxID-1))) + 1
 	if step%2 == 0 {
 		step++
 	}
-	for i, cursor := 0, start; i < min(maxID, needed*20+1000) && len(selected) < needed; i, cursor = i+1, cursor+step {
+	for i, cursor := 0, start; i < min(maxID, candidateCap*20+1000) && len(selected) < candidateCap; i, cursor = i+1, cursor+step {
 		try((cursor-1)%maxID + 1)
 	}
-	for id := 1; id <= maxID && len(selected) < needed; id++ {
+	for id := 1; id <= maxID && len(selected) < candidateCap; id++ {
 		try(id)
 	}
 	score := func(r HubExternalRecord) string {
 		return sha1Hex(date + "|" + hash + "|" + strconv.Itoa(r.ID) + "|" + r.TargetURL)
+	}
+	if hasVariedWeight && len(selected) > needed {
+		const denom = float64(uint64(1) << 52)
+		type weightedRec struct {
+			rec    HubExternalRecord
+			wScore float64
+			digest string
+		}
+		wList := make([]weightedRec, len(selected))
+		for i, rec := range selected {
+			digest := score(rec)
+			rawBits, _ := strconv.ParseUint(digest[:13], 16, 64)
+			u := (float64(rawBits&(uint64(1)<<52-1)) + 0.5) / denom
+			w := float64(max(10, min(2000, rec.Weight)))
+			wList[i] = weightedRec{rec: rec, wScore: -math.Log(u) / w, digest: digest}
+		}
+		sort.SliceStable(wList, func(i, j int) bool {
+			if wList[i].wScore != wList[j].wScore {
+				return wList[i].wScore < wList[j].wScore
+			}
+			return wList[i].digest > wList[j].digest
+		})
+		selected = selected[:needed]
+		for i := 0; i < needed; i++ {
+			selected[i] = wList[i].rec
+		}
 	}
 	sort.SliceStable(selected, func(i, j int) bool {
 		a, b := score(selected[i]), score(selected[j])
@@ -323,8 +369,8 @@ func hubSelectLinks(hash, date, today string, cfg HubConfig, legacy LegacySnapsh
 				}
 			}
 		}
-		// Apply the request filter before the PHP-compatible 200-row ceiling.
-		rows = legacyExternalRowsFiltered(rows, 200, recommendTier, recommendFiltered)
+		// Sample from the full filtered pool rather than truncating at row 200.
+		rows = legacyExternalCandidatePool(rows, recommendTier, recommendFiltered)
 		valid = []LegacyManagedLink{}
 		for _, r := range rows {
 			if hubHTTP.MatchString(r.TargetURL) {
