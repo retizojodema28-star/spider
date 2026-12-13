@@ -544,9 +544,9 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly b
 	p.ContentPath = RemoveLegacyPrefix(p.NormalizedPath, p.RoutePrefix)
 	p.DisplayPath = ApplyLegacyPrefix(p.ContentPath, p.RoutePrefix)
 	if homeOnly {
-		// URL（canonical、分享链接）保留真实路径，正文内容按首页生成。
+		// URL（canonical、分享链接）保留真实路径，页面版式统一按完整详情/首页渲染；
+		// HashURI 保留规范化路径，确保合作站不同内页生成差异化标题、正文与外链组合，避免全站重复页折叠。
 		p.ContentPath = RemoveLegacyPrefix(normalizePHPPath("/"), p.RoutePrefix)
-		p.HashURI = "/"
 	}
 	p.HashURI = legacyHashURI(p.HashURI, p.RoutePrefix)
 	lang, ok := q["lan"]

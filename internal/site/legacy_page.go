@@ -66,6 +66,7 @@ type LegacyManagedLink struct {
 type LegacyLink struct {
 	Title    string `json:"title"`
 	Path     string `json:"path"`
+	Context  string `json:"context,omitempty"`
 	External bool   `json:"external,omitempty"`
 	Source   string `json:"source,omitempty"`
 	Pinned   int    `json:"pinned,omitempty"`

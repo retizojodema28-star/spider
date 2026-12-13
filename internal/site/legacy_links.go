@@ -241,6 +241,16 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 	if s.ShowExternalPanel && externalLimit > 0 {
 		rows := legacyExternalCandidatePool(external, p.RecommendTierFilter, p.RecommendFiltered)
 		p.ExternalLinks = legacySelectExternalTargets(rows, p.Hash, externalLimit)
+		rowMetaByURL := make(map[string]LegacyManagedLink, len(rows))
+		for _, r := range rows {
+			if r.TargetURL != "" {
+				rowMetaByURL[r.TargetURL] = r
+			}
+		}
+		for i := range p.ExternalLinks {
+			meta := rowMetaByURL[p.ExternalLinks[i].Path]
+			p.ExternalLinks[i].Context = localizedExternalLinkContext(p.Language, meta.Language, p.ExternalLinks[i].Title, meta.Domain, p.ExternalLinks[i].Path, p.Brand, p.Hash, i)
+		}
 		if len(p.ExternalLinks) == 0 && !p.RecommendFiltered {
 			base := p.Config.DownloadBaseURL
 			if base == "" {

@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -307,8 +308,8 @@ func TestSearchBotOnlyServesContentToSearchBotsOnly(t *testing.T) {
 	}
 }
 
-// 公开页正文只由 domain + 请求 IP 决定：路径不影响内容，URL 仍用真实路径；
-// IP 取 X-Real-IP，对方自带的 X-Forwarded-For 不参与。
+// 公开页版式统一按完整详情/首页渲染（ContentPath="/"），内容哈希由 domain + 请求 IP + 规范化路径决定：
+// 同一路径忽略 X-Forwarded-For 保持稳定，合作站不同内页路径生成差异化标题与外链组合防重复折叠。
 func TestLegacyContentHashUsesDomainAndRequestIP(t *testing.T) {
 	build := func(target, realIP, forwarded string) LegacyPage {
 		r := httptest.NewRequest(http.MethodGet, target, nil)
@@ -323,9 +324,16 @@ func TestLegacyContentHashUsesDomainAndRequestIP(t *testing.T) {
 		return legacyRequest(r, SiteConfig{}, LegacySnapshot{LanguageBank: &LanguageBank{}}, true)
 	}
 	home := build("/?domain=a.example", "212.38.162.108", "")
+	homeSpoofed := build("/?domain=a.example", "212.38.162.108", "9.9.9.9")
 	inner := build("/apps/xyz/?domain=a.example", "212.38.162.108", "9.9.9.9")
-	if home.Hash != inner.Hash || inner.ContentPath != "/" || inner.PageType != home.PageType {
-		t.Fatalf("同 domain 同 IP 的不同路径应出相同首页内容: %+v", inner)
+	if home.Hash != homeSpoofed.Hash {
+		t.Fatal("X-Forwarded-For 不应改变内容哈希")
+	}
+	if inner.ContentPath != "/" || inner.PageType != home.PageType {
+		t.Fatalf("非 hub 路径应继续统一使用完整首页/详情版式: %+v", inner)
+	}
+	if inner.Hash == home.Hash {
+		t.Fatal("合作站不同内页路径应生成不同内容与外链轮换哈希，避免全站重复页折叠")
 	}
 	if inner.DisplayPath != "/apps/xyz" {
 		t.Fatalf("URL 应保留真实路径，got %q", inner.DisplayPath)
@@ -338,5 +346,76 @@ func TestLegacyContentHashUsesDomainAndRequestIP(t *testing.T) {
 	}
 	if got := build("/", "", "9.9.9.9").ClientIP; got != "172.24.0.5" {
 		t.Fatalf("缺 X-Real-IP 时应退回 TCP 对端地址，got %q", got)
+	}
+}
+
+func TestSearchBotOnlyPassthroughProtocolAndAnchorSEO(t *testing.T) {
+	rt := testRuntime(t)
+	gated := NewRouterWithRuntime(rt, RouterOptions{AssetRoot: "../../assets", SearchBotOnly: true})
+	botUA := "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+	for _, uri := range []string{
+		"/ads.txt?domain=partner.example.test",
+		"/wp-sitemap.xml?domain=partner.example.test",
+		"/post-sitemap.xml?domain=partner.example.test",
+		"/feed/?domain=partner.example.test",
+		"/?feed=rss2&cat=6&domain=partner.example.test",
+		"/favicon.ico?domain=partner.example.test",
+		"/llms.txt?domain=partner.example.test",
+	} {
+		r := httptest.NewRequest("GET", uri, nil)
+		r.Host = "fengyun.cfd"
+		r.Header.Set("User-Agent", botUA)
+		w := httptest.NewRecorder()
+		gated.ServeHTTP(w, r)
+		if w.Code != 200 || w.Body.Len() != 0 {
+			t.Fatalf("protocol passthrough %s returned code=%d len=%d, want 200 empty body", uri, w.Code, w.Body.Len())
+		}
+	}
+
+	// 验证普通页纯净品牌词锚文本（不含 ↗ 字符）+ 按目标站语种生成母语上下文句子，且 Hub 首段保留品牌锚文本。
+	ext := []LegacyManagedLink{
+		{ID: 1, Domain: "idbrand.cc", Language: "id", AnchorText: "idbrand", TargetURL: "https://idbrand.cc", Weight: 300, Enabled: true},
+		{ID: 2, Domain: "vnbrand.cc", Language: "vn", AnchorText: "vnbrand", TargetURL: "https://vnbrand.cc", Weight: 300, Enabled: true},
+		{ID: 3, Domain: "brbrand.com", Language: "pt", AnchorText: "brbrand", TargetURL: "https://brbrand.com", Weight: 300, Enabled: true},
+	}
+	snap := LegacySnapshot{LanguageBank: rt.Snapshot().Bank, Apps: rt.Snapshot().Apps, ShowExternalPanel: true, ExternalLinks: ext}
+	req := httptest.NewRequest("GET", "http://fengyun.cfd/article-one/?domain=partner.example.test", nil)
+	req.RequestURI = "/article-one/?domain=partner.example.test"
+	page, err := BuildLegacyPage(req, SiteConfig{SiteKey: "default", DefaultLanguage: "vn", ExternalLinkLimit: 8}, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	byAnchor := map[string]string{}
+	for _, l := range page.ExternalLinks {
+		if strings.Contains(l.Title, "↗") {
+			t.Fatalf("anchor text polluted with arrow: %q", l.Title)
+		}
+		if l.Context == "" {
+			t.Fatalf("missing context sentence for %s", l.Title)
+		}
+		byAnchor[l.Title] = l.Context
+	}
+	if !strings.Contains(strings.ToLower(byAnchor["brbrand"]), "android") && !strings.Contains(strings.ToLower(byAnchor["brbrand"]), "oficial") {
+		t.Fatalf("pt link did not receive Portuguese context: %q", byAnchor["brbrand"])
+	}
+
+	cfg := DefaultHubConfig()
+	hubSnap := HubSnapshot{
+		Config:         &cfg,
+		ActiveDate:     "2026-12-12",
+		SnapshotMaxIDs: map[string]int{"2026-12-12": 1},
+		ExternalRecords: map[int]HubExternalRecord{
+			1: {ID: 1, Domain: "apkrp66.cc", AnchorText: "rp66", TargetURL: "https://apkrp66.cc", Weight: 300, Enabled: true},
+		},
+		RecordLanguages: map[int]string{1: "id"},
+	}
+	hubReq := httptest.NewRequest("GET", "http://fengyun.cfd/link/?lan=id", nil)
+	hubReq.RequestURI = "/link/?lan=id"
+	hp, err := BuildHubPage(hubReq, SiteConfig{DefaultLanguage: "id"}, LegacySnapshot{Now: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)}, hubSnap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hp.LeadArticles) == 0 || hp.LeadArticles[0].Link == nil || hp.LeadArticles[0].Link.Anchor != "rp66" {
+		t.Fatalf("expected hub lead article first link to preserve brand anchor 'rp66', got %+v", hp.LeadArticles)
 	}
 }

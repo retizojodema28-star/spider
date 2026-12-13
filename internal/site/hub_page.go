@@ -199,8 +199,21 @@ func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time
 	}
 	today := now.Format("2006-01-02")
 	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinks(hash, date, today, cfg, legacy, snapshot, recommendTier, recommendFiltered)
+	langByURL := map[string]string{}
+	for _, r := range legacy.ExternalLinks {
+		if r.TargetURL != "" && r.Language != "" {
+			langByURL[r.TargetURL] = r.Language
+		}
+	}
+	for id, rec := range snapshot.ExternalRecords {
+		if rec.TargetURL != "" {
+			if l := snapshot.RecordLanguages[id]; l != "" {
+				langByURL[rec.TargetURL] = l
+			}
+		}
+	}
 	for i := range p.LeftLinks {
-		p.LeftLinks[i].Context = hubLinkContext(copy, p.LeftLinks[i], brand, hash, i)
+		p.LeftLinks[i].Context = localizedExternalLinkContext(lang, langByURL[p.LeftLinks[i].URL], p.LeftLinks[i].Anchor, p.LeftLinks[i].Domain, p.LeftLinks[i].URL, brand, hash, i)
 	}
 	p.Subdomains = HubSubdomainNavigation(domain, cfg.SubdomainCount, hash, snapshot.Subdomains[NormalizeHubDomain(domain)])
 	p.NavigationDate = NormalizeHubDate(date)
@@ -228,7 +241,10 @@ func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time
 				if link.Domain != "" {
 					d = link.Domain
 				}
-				link.Anchor = map[string]string{"id": "cek di sini", "en": "check here", "th": "ตรวจสอบที่นี่", "vn": "kiểm tra tại đây"}[lang]
+				// 保留真实品牌词作为正文首链锚文本，遵循 Google First-Link-Priority，仅在锚文本为空时兜底。
+				if legacyTrim(link.Anchor) == "" {
+					link.Anchor = map[string]string{"id": "cek di sini", "en": "check here", "th": "ตรวจสอบที่นี่", "vn": "kiểm tra tại đây"}[lang]
+				}
 				a.Link = &link
 			}
 			repl := strings.NewReplacer("{brand}", brand, "{domain}", d, "{date}", contentDate)
@@ -279,6 +295,56 @@ func hubSlug(s string) string {
 	}
 	return s
 }
+var ptLinkContextTemplates = []string{
+	"Acesse a página oficial do {keyword} em {domain} para conferir informações atualizadas, guia rápido e compatibilidade no Android.",
+	"Consulte os recursos verificados de {keyword} através de {domain}, com acesso direto, detalhes técnicos e suporte móvel.",
+	"Portal dedicado ao aplicativo {keyword} ({domain}) com instruções de instalação segura, notas de versão e navegação otimizada.",
+	"Explore a plataforma oficial {keyword} disponível em {domain} para dispositivos móveis Android com carregamento rápido e estável.",
+	"Referência completa sobre {keyword} publicada em {domain}, reunindo perguntas frequentes, especificações e acesso oficial.",
+	"Confira os detalhes mais recentes de {keyword} diretamente em {domain}, preparado para experiência móvel fluida no Brasil.",
+}
+
+func localizedExternalLinkContext(pageLang, linkLang, anchor, domain, targetURL, brand, hash string, index int) string {
+	if domain == "" {
+		domain = hubURLHost(targetURL)
+	}
+	keyword := legacyTrim(anchor)
+	if keyword == "" {
+		if domain != "" {
+			keyword = hubTLD.ReplaceAllString(domain, "")
+		} else {
+			keyword = brand
+		}
+	}
+	keyword = keyword[:min(120, len(keyword))]
+
+	effectiveLang := legacyLower(legacyTrim(linkLang))
+	if effectiveLang == "" || effectiveLang == "global" {
+		effectiveLang = legacyLower(legacyTrim(pageLang))
+	}
+	var templates []string
+	if effectiveLang == "pt" || strings.HasPrefix(effectiveLang, "pt-") {
+		templates = ptLinkContextTemplates
+	} else {
+		c, ok := hubCopies[effectiveLang]
+		if !ok {
+			c, ok = hubCopies[legacyLower(legacyTrim(pageLang))]
+		}
+		if !ok {
+			c = hubCopies["en"]
+		}
+		templates = make([]string, 0, len(c.Resource.Sentences)+len(c.Pack.ResourceDescriptions))
+		templates = append(templates, c.Resource.Sentences...)
+		templates = append(templates, c.Pack.ResourceDescriptions...)
+	}
+	if len(templates) == 0 {
+		return ""
+	}
+	pickIdx := int((hubHex(sha1Hex(hash+"|link-ctx|"+targetURL), 0, 8) + uint64(index)) % uint64(len(templates)))
+	repl := strings.NewReplacer("{keyword}", keyword, "{brand}", brand, "{domain}", domain)
+	return legacyTrim(repl.Replace(templates[pickIdx]))
+}
+
 func hubLinkContext(copy hubCopy, link HubLink, brand, hash string, index int) string {
 	domain := link.Domain
 	if domain == "" {

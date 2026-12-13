@@ -3,6 +3,7 @@ package site
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
@@ -71,7 +72,7 @@ func loadRuntimeHub(tx *gorm.DB, links []SiteLink) (HubSnapshot, error) {
 		}
 	}
 	cfg := DecodeHubConfig([]byte(state.ConfigJSON))
-	hub := HubSnapshot{Config: &cfg, ActiveDate: state.ActiveDate, MissingDateStrategy: state.MissingDateStrategy, Subdomains: map[string][]string{}, SnapshotMaxIDs: map[string]int{}, ExternalRecords: map[int]HubExternalRecord{}, TierCounts: map[string]map[int]int{}}
+	hub := HubSnapshot{Config: &cfg, ActiveDate: state.ActiveDate, MissingDateStrategy: state.MissingDateStrategy, Subdomains: map[string][]string{}, SnapshotMaxIDs: map[string]int{}, ExternalRecords: map[int]HubExternalRecord{}, RecordLanguages: map[int]string{}, TierCounts: map[string]map[int]int{}}
 	for _, d := range domains {
 		var prefixes []string
 		if err := json.Unmarshal([]byte(d.Prefixes), &prefixes); err != nil {
@@ -105,6 +106,11 @@ func loadRuntimeHub(tx *gorm.DB, links []SiteLink) (HubSnapshot, error) {
 			}
 			row.RecommendTier = normalizedRecommendTier(row.RecommendTier)
 			hub.ExternalRecords[int(rec.ID)] = row
+			if lang := payloadLanguage(rec.Payload); lang != "" {
+				hub.RecordLanguages[int(rec.ID)] = lang
+			} else if l, ok := byID[rec.LinkID]; ok {
+				hub.RecordLanguages[int(rec.ID)] = l.Language
+			}
 			continue
 		}
 		// Compatibility for directly loaded legacy sparse records. Normal admin
@@ -114,6 +120,7 @@ func loadRuntimeHub(tx *gorm.DB, links []SiteLink) (HubSnapshot, error) {
 			continue
 		}
 		hub.ExternalRecords[int(rec.ID)] = HubExternalRecord{ID: int(rec.ID), Domain: l.Domain, AnchorText: l.AnchorText, TargetURL: l.TargetURL, RecommendTier: l.RecommendTier, Weight: l.Weight, Enabled: l.Enabled}
+		hub.RecordLanguages[int(rec.ID)] = l.Language
 	}
 	for date, maxID := range hub.SnapshotMaxIDs {
 		counts := map[int]int{}
@@ -135,6 +142,16 @@ func payloadRecommendTier(payload string) (int, bool) {
 		return 0, false
 	}
 	return *value.RecommendTier, true
+}
+
+func payloadLanguage(payload string) string {
+	var value struct {
+		Language string `json:"lang"`
+	}
+	if json.Unmarshal([]byte(payload), &value) != nil {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(value.Language))
 }
 
 func appendRuntimeExternal(tx *gorm.DB, links []SiteLink, date, source string) error {

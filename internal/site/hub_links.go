@@ -19,6 +19,7 @@ type HubSnapshot struct {
 	Subdomains          map[string][]string
 	SnapshotMaxIDs      map[string]int
 	ExternalRecords     map[int]HubExternalRecord
+	RecordLanguages     map[int]string
 	ActiveDate          string
 	MissingDateStrategy string // "nearest", otherwise PHP's "latest"
 	ImageBaseURL        string // deprecated: ignored; images use indexed local site assets

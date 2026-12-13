@@ -100,6 +100,37 @@ func isSearchBot(r *http.Request) bool {
 	return searchBotUserAgent.MatchString(r.UserAgent())
 }
 
+// isPassthroughProtocolRequest 识别合作站原生的协议文件、XML 站点地图与 RSS/Atom 订阅源，
+// 避免在反代模式下把 /ads.txt、/wp-sitemap.xml、/?feed=rss2 等请求渲染成 HTML 页面。
+func isPassthroughProtocolRequest(r *http.Request) bool {
+	path := strings.ToLower(strings.TrimSpace(r.URL.Path))
+	switch path {
+	case "/ads.txt", "/app-ads.txt", "/llms.txt", "/llms-full.txt", "/humans.txt",
+		"/security.txt", "/.well-known/security.txt", "/favicon.ico", "/favicon.png",
+		"/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/manifest.json",
+		"/wlwmanifest.xml", "/wp-login.php", "/wp-cron.php", "/xmlrpc.php":
+		return true
+	}
+	if strings.HasPrefix(path, "/wp-json/") || path == "/wp-json" || strings.HasPrefix(path, "/wp-admin/") || path == "/wp-admin" {
+		return true
+	}
+	if strings.HasSuffix(path, ".xml") || strings.HasSuffix(path, ".xml.gz") || strings.HasSuffix(path, ".rss") || strings.HasSuffix(path, ".atom") {
+		return true
+	}
+	if path == "/feed" || strings.HasPrefix(path, "/feed/") || strings.HasSuffix(path, "/feed") || strings.HasSuffix(path, "/feed/") {
+		return true
+	}
+	if feedParam := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("feed"))); feedParam != "" {
+		// 本程序自身的推荐区块开关固定为 feed=1/true；其余如 feed=rss2/atom 均为合作站原生订阅源。
+		switch feedParam {
+		case "1", "0", "true", "false":
+		default:
+			return true
+		}
+	}
+	return false
+}
+
 // Compatibility constructors for embedding/tests; production explicitly starts
 // the runtime's revision watcher in cmd/site. Initial failures are fail-closed.
 func NewRouter(db *gorm.DB) *gin.Engine { return NewRouterWithLanguageBank(db, nil) }
@@ -235,7 +266,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		if opts.SearchBotOnly {
 			// 页面内容随 UA 变化，告知中间缓存按 UA 区分
 			c.Header("Vary", "User-Agent")
-			if !isSearchBot(c.Request) {
+			if !isSearchBot(c.Request) || isPassthroughProtocolRequest(c.Request) {
 				c.Data(http.StatusOK, "text/html; charset=utf-8", nil)
 				return
 			}
