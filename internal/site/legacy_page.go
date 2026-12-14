@@ -249,10 +249,11 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	}
 	p.RawCanonical = p.Scheme + "://" + shareHost + p.DisplayPath
 	p.Canonical = "https://" + p.Host + p.DisplayPath
-	// The canonical <link> is relative so a reverse proxy that serves this HTML
-	// from another public origin (for example A.com -> B) resolves it against
-	// A's URL instead of pointing search engines back to B.
-	p.CanonicalHref = p.DisplayPath
+	// Absolute self canonical, but built from the request host rather than the
+	// PHP-normalized SEO host. Behind A.com -> B this is still A's URL; it never
+	// points search engines back to B. This matches the upstream page's absolute
+	// canonical format without breaking the reverse-proxy boundary.
+	p.CanonicalHref = p.RawCanonical
 	p.BaseURL = p.Scheme + "://" + p.Host
 	p.SEOBaseURL = "https://" + p.Host
 	p.HomeURL = p.internalURL("/", false)
