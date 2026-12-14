@@ -20,6 +20,7 @@ type HubSnapshot struct {
 	SnapshotMaxIDs      map[string]int
 	ExternalRecords     map[int]HubExternalRecord
 	RecordLanguages     map[int]string
+	RecordRemarks       map[int]string
 	ActiveDate          string
 	MissingDateStrategy string // "nearest", otherwise PHP's "latest"
 	ImageBaseURL        string // deprecated: ignored; images use indexed local site assets
@@ -259,13 +260,26 @@ func (s HubSnapshot) filteredPoolSize(date string, filterTier int, filtered bool
 }
 
 func (s HubSnapshot) selectSnapshot(date, hash string, needed, filterTier int, filtered bool) []HubLink {
+	return s.selectSnapshotForPartner(date, hash, needed, filterTier, filtered, "", 0)
+}
+
+func (s HubSnapshot) selectSnapshotForPartner(date, hash string, needed, filterTier int, filtered bool, partnerHost string, activePartners int) []HubLink {
 	maxID := s.SnapshotMaxIDs[date]
 	out := []HubLink{}
 	if needed <= 0 || maxID <= 0 {
 		return out
 	}
+	multiMode := partnerHost != "" && activePartners >= partnerRampMinMultiDomains
+	softRamp := partnerHost != "" && !multiMode
 	selected := []HubExternalRecord{}
+	deferred := []HubExternalRecord{}
 	seen := map[int]bool{}
+	remarkOf := func(id int) string {
+		if s.RecordRemarks == nil {
+			return ""
+		}
+		return s.RecordRemarks[id]
+	}
 	try := func(id int) {
 		if seen[id] {
 			return
@@ -281,24 +295,27 @@ func (s HubSnapshot) selectSnapshot(date, hash string, needed, filterTier int, f
 				r.Domain = u.Hostname()
 			}
 		}
+		if multiMode && !partnerAllowedInMultiMode(remarkOf(id), r.Domain, r.TargetURL, partnerHost) {
+			deferred = append(deferred, r)
+			return
+		}
 		selected = append(selected, r)
 	}
 	candidateCap := needed
-	// Scan whether active records carry differentiated weights; if so, oversample
-	// a deterministic candidate window and pick proportional to weight.
 	hasVariedWeight := false
-	firstWeight := -1
+	firstWeight := -1.0
 	for id, rec := range s.ExternalRecords {
 		if id <= maxID && rec.Enabled && hubHTTP.MatchString(rec.TargetURL) && recommendTierMatches(rec.RecommendTier, filterTier, filtered) {
-			if firstWeight == -1 {
-				firstWeight = rec.Weight
-			} else if rec.Weight != firstWeight {
+			ew := effectiveWeightWithRamp(rec.Weight, remarkOf(id), softRamp)
+			if firstWeight < 0 {
+				firstWeight = ew
+			} else if ew != firstWeight {
 				hasVariedWeight = true
 				break
 			}
 		}
 	}
-	if hasVariedWeight {
+	if hasVariedWeight || multiMode {
 		candidateCap = min(maxID, max(needed*4, 120))
 	}
 	start := int(hubHex(sha1Hex(date+"|start|"+hash), 0, 8)%uint64(maxID)) + 1
@@ -311,6 +328,10 @@ func (s HubSnapshot) selectSnapshot(date, hash string, needed, filterTier int, f
 	}
 	for id := 1; id <= maxID && len(selected) < candidateCap; id++ {
 		try(id)
+	}
+	if len(selected) < needed && len(deferred) > 0 {
+		take := min(needed-len(selected), len(deferred))
+		selected = append(selected, deferred[:take]...)
 	}
 	score := func(r HubExternalRecord) string {
 		return sha1Hex(date + "|" + hash + "|" + strconv.Itoa(r.ID) + "|" + r.TargetURL)
@@ -327,7 +348,7 @@ func (s HubSnapshot) selectSnapshot(date, hash string, needed, filterTier int, f
 			digest := score(rec)
 			rawBits, _ := strconv.ParseUint(digest[:13], 16, 64)
 			u := (float64(rawBits&(uint64(1)<<52-1)) + 0.5) / denom
-			w := float64(max(10, min(2000, rec.Weight)))
+			w := effectiveWeightWithRamp(rec.Weight, remarkOf(rec.ID), softRamp)
 			wList[i] = weightedRec{rec: rec, wScore: -math.Log(u) / w, digest: digest}
 		}
 		sort.SliceStable(wList, func(i, j int) bool {
@@ -340,6 +361,8 @@ func (s HubSnapshot) selectSnapshot(date, hash string, needed, filterTier int, f
 		for i := 0; i < needed; i++ {
 			selected[i] = wList[i].rec
 		}
+	} else if len(selected) > needed {
+		selected = selected[:needed]
 	}
 	sort.SliceStable(selected, func(i, j int) bool {
 		a, b := score(selected[i]), score(selected[j])
@@ -349,12 +372,21 @@ func (s HubSnapshot) selectSnapshot(date, hash string, needed, filterTier int, f
 		return selected[i].Weight > selected[j].Weight
 	})
 	for _, r := range selected {
-		out = append(out, HubLink{Anchor: r.AnchorText, URL: r.TargetURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
+		lang := ""
+		if s.RecordLanguages != nil {
+			lang = s.RecordLanguages[r.ID]
+		}
+		anchor := variedAnchorForAB(r.AnchorText, remarkOf(r.ID), lang, "", r.Domain, r.TargetURL, partnerHost, hash)
+		out = append(out, HubLink{Anchor: anchor, URL: r.TargetURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
 	}
 	return out
 }
 
 func hubSelectLinks(hash, date, today string, cfg HubConfig, legacy LegacySnapshot, s HubSnapshot, recommendTier int, recommendFiltered bool) (left, bottom []HubLink, snapshotDate string, poolSize int) {
+	return hubSelectLinksForPartner(hash, date, today, cfg, legacy, s, recommendTier, recommendFiltered, "")
+}
+
+func hubSelectLinksForPartner(hash, date, today string, cfg HubConfig, legacy LegacySnapshot, s HubSnapshot, recommendTier int, recommendFiltered bool, partnerHost string) (left, bottom []HubLink, snapshotDate string, poolSize int) {
 	resolved := s.resolveDate(date, today)
 	fromSnapshot := s.SnapshotMaxIDs[resolved] > 0
 	var valid []LegacyManagedLink
@@ -388,21 +420,41 @@ func hubSelectLinks(hash, date, today string, cfg HubConfig, legacy LegacySnapsh
 	totalTarget := min(poolSize, n+cfg.BottomLinkCount)
 	var links []HubLink
 	if fromSnapshot {
-		links = s.selectSnapshot(resolved, hash, totalTarget, recommendTier, recommendFiltered)
+		links = s.selectSnapshotForPartner(resolved, hash, totalTarget, recommendTier, recommendFiltered, partnerHost, legacy.ActivePartnerDomains)
 	} else {
-		sort.SliceStable(valid, func(i, j int) bool {
-			score := func(r LegacyManagedLink) uint64 {
-				return hubHex(sha1Hex(hash+"|"+r.TargetURL+"|"+r.Domain), 0, 12)*1001 + uint64(max(0, min(1000, r.Weight)))
+		candidateRows := valid
+		if partnerHost != "" && legacy.ActivePartnerDomains >= partnerRampMinMultiDomains {
+			eligible := make([]LegacyManagedLink, 0, len(valid))
+			deferred := make([]LegacyManagedLink, 0)
+			for _, r := range valid {
+				if partnerAllowedInMultiMode(r.Remark, r.Domain, r.TargetURL, partnerHost) {
+					eligible = append(eligible, r)
+				} else {
+					deferred = append(deferred, r)
+				}
 			}
-			a, b := score(valid[i]), score(valid[j])
+			if len(eligible) >= totalTarget {
+				candidateRows = eligible
+			} else {
+				candidateRows = append(eligible, deferred...)
+			}
+		}
+		softRamp := partnerHost != "" && legacy.ActivePartnerDomains < partnerRampMinMultiDomains
+		sort.SliceStable(candidateRows, func(i, j int) bool {
+			score := func(r LegacyManagedLink) uint64 {
+				ew := int(effectiveWeightWithRamp(r.Weight, r.Remark, softRamp))
+				return hubHex(sha1Hex(hash+"|"+r.TargetURL+"|"+r.Domain), 0, 12)*1001 + uint64(max(0, min(1000, ew)))
+			}
+			a, b := score(candidateRows[i]), score(candidateRows[j])
 			if a != b {
 				return a > b
 			}
-			return valid[i].TargetURL < valid[j].TargetURL
+			return candidateRows[i].TargetURL < candidateRows[j].TargetURL
 		})
-		links = make([]HubLink, 0, min(totalTarget, len(valid)))
-		for _, r := range valid[:min(totalTarget, len(valid))] {
-			links = append(links, HubLink{Anchor: r.AnchorText, URL: r.TargetURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
+		links = make([]HubLink, 0, min(totalTarget, len(candidateRows)))
+		for _, r := range candidateRows[:min(totalTarget, len(candidateRows))] {
+			anchor := variedAnchorForAB(r.AnchorText, r.Remark, r.Language, "", r.Domain, r.TargetURL, partnerHost, hash)
+			links = append(links, HubLink{Anchor: anchor, URL: r.TargetURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
 		}
 	}
 	for i := range links {

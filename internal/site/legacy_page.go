@@ -39,9 +39,10 @@ type LegacySnapshot struct {
 	ShowExternalPanel  bool
 	HubEnabled         bool
 	HubTrigger         string    // default "link"; detection only, no hub aggregation
-	EntryScripts       []string  // nil = /index.php and /799lh.php
-	Preview            bool      // explicit preview routes only; sample images do not imply noindex
-	Now                time.Time // optional injected clock, UTC by default like PHP
+	EntryScripts         []string  // nil = /index.php and /799lh.php
+	Preview              bool      // explicit preview routes only; sample images do not imply noindex
+	Now                  time.Time // optional injected clock, UTC by default like PHP
+	ActivePartnerDomains int       // active external partner root domains observed in recent window
 }
 
 // LegacyManagedLink contains the normalized repository row. PHPJSON preserves

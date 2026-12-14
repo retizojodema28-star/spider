@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -417,5 +418,95 @@ func TestSearchBotOnlyPassthroughProtocolAndAnchorSEO(t *testing.T) {
 	}
 	if len(hp.LeadArticles) == 0 || hp.LeadArticles[0].Link == nil || hp.LeadArticles[0].Link.Anchor != "rp66" {
 		t.Fatalf("expected hub lead article first link to preserve brand anchor 'rp66', got %+v", hp.LeadArticles)
+	}
+}
+
+func TestABDualEngineDirectVsGradualRampAndAnchors(t *testing.T) {
+	// A 组（ab=direct）：无论写了什么 ramp 参数，一律 100% 全挂，且锚文本 100% 保持单一原品牌词
+	if got := parsePartnerRampPct("系统1|ab=direct|ramp=60"); got != 100 {
+		t.Fatalf("ab=direct must enforce 100%% partner coverage, got %d", got)
+	}
+	for p := 0; p < 50; p++ {
+		pHost := "partner-" + strconv.Itoa(p) + ".com"
+		if a := variedAnchorForAB("sunwin", "系统3|ab=direct|ramp=100", "vn", "vn", "vipsunwin.com", "https://vipsunwin.com", pHost, "h"); a != "sunwin" {
+			t.Fatalf("ab=direct must keep exact brand anchor, got %q on %s", a, pHost)
+		}
+	}
+
+	// B 组（ab=gradual）：60% -> 80% -> 100% 严格单调递增不掉链，且跨合作站产生 60%/25%/15% 自然锚文本变体
+	stages := []int{60, 80, 100}
+	allowedSets := make([]map[string]bool, len(stages))
+	anchorKinds := map[string]int{}
+	for idx, stage := range stages {
+		set := make(map[string]bool)
+		remark := "系统3|ab=gradual|ramp=" + strconv.Itoa(stage)
+		for p := 0; p < 200; p++ {
+			pHost := "partner-" + strconv.Itoa(p) + ".com"
+			if partnerAllowedInMultiMode(remark, "vipsunwin.com", "https://vipsunwin.com", pHost) {
+				set[pHost] = true
+			}
+			if idx == 0 {
+				a := variedAnchorForAB("sunwin", remark, "vn", "vn", "vipsunwin.com", "https://vipsunwin.com", pHost, "h")
+				switch a {
+				case "sunwin":
+					anchorKinds["exact"]++
+				case "vipsunwin.com":
+					anchorKinds["domain"]++
+				case "sunwin APK", "Tải sunwin":
+					anchorKinds["modifier"]++
+				default:
+					t.Fatalf("unexpected gradual anchor variant: %q", a)
+				}
+			}
+		}
+		allowedSets[idx] = set
+	}
+	for i := 0; i < len(stages)-1; i++ {
+		for host := range allowedSets[i] {
+			if !allowedSets[i+1][host] {
+				t.Fatalf("monotonicity violated: partner %s present at ramp=%d but dropped at ramp=%d", host, stages[i], stages[i+1])
+			}
+		}
+		if len(allowedSets[i]) >= len(allowedSets[i+1]) {
+			t.Fatalf("expected strictly growing partner coverage from ramp=%d (%d) to ramp=%d (%d)", stages[i], len(allowedSets[i]), stages[i+1], len(allowedSets[i+1]))
+		}
+	}
+	if c60 := len(allowedSets[0]); c60 < 98 || c60 > 142 {
+		t.Fatalf("ramp=60 coverage out of expected ~60%% band on 200 partners: %d", c60)
+	}
+	if c80 := len(allowedSets[1]); c80 < 140 || c80 > 178 {
+		t.Fatalf("ramp=80 coverage out of expected ~80%% band on 200 partners: %d", c80)
+	}
+	if len(allowedSets[2]) != 200 {
+		t.Fatalf("ramp=100 must unlock 100%% (all 200 partners), got %d", len(allowedSets[2]))
+	}
+	if anchorKinds["exact"] == 0 || anchorKinds["modifier"] == 0 || anchorKinds["domain"] == 0 {
+		t.Fatalf("expected all 3 natural anchor buckets for ab=gradual across 200 partners, got %+v", anchorKinds)
+	}
+
+	// 单合作商过渡模式兜底验证：ramp=60 新站不饿死，ramp=100 曝光更高
+	pool := []LegacyManagedLink{
+		{ID: 1, Domain: "grad60.com", AnchorText: "grad60", TargetURL: "https://grad60.com", Weight: 220, Enabled: true, Remark: "sys|ab=gradual|ramp=60"},
+		{ID: 2, Domain: "fire100.com", AnchorText: "fire100", TargetURL: "https://fire100.com", Weight: 220, Enabled: true, Remark: "sys|ab=direct|ramp=100"},
+	}
+	for k := 3; k <= 18; k++ {
+		d := "other" + strconv.Itoa(k) + ".com"
+		pool = append(pool, LegacyManagedLink{ID: uint(k), Domain: d, AnchorText: d, TargetURL: "https://" + d, Weight: 120, Enabled: true, Remark: "sys|ab=gradual|ramp=60"})
+	}
+	gradHits, fireHits := 0, 0
+	for pageIdx := 0; pageIdx < 160; pageIdx++ {
+		ph := sha1Hex("single-partner-ab-" + strconv.Itoa(pageIdx))
+		picked := legacySelectExternalTargetsForPartner(pool, ph, 4, "the-border-reivers.co.uk", 1)
+		for _, lk := range picked {
+			if lk.Path == "https://grad60.com" {
+				gradHits++
+			}
+			if lk.Path == "https://fire100.com" {
+				fireHits++
+			}
+		}
+	}
+	if gradHits == 0 || fireHits <= gradHits {
+		t.Fatalf("expected single-partner soft ramp to preserve grad60 (%d) while favoring fire100 (%d)", gradHits, fireHits)
 	}
 }

@@ -240,7 +240,11 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 	externalLimit := max(0, min(legacyMaxPageExternalLinks, p.Config.ExternalLinkLimit))
 	if s.ShowExternalPanel && externalLimit > 0 {
 		rows := legacyExternalCandidatePool(external, p.RecommendTierFilter, p.RecommendFiltered)
-		p.ExternalLinks = legacySelectExternalTargets(rows, p.Hash, externalLimit)
+		partnerHost := ""
+		if partnerRampRootDomain(p.Host) != "" && partnerRampRootDomain(p.Host) != partnerRampRootDomain(p.EntryHost) {
+			partnerHost = p.Host
+		}
+		p.ExternalLinks = legacySelectExternalTargetsForPartner(rows, p.Hash, externalLimit, partnerHost, s.ActivePartnerDomains)
 		rowMetaByURL := make(map[string]LegacyManagedLink, len(rows))
 		for _, r := range rows {
 			if r.TargetURL != "" {
@@ -249,6 +253,7 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 		}
 		for i := range p.ExternalLinks {
 			meta := rowMetaByURL[p.ExternalLinks[i].Path]
+			p.ExternalLinks[i].Title = variedAnchorForAB(p.ExternalLinks[i].Title, meta.Remark, meta.Language, p.Language, meta.Domain, p.ExternalLinks[i].Path, partnerHost, p.Hash)
 			p.ExternalLinks[i].Context = localizedExternalLinkContext(p.Language, meta.Language, p.ExternalLinks[i].Title, meta.Domain, p.ExternalLinks[i].Path, p.Brand, p.Hash, i)
 		}
 		if len(p.ExternalLinks) == 0 && !p.RecommendFiltered {
@@ -362,22 +367,62 @@ func legacyExternalTargets(rows []LegacyManagedLink) []LegacyLink {
 // deterministic weighted rendezvous hashing so higher-weight tiers receive
 // proportionally more crawl slots without starving normal-weight links beyond row 200.
 func legacySelectExternalTargets(rows []LegacyManagedLink, pageHash string, limit int) []LegacyLink {
-	return legacySelectWeightedTargets(rows, pageHash, "|external-link|", limit)
+	return legacySelectExternalTargetsForPartner(rows, pageHash, limit, "", 0)
+}
+
+func legacySelectExternalTargetsForPartner(rows []LegacyManagedLink, pageHash string, limit int, partnerHost string, activePartners int) []LegacyLink {
+	if limit <= 0 || len(rows) == 0 {
+		return nil
+	}
+	hasRampTag := false
+	for i := range rows {
+		if parsePartnerRampPct(rows[i].Remark) < 100 {
+			hasRampTag = true
+			break
+		}
+	}
+	if !hasRampTag || partnerHost == "" {
+		return legacySelectWeightedTargetsWithRamp(rows, pageHash, "|external-link|", limit, false)
+	}
+	if activePartners >= partnerRampMinMultiDomains {
+		eligible := make([]LegacyManagedLink, 0, len(rows))
+		deferred := make([]LegacyManagedLink, 0)
+		for _, row := range rows {
+			if partnerAllowedInMultiMode(row.Remark, row.Domain, row.TargetURL, partnerHost) {
+				eligible = append(eligible, row)
+			} else {
+				deferred = append(deferred, row)
+			}
+		}
+		if len(eligible) >= limit {
+			return legacySelectWeightedTargetsWithRamp(eligible, pageHash, "|external-link|", limit, false)
+		}
+		out := legacySelectWeightedTargetsWithRamp(eligible, pageHash, "|external-link|", len(eligible), false)
+		if rem := limit - len(out); rem > 0 && len(deferred) > 0 {
+			out = append(out, legacySelectWeightedTargetsWithRamp(deferred, pageHash, "|external-link-fallback|", rem, true)...)
+		}
+		return out
+	}
+	return legacySelectWeightedTargetsWithRamp(rows, pageHash, "|external-link|", limit, true)
 }
 
 func legacySelectWeightedTargets(rows []LegacyManagedLink, pageHash, salt string, limit int) []LegacyLink {
+	return legacySelectWeightedTargetsWithRamp(rows, pageHash, salt, limit, false)
+}
+
+func legacySelectWeightedTargetsWithRamp(rows []LegacyManagedLink, pageHash, salt string, limit int, applySoftRamp bool) []LegacyLink {
 	if limit <= 0 || len(rows) == 0 {
 		return nil
 	}
 	uniform := true
-	firstWeight := rows[0].Weight
+	firstWeight := effectiveWeightWithRamp(rows[0].Weight, rows[0].Remark, applySoftRamp)
 	for i := 1; i < len(rows); i++ {
-		if rows[i].Weight != firstWeight {
+		if effectiveWeightWithRamp(rows[i].Weight, rows[i].Remark, applySoftRamp) != firstWeight {
 			uniform = false
 			break
 		}
 	}
-	if uniform {
+	if uniform && !applySoftRamp {
 		shuffled := legacyShuffle(rows, func(l LegacyManagedLink) string {
 			return sha1Hex(pageHash + salt + string(l.hashJSON(false)))
 		})
@@ -394,7 +439,7 @@ func legacySelectWeightedTargets(rows []LegacyManagedLink, pageHash, salt string
 		digest := sha1Hex(pageHash + salt + string(row.hashJSON(false)))
 		rawBits, _ := strconv.ParseUint(digest[:13], 16, 64)
 		u := (float64(rawBits&(uint64(1)<<52-1)) + 0.5) / denom
-		w := float64(max(10, min(2000, row.Weight)))
+		w := effectiveWeightWithRamp(row.Weight, row.Remark, applySoftRamp)
 		scored[i] = scoredLink{
 			row:    row,
 			score:  -math.Log(u) / w,

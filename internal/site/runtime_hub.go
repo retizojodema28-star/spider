@@ -72,7 +72,7 @@ func loadRuntimeHub(tx *gorm.DB, links []SiteLink) (HubSnapshot, error) {
 		}
 	}
 	cfg := DecodeHubConfig([]byte(state.ConfigJSON))
-	hub := HubSnapshot{Config: &cfg, ActiveDate: state.ActiveDate, MissingDateStrategy: state.MissingDateStrategy, Subdomains: map[string][]string{}, SnapshotMaxIDs: map[string]int{}, ExternalRecords: map[int]HubExternalRecord{}, RecordLanguages: map[int]string{}, TierCounts: map[string]map[int]int{}}
+	hub := HubSnapshot{Config: &cfg, ActiveDate: state.ActiveDate, MissingDateStrategy: state.MissingDateStrategy, Subdomains: map[string][]string{}, SnapshotMaxIDs: map[string]int{}, ExternalRecords: map[int]HubExternalRecord{}, RecordLanguages: map[int]string{}, RecordRemarks: map[int]string{}, TierCounts: map[string]map[int]int{}}
 	for _, d := range domains {
 		var prefixes []string
 		if err := json.Unmarshal([]byte(d.Prefixes), &prefixes); err != nil {
@@ -111,6 +111,11 @@ func loadRuntimeHub(tx *gorm.DB, links []SiteLink) (HubSnapshot, error) {
 			} else if l, ok := byID[rec.LinkID]; ok {
 				hub.RecordLanguages[int(rec.ID)] = l.Language
 			}
+			if rem := payloadRemark(rec.Payload); rem != "" {
+				hub.RecordRemarks[int(rec.ID)] = rem
+			} else if l, ok := byID[rec.LinkID]; ok {
+				hub.RecordRemarks[int(rec.ID)] = l.Remark
+			}
 			continue
 		}
 		// Compatibility for directly loaded legacy sparse records. Normal admin
@@ -121,6 +126,7 @@ func loadRuntimeHub(tx *gorm.DB, links []SiteLink) (HubSnapshot, error) {
 		}
 		hub.ExternalRecords[int(rec.ID)] = HubExternalRecord{ID: int(rec.ID), Domain: l.Domain, AnchorText: l.AnchorText, TargetURL: l.TargetURL, RecommendTier: l.RecommendTier, Weight: l.Weight, Enabled: l.Enabled}
 		hub.RecordLanguages[int(rec.ID)] = l.Language
+		hub.RecordRemarks[int(rec.ID)] = l.Remark
 	}
 	for date, maxID := range hub.SnapshotMaxIDs {
 		counts := map[int]int{}
@@ -152,6 +158,16 @@ func payloadLanguage(payload string) string {
 		return ""
 	}
 	return strings.ToLower(strings.TrimSpace(value.Language))
+}
+
+func payloadRemark(payload string) string {
+	var value struct {
+		Remark string `json:"remark"`
+	}
+	if json.Unmarshal([]byte(payload), &value) != nil {
+		return ""
+	}
+	return strings.TrimSpace(value.Remark)
 }
 
 func appendRuntimeExternal(tx *gorm.DB, links []SiteLink, date, source string) error {

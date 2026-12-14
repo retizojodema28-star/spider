@@ -161,12 +161,16 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 	}
 	images := hubLocalImages(req, config, legacy, brand, hash)
 	recommendTier, recommendFiltered := recommendTierFromRequest(r)
-	page := buildHubPage(req.Scheme, req.Host, req.NormalizedPath, lang, hash, brand, date, now, cfg, legacy, snapshot, images, recommendTier, recommendFiltered)
+	partnerHost := ""
+	if partnerRampRootDomain(req.Host) != "" && partnerRampRootDomain(req.Host) != partnerRampRootDomain(req.EntryHost) {
+		partnerHost = req.Host
+	}
+	page := buildHubPage(req.Scheme, req.Host, req.NormalizedPath, lang, hash, brand, date, now, cfg, legacy, snapshot, images, recommendTier, recommendFiltered, partnerHost)
 	page.RequestHost = r.Host
 	return page, nil
 }
 
-func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time.Time, cfg HubConfig, legacy LegacySnapshot, snapshot HubSnapshot, images HubImages, recommendTier int, recommendFiltered bool) HubPage {
+func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time.Time, cfg HubConfig, legacy LegacySnapshot, snapshot HubSnapshot, images HubImages, recommendTier int, recommendFiltered bool, partnerHost ...string) HubPage {
 	if normalized := NormalizeHubDomain(domain); normalized != "" {
 		domain = normalized
 	}
@@ -198,7 +202,11 @@ func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time
 		p.Alternates = append(p.Alternates, HubAlternate{language, hubPageURL(scheme, domain, path, target)})
 	}
 	today := now.Format("2006-01-02")
-	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinks(hash, date, today, cfg, legacy, snapshot, recommendTier, recommendFiltered)
+	pHost := ""
+	if len(partnerHost) > 0 {
+		pHost = partnerHost[0]
+	}
+	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinksForPartner(hash, date, today, cfg, legacy, snapshot, recommendTier, recommendFiltered, pHost)
 	langByURL := map[string]string{}
 	for _, r := range legacy.ExternalLinks {
 		if r.TargetURL != "" && r.Language != "" {
