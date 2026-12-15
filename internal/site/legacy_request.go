@@ -549,16 +549,13 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly b
 		p.ContentPath = RemoveLegacyPrefix(normalizePHPPath("/"), p.RoutePrefix)
 	}
 	p.HashURI = legacyHashURI(p.HashURI, p.RoutePrefix)
-	lang, ok := q["lan"]
+	rawLang, ok := q["lan"]
 	if !ok {
-		lang = q["lang"]
+		rawLang = q["lang"]
 	}
-	lang = legacyLower(legacyTrim(lang))
-	if lang != "" && lang != "id" && lang != "en" && lang != "vn" && lang != "th" {
-		lang = "en"
-	}
+	lang := normalizeQueryLanguage(rawLang)
 	if lang == "" {
-		lang = cfg.DefaultLanguage
+		lang = normalizeQueryLanguage(cfg.DefaultLanguage)
 	}
 	if lang == "" {
 		lang = "vn"
@@ -567,7 +564,7 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly b
 		bound := ""
 		for _, binding := range s.DomainBindings {
 			if normalizePHPHost(binding.Domain) == host && legacyTrim(binding.Language) != "" {
-				bound = legacyLower(legacyTrim(binding.Language))
+				bound = normalizeQueryLanguage(binding.Language)
 				break
 			}
 		}
@@ -587,6 +584,27 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly b
 	}
 	p.HubRoute = s.HubEnabled && strings.Contains(legacyLower(p.NormalizedPath), legacyLower(trigger))
 	return p
+}
+
+func normalizeQueryLanguage(raw string) string {
+	l := legacyLower(legacyTrim(raw))
+	if l == "" {
+		return ""
+	}
+	switch {
+	case l == "vn" || l == "vi" || strings.HasPrefix(l, "vi-") || strings.HasPrefix(l, "vi_") || strings.HasPrefix(l, "vn-") || strings.HasPrefix(l, "vn_"):
+		return "vn"
+	case l == "id" || l == "in" || strings.HasPrefix(l, "id-") || strings.HasPrefix(l, "id_") || strings.HasPrefix(l, "in-") || strings.HasPrefix(l, "in_"):
+		return "id"
+	case l == "pt" || strings.HasPrefix(l, "pt-") || strings.HasPrefix(l, "pt_"):
+		return "pt"
+	case l == "th" || strings.HasPrefix(l, "th-") || strings.HasPrefix(l, "th_"):
+		return "th"
+	case l == "en" || strings.HasPrefix(l, "en-") || strings.HasPrefix(l, "en_"):
+		return "en"
+	default:
+		return "en"
+	}
 }
 
 func (b *LanguageBank) legacyEffectiveLanguage(lang, fallback, def string) string {

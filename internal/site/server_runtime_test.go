@@ -382,33 +382,37 @@ func TestSearchBotOnlyPassthroughProtocolAndAnchorSEO(t *testing.T) {
 	}
 	snap := LegacySnapshot{LanguageBank: rt.Snapshot().Bank, Apps: rt.Snapshot().Apps, ShowExternalPanel: true, ExternalLinks: ext}
 
-	// 1) 默认/显式越南语页面（lan=vn）：自动只出越南站，不混入印尼或巴西站
-	reqVN := httptest.NewRequest("GET", "http://fengyun.cfd/article-one/?domain=partner.example.test&lan=vn", nil)
-	reqVN.RequestURI = "/article-one/?domain=partner.example.test&lan=vn"
-	pageVN, err := BuildLegacyPage(reqVN, SiteConfig{SiteKey: "default", DefaultLanguage: "vn", ExternalLinkLimit: 8}, snap)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(pageVN.ExternalLinks) != 1 || pageVN.ExternalLinks[0].Title != "vnbrand" {
-		t.Fatalf("expected lan=vn page to auto-filter Vietnamese links only, got %+v", pageVN.ExternalLinks)
-	}
-	if strings.Contains(pageVN.ExternalLinks[0].Title, "↗") || pageVN.ExternalLinks[0].Context == "" {
-		t.Fatalf("invalid vn link rendering: %+v", pageVN.ExternalLinks[0])
+	// 1) 默认/显式越南语页面（兼容 lan=vn / lang=vn / lang=vi / lan=vi-VN）：自动只出越南站，不混入印尼或巴西站
+	for _, queryParam := range []string{"lan=vn", "lang=vn", "lang=vi", "lan=vi-VN"} {
+		reqVN := httptest.NewRequest("GET", "http://fengyun.cfd/article-one/?domain=partner.example.test&"+queryParam, nil)
+		reqVN.RequestURI = "/article-one/?domain=partner.example.test&" + queryParam
+		pageVN, err := BuildLegacyPage(reqVN, SiteConfig{SiteKey: "default", DefaultLanguage: "id", ExternalLinkLimit: 8}, snap)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pageVN.RequestedLanguage != "vn" || len(pageVN.ExternalLinks) != 1 || pageVN.ExternalLinks[0].Title != "vnbrand" {
+			t.Fatalf("expected %s page to auto-filter Vietnamese links only, got lang=%q links=%+v", queryParam, pageVN.RequestedLanguage, pageVN.ExternalLinks)
+		}
+		if strings.Contains(pageVN.ExternalLinks[0].Title, "↗") || pageVN.ExternalLinks[0].Context == "" {
+			t.Fatalf("invalid vn link rendering for %s: %+v", queryParam, pageVN.ExternalLinks[0])
+		}
 	}
 
-	// 2) 印尼语页面（lan=id）：自动同时囊括系统1+系统2全部印尼站，不混入越南或巴西站
-	reqID := httptest.NewRequest("GET", "http://fengyun.cfd/article-one/?domain=partner.example.test&lan=id", nil)
-	reqID.RequestURI = "/article-one/?domain=partner.example.test&lan=id"
-	pageID, err := BuildLegacyPage(reqID, SiteConfig{SiteKey: "default", DefaultLanguage: "vn", ExternalLinkLimit: 8}, snap)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(pageID.ExternalLinks) != 2 {
-		t.Fatalf("expected lan=id page to auto-select both Indonesian links (tier 1 & 2), got %+v", pageID.ExternalLinks)
-	}
-	for _, l := range pageID.ExternalLinks {
-		if l.Title != "idbrand" && l.Title != "idbrand2" {
-			t.Fatalf("lan=id page leaked non-Indonesian link: %+v", l)
+	// 2) 印尼语页面（兼容 lan=id / lang=id / lang=id-ID / lan=in）：自动同时囊括系统1+系统2全部印尼站，不混入越南或巴西站
+	for _, queryParam := range []string{"lan=id", "lang=id", "lang=id-ID", "lan=in"} {
+		reqID := httptest.NewRequest("GET", "http://fengyun.cfd/article-one/?domain=partner.example.test&"+queryParam, nil)
+		reqID.RequestURI = "/article-one/?domain=partner.example.test&" + queryParam
+		pageID, err := BuildLegacyPage(reqID, SiteConfig{SiteKey: "default", DefaultLanguage: "vn", ExternalLinkLimit: 8}, snap)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pageID.RequestedLanguage != "id" || len(pageID.ExternalLinks) != 2 {
+			t.Fatalf("expected %s page to auto-select both Indonesian links (tier 1 & 2), got lang=%q links=%+v", queryParam, pageID.RequestedLanguage, pageID.ExternalLinks)
+		}
+		for _, l := range pageID.ExternalLinks {
+			if l.Title != "idbrand" && l.Title != "idbrand2" {
+				t.Fatalf("%s page leaked non-Indonesian link: %+v", queryParam, l)
+			}
 		}
 	}
 
@@ -449,14 +453,16 @@ func TestSearchBotOnlyPassthroughProtocolAndAnchorSEO(t *testing.T) {
 	if len(hp.LeadArticles) == 0 || hp.LeadArticles[0].Link == nil || hp.LeadArticles[0].Link.Anchor != "rp66" {
 		t.Fatalf("expected hub lead article first link to preserve brand anchor 'rp66', got %+v", hp.LeadArticles)
 	}
-	hubReqVN := httptest.NewRequest("GET", "http://fengyun.cfd/link/?lan=vn", nil)
-	hubReqVN.RequestURI = "/link/?lan=vn"
-	hpVN, err := BuildHubPage(hubReqVN, SiteConfig{DefaultLanguage: "vn"}, LegacySnapshot{Now: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)}, hubSnap)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if hpVN.PoolSize != 1 || len(hpVN.LeftLinks) != 1 || hpVN.LeftLinks[0].Anchor != "rikvip" {
-		t.Fatalf("expected hub lan=vn to auto-filter to Vietnamese link 'rikvip' only (pool=1), got pool=%d links=%+v", hpVN.PoolSize, hpVN.LeftLinks)
+	for _, qParam := range []string{"lan=vn", "lang=vn", "lang=vi", "lan=vi-VN"} {
+		hubReqVN := httptest.NewRequest("GET", "http://fengyun.cfd/link/?"+qParam, nil)
+		hubReqVN.RequestURI = "/link/?" + qParam
+		hpVN, err := BuildHubPage(hubReqVN, SiteConfig{DefaultLanguage: "id"}, LegacySnapshot{Now: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)}, hubSnap)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if hpVN.Language != "vn" || hpVN.PoolSize != 1 || len(hpVN.LeftLinks) != 1 || hpVN.LeftLinks[0].Anchor != "rikvip" {
+			t.Fatalf("expected hub %s to auto-filter to Vietnamese link 'rikvip' only (pool=1), got lang=%q pool=%d links=%+v", qParam, hpVN.Language, hpVN.PoolSize, hpVN.LeftLinks)
+		}
 	}
 }
 

@@ -113,7 +113,8 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 		return HubPage{}, ErrNotHubRoute
 	}
 	cfg := hubConfig(snapshot.Config)
-	lang := req.RequestedLanguage
+	requestedLang := req.RequestedLanguage
+	lang := requestedLang
 	if _, ok := hubCopies[lang]; !ok {
 		lang = "en"
 	}
@@ -165,12 +166,12 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 	if partnerRampRootDomain(req.Host) != "" && partnerRampRootDomain(req.Host) != partnerRampRootDomain(req.EntryHost) {
 		partnerHost = req.Host
 	}
-	page := buildHubPage(req.Scheme, req.Host, req.NormalizedPath, lang, hash, brand, date, now, cfg, legacy, snapshot, images, recommendTier, recommendFiltered, partnerHost)
+	page := buildHubPage(req.Scheme, req.Host, req.NormalizedPath, lang, requestedLang, hash, brand, date, now, cfg, legacy, snapshot, images, recommendTier, recommendFiltered, partnerHost)
 	page.RequestHost = r.Host
 	return page, nil
 }
 
-func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time.Time, cfg HubConfig, legacy LegacySnapshot, snapshot HubSnapshot, images HubImages, recommendTier int, recommendFiltered bool, partnerHost ...string) HubPage {
+func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date string, now time.Time, cfg HubConfig, legacy LegacySnapshot, snapshot HubSnapshot, images HubImages, recommendTier int, recommendFiltered bool, partnerHost ...string) HubPage {
 	if normalized := NormalizeHubDomain(domain); normalized != "" {
 		domain = normalized
 	}
@@ -210,7 +211,10 @@ func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time
 	if sourceHost == "" {
 		sourceHost = domain
 	}
-	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinksForSourceWithLang(hash, date, today, lang, cfg, legacy, snapshot, recommendTier, recommendFiltered, pHost, sourceHost)
+	if filterLang == "" {
+		filterLang = lang
+	}
+	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinksForSourceWithLang(hash, date, today, filterLang, cfg, legacy, snapshot, recommendTier, recommendFiltered, pHost, sourceHost)
 	langByURL := map[string]string{}
 	for _, r := range legacy.ExternalLinks {
 		if r.TargetURL != "" && r.Language != "" {
