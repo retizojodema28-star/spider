@@ -90,6 +90,7 @@ func RegisterAdminRoutes(router *gin.Engine, runtime *Runtime, opts AdminOptions
 	for _, p := range []string{"/api/sites/links/import", "/api/main-page-external-links/import", "/api/internal-domains/import"} {
 		protected.POST(p, a.importLinks)
 	}
+	protected.POST("/api/external-links/upsert", a.upsertExternalLinks)
 	protected.GET("/api/hub/config", a.hubSettings)
 	protected.POST("/api/hub/config", a.hubSettings)
 	protected.GET("/api/hub/subdomains", a.hubDomains)
@@ -104,8 +105,13 @@ func RegisterAdminRoutes(router *gin.Engine, runtime *Runtime, opts AdminOptions
 	return nil
 }
 
+var errAdminNoop = errors.New("admin noop")
+
 func (a *adminServer) commit(c *gin.Context, change func(*gorm.DB) error) bool {
 	if err := UpdateRuntime(c.Request.Context(), a.runtime.db, change); err != nil {
+		if errors.Is(err, errAdminNoop) {
+			return true
+		}
 		if errors.Is(err, errAdminValidation) {
 			adminError(c, 422, err.Error())
 		} else if errors.Is(err, errAdminDuplicate) {

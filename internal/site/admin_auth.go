@@ -50,6 +50,7 @@ type AdminOptions struct {
 	CookieName    string
 	SessionTTL    time.Duration
 	SecureCookies bool
+	APIToken      string
 }
 
 func ValidateAdminEnvironment() error {
@@ -81,6 +82,11 @@ func ValidateAdminEnvironment() error {
 		}
 		if len(unique) < 8 {
 			return fmt.Errorf("ADMIN_PASSWORD has insufficient diversity")
+		}
+	}
+	if apiToken := strings.TrimSpace(os.Getenv("ADMIN_API_TOKEN")); apiToken != "" {
+		if len(apiToken) < 32 || len(apiToken) > 256 || strings.ContainsAny(apiToken, " \t\r\n\x00") {
+			return fmt.Errorf("ADMIN_API_TOKEN must be 32..256 non-whitespace characters")
 		}
 	}
 	origin := os.Getenv("ADMIN_ORIGIN")
@@ -165,7 +171,11 @@ func AdminOptionsFromEnv() (AdminOptions, error) {
 		}
 		origin = u.String()
 	}
-	return AdminOptions{Origin: origin, SecureCookies: strings.HasPrefix(origin, "https://")}, nil
+	return AdminOptions{
+		Origin:        origin,
+		SecureCookies: strings.HasPrefix(origin, "https://"),
+		APIToken:      strings.TrimSpace(os.Getenv("ADMIN_API_TOKEN")),
+	}, nil
 }
 
 // BootstrapAdminFromEnv never resets an existing account on restart. Credentials
@@ -348,8 +358,28 @@ func (a *adminServer) originOK(c *gin.Context) bool {
 	return wantErr == nil && gotErr == nil && gotURL.String() == wantURL.String()
 }
 
+func (a *adminServer) validBearerToken(c *gin.Context) bool {
+	if len(a.opts.APIToken) < 32 {
+		return false
+	}
+	authz := strings.TrimSpace(c.GetHeader("Authorization"))
+	if len(authz) <= 7 || !strings.EqualFold(authz[:7], "Bearer ") {
+		return false
+	}
+	got := strings.TrimSpace(authz[7:])
+	if len(got) != len(a.opts.APIToken) {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(got), []byte(a.opts.APIToken)) == 1
+}
+
 func (a *adminServer) require(auth bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		if auth && a.validBearerToken(c) {
+			c.Set("admin_bearer", true)
+			c.Next()
+			return
+		}
 		s, err := a.session(c)
 		if err != nil {
 			if !errors.Is(err, gorm.ErrRecordNotFound) {
