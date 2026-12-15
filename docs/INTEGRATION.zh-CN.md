@@ -38,7 +38,7 @@ https://example.com,锚文本
 注意事项：
 
 - 导入策略请选 **追加（append）**。选「替换（replace）」会清空现有外链，以及聚合页按日期保存的全部快照。
-- 外链不按语言过滤，所有页面共用同一个外链池。
+- 未指定 `recommend=N` 时，公开页与聚合页自动按当前页面生效语言（`lan=vn` / `lan=id` / `lan=pt`）优先筛选同语种及未标语种外链；池内无对应语种时自动回退全池。
 - 聚合页按导入日期保存快照：在后台禁用或修改某条外链，已有快照不会更新。要让聚合页立即更新，需要重新导入。
 - 批量接口（脚本用）：`POST /admin/api/sites/links/import`，请求体 `{"type":"external","format":"legacy","strategy":"append","lang":"vn","links":"<多行文本>"}`，需要登录会话和 `X-CSRF-Token`。
 

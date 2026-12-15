@@ -238,32 +238,66 @@ func normalizedRecommendTier(tier int) int {
 	return tier
 }
 
-func (s HubSnapshot) filteredPoolSize(date string, filterTier int, filtered bool) int {
-	if counts, ok := s.TierCounts[date]; ok {
-		if filtered {
-			return counts[normalizedRecommendTier(filterTier)]
+func (s HubSnapshot) recordLanguage(id int) string {
+	if s.RecordLanguages == nil {
+		return ""
+	}
+	return s.RecordLanguages[id]
+}
+
+// snapshotPreferredLang 判断在未显式传 recommend=N 时，当前快照是否包含与 pageLang 严格同语种的启用记录。
+// 若包含则返回归一化后的目标语种（仅允许同语种 + 未标语种通用记录入选）；若不包含则返回空串表示回退全池。
+func (s HubSnapshot) snapshotPreferredLang(date, pageLang string, filterTier int, filtered bool) string {
+	if filtered {
+		return ""
+	}
+	pLang := normalizeAnchorVariantLang(pageLang)
+	if pLang == "" {
+		return ""
+	}
+	maxID := s.SnapshotMaxIDs[date]
+	for id, record := range s.ExternalRecords {
+		if id <= maxID && record.Enabled && hubHTTP.MatchString(record.TargetURL) && recommendTierMatches(record.RecommendTier, filterTier, filtered) {
+			if normalizeAnchorVariantLang(s.recordLanguage(id)) == pLang {
+				return pLang
+			}
 		}
-		total := 0
-		for _, count := range counts {
-			total += count
+	}
+	return ""
+}
+
+func (s HubSnapshot) recordMatchesPreferredLang(id int, preferredLang string) bool {
+	if preferredLang == "" {
+		return true
+	}
+	lLang := normalizeAnchorVariantLang(s.recordLanguage(id))
+	return lLang == preferredLang || lLang == ""
+}
+
+func (s HubSnapshot) filteredPoolSizeForLang(date, preferredLang string, filterTier int, filtered bool) int {
+	if preferredLang == "" {
+		if counts, ok := s.TierCounts[date]; ok {
+			if filtered {
+				return counts[normalizedRecommendTier(filterTier)]
+			}
+			total := 0
+			for _, count := range counts {
+				total += count
+			}
+			return total
 		}
-		return total
 	}
 	maxID := s.SnapshotMaxIDs[date]
 	poolSize := 0
 	for id, record := range s.ExternalRecords {
-		if id <= maxID && record.Enabled && hubHTTP.MatchString(record.TargetURL) && recommendTierMatches(record.RecommendTier, filterTier, filtered) {
+		if id <= maxID && record.Enabled && hubHTTP.MatchString(record.TargetURL) && recommendTierMatches(record.RecommendTier, filterTier, filtered) && s.recordMatchesPreferredLang(id, preferredLang) {
 			poolSize++
 		}
 	}
 	return poolSize
 }
 
-func (s HubSnapshot) selectSnapshot(date, hash string, needed, filterTier int, filtered bool) []HubLink {
-	return s.selectSnapshotForPartner(date, hash, needed, filterTier, filtered, "", 0)
-}
-
-func (s HubSnapshot) selectSnapshotForPartner(date, hash string, needed, filterTier int, filtered bool, partnerHost string, activePartners int) []HubLink {
+func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLang string, needed, filterTier int, filtered bool, partnerHost, sourceHost string, activePartners int, activePartnerList []string) []HubLink {
 	maxID := s.SnapshotMaxIDs[date]
 	out := []HubLink{}
 	if needed <= 0 || maxID <= 0 {
@@ -286,7 +320,7 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash string, needed, filterT
 		}
 		seen[id] = true
 		r, ok := s.ExternalRecords[id]
-		if !ok || !r.Enabled || !hubHTTP.MatchString(r.TargetURL) || !recommendTierMatches(r.RecommendTier, filterTier, filtered) {
+		if !ok || !r.Enabled || !hubHTTP.MatchString(r.TargetURL) || !recommendTierMatches(r.RecommendTier, filterTier, filtered) || !s.recordMatchesPreferredLang(id, preferredLang) {
 			return
 		}
 		r.ID = id
@@ -305,7 +339,7 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash string, needed, filterT
 	hasVariedWeight := false
 	firstWeight := -1.0
 	for id, rec := range s.ExternalRecords {
-		if id <= maxID && rec.Enabled && hubHTTP.MatchString(rec.TargetURL) && recommendTierMatches(rec.RecommendTier, filterTier, filtered) {
+		if id <= maxID && rec.Enabled && hubHTTP.MatchString(rec.TargetURL) && recommendTierMatches(rec.RecommendTier, filterTier, filtered) && s.recordMatchesPreferredLang(id, preferredLang) {
 			ew := effectiveWeightWithRamp(rec.Weight, remarkOf(id), softRamp)
 			if firstWeight < 0 {
 				firstWeight = ew
@@ -372,27 +406,29 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash string, needed, filterT
 		return selected[i].Weight > selected[j].Weight
 	})
 	for _, r := range selected {
-		lang := ""
-		if s.RecordLanguages != nil {
-			lang = s.RecordLanguages[r.ID]
-		}
-		anchor := variedAnchorForAB(r.AnchorText, remarkOf(r.ID), lang, "", r.Domain, r.TargetURL, partnerHost, hash)
+		lang := s.recordLanguage(r.ID)
+		anchor := tieredAnchorForTarget(r.AnchorText, remarkOf(r.ID), lang, pageLang, r.Domain, r.TargetURL, sourceHost, activePartnerList, hash)
 		out = append(out, HubLink{Anchor: anchor, URL: r.TargetURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
 	}
 	return out
 }
 
 func hubSelectLinks(hash, date, today string, cfg HubConfig, legacy LegacySnapshot, s HubSnapshot, recommendTier int, recommendFiltered bool) (left, bottom []HubLink, snapshotDate string, poolSize int) {
-	return hubSelectLinksForPartner(hash, date, today, cfg, legacy, s, recommendTier, recommendFiltered, "")
+	return hubSelectLinksForSourceWithLang(hash, date, today, "", cfg, legacy, s, recommendTier, recommendFiltered, "", "")
 }
 
-func hubSelectLinksForPartner(hash, date, today string, cfg HubConfig, legacy LegacySnapshot, s HubSnapshot, recommendTier int, recommendFiltered bool, partnerHost string) (left, bottom []HubLink, snapshotDate string, poolSize int) {
+func hubSelectLinksForSourceWithLang(hash, date, today, pageLang string, cfg HubConfig, legacy LegacySnapshot, s HubSnapshot, recommendTier int, recommendFiltered bool, partnerHost, sourceHost string) (left, bottom []HubLink, snapshotDate string, poolSize int) {
+	if sourceHost == "" {
+		sourceHost = partnerHost
+	}
 	resolved := s.resolveDate(date, today)
 	fromSnapshot := s.SnapshotMaxIDs[resolved] > 0
+	preferredLang := ""
 	var valid []LegacyManagedLink
 	if fromSnapshot {
 		snapshotDate = resolved
-		poolSize = s.filteredPoolSize(resolved, recommendTier, recommendFiltered)
+		preferredLang = s.snapshotPreferredLang(resolved, pageLang, recommendTier, recommendFiltered)
+		poolSize = s.filteredPoolSizeForLang(resolved, preferredLang, recommendTier, recommendFiltered)
 	} else {
 		rows := append([]LegacyManagedLink(nil), legacy.ExternalLinks...)
 		if legacy.ExternalLinks == nil {
@@ -403,7 +439,7 @@ func hubSelectLinksForPartner(hash, date, today string, cfg HubConfig, legacy Le
 			}
 		}
 		// Sample from the full filtered pool rather than truncating at row 200.
-		rows = legacyExternalCandidatePool(rows, recommendTier, recommendFiltered)
+		rows = filterLegacyLinksByPageLanguage(legacyExternalCandidatePool(rows, recommendTier, recommendFiltered), pageLang, recommendFiltered)
 		valid = []LegacyManagedLink{}
 		for _, r := range rows {
 			if hubHTTP.MatchString(r.TargetURL) {
@@ -420,7 +456,7 @@ func hubSelectLinksForPartner(hash, date, today string, cfg HubConfig, legacy Le
 	totalTarget := min(poolSize, n+cfg.BottomLinkCount)
 	var links []HubLink
 	if fromSnapshot {
-		links = s.selectSnapshotForPartner(resolved, hash, totalTarget, recommendTier, recommendFiltered, partnerHost, legacy.ActivePartnerDomains)
+		links = s.selectSnapshotForPartner(resolved, hash, pageLang, preferredLang, totalTarget, recommendTier, recommendFiltered, partnerHost, sourceHost, legacy.ActivePartnerDomains, legacy.ActivePartnerList)
 	} else {
 		candidateRows := valid
 		if partnerHost != "" && legacy.ActivePartnerDomains >= partnerRampMinMultiDomains {
@@ -453,7 +489,7 @@ func hubSelectLinksForPartner(hash, date, today string, cfg HubConfig, legacy Le
 		})
 		links = make([]HubLink, 0, min(totalTarget, len(candidateRows)))
 		for _, r := range candidateRows[:min(totalTarget, len(candidateRows))] {
-			anchor := variedAnchorForAB(r.AnchorText, r.Remark, r.Language, "", r.Domain, r.TargetURL, partnerHost, hash)
+			anchor := tieredAnchorForTarget(r.AnchorText, r.Remark, r.Language, pageLang, r.Domain, r.TargetURL, sourceHost, legacy.ActivePartnerList, hash)
 			links = append(links, HubLink{Anchor: anchor, URL: r.TargetURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
 		}
 	}

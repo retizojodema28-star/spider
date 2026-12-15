@@ -18,31 +18,32 @@ import (
 // caller owns DB refreshes; BuildLegacyPage performs no IO and never reads a UA.
 // Apps supply image fixtures only, even when their slug matches the request.
 type LegacySnapshot struct {
-	LanguageBank       *LanguageBank
-	Apps               []App
-	DomainBindings     []DomainBinding
-	ImageBindings      []DomainImageBinding
-	LocalImageFiles    map[string]bool // URL keys from IndexLegacyLocalImageFiles
-	Links              []SiteLink
-	InternalDomains    []LegacyManagedLink
-	ExternalLinks      []LegacyManagedLink
-	MainExternalLinks  []LegacyManagedLink
-	TitleSuffixes      map[string][]string
-	Categories         []string
-	Hosts              []string
-	AppNames           []string
-	GlobalWords        []string
-	FallbackLanguage   string
-	MaxRelatedLinks    *int // nil = PHP's 6; a pointer preserves explicit zero
-	ShowListPanel      bool
-	ShowSubdomainPanel bool
-	ShowExternalPanel  bool
-	HubEnabled         bool
-	HubTrigger         string    // default "link"; detection only, no hub aggregation
+	LanguageBank         *LanguageBank
+	Apps                 []App
+	DomainBindings       []DomainBinding
+	ImageBindings        []DomainImageBinding
+	LocalImageFiles      map[string]bool // URL keys from IndexLegacyLocalImageFiles
+	Links                []SiteLink
+	InternalDomains      []LegacyManagedLink
+	ExternalLinks        []LegacyManagedLink
+	MainExternalLinks    []LegacyManagedLink
+	TitleSuffixes        map[string][]string
+	Categories           []string
+	Hosts                []string
+	AppNames             []string
+	GlobalWords          []string
+	FallbackLanguage     string
+	MaxRelatedLinks      *int // nil = PHP's 6; a pointer preserves explicit zero
+	ShowListPanel        bool
+	ShowSubdomainPanel   bool
+	ShowExternalPanel    bool
+	HubEnabled           bool
+	HubTrigger           string    // default "link"; detection only, no hub aggregation
 	EntryScripts         []string  // nil = /index.php and /799lh.php
 	Preview              bool      // explicit preview routes only; sample images do not imply noindex
 	Now                  time.Time // optional injected clock, UTC by default like PHP
 	ActivePartnerDomains int       // active external partner root domains observed in recent window
+	ActivePartnerList    []string  // sorted active external partner root domains in recent window
 }
 
 // LegacyManagedLink contains the normalized repository row. PHPJSON preserves

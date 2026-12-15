@@ -373,93 +373,200 @@ func TestSearchBotOnlyPassthroughProtocolAndAnchorSEO(t *testing.T) {
 		}
 	}
 
-	// 验证普通页纯净品牌词锚文本（不含 ↗ 字符）+ 按目标站语种生成母语上下文句子，且 Hub 首段保留品牌锚文本。
+	// 验证普通页按页面语言（lan）自动严格匹配同语种外链 + 纯净品牌词锚文本（不含 ↗ 字符）+ 母语上下文句子；显式传 recommend=N 时仍可指定等级。
 	ext := []LegacyManagedLink{
-		{ID: 1, Domain: "idbrand.cc", Language: "id", AnchorText: "idbrand", TargetURL: "https://idbrand.cc", Weight: 300, Enabled: true},
-		{ID: 2, Domain: "vnbrand.cc", Language: "vn", AnchorText: "vnbrand", TargetURL: "https://vnbrand.cc", Weight: 300, Enabled: true},
-		{ID: 3, Domain: "brbrand.com", Language: "pt", AnchorText: "brbrand", TargetURL: "https://brbrand.com", Weight: 300, Enabled: true},
+		{ID: 1, Domain: "idbrand.cc", Language: "id", RecommendTier: 1, AnchorText: "idbrand", TargetURL: "https://idbrand.cc", Weight: 300, Enabled: true},
+		{ID: 2, Domain: "idbrand2.cc", Language: "id", RecommendTier: 2, AnchorText: "idbrand2", TargetURL: "https://idbrand2.cc", Weight: 280, Enabled: true},
+		{ID: 3, Domain: "vnbrand.cc", Language: "vn", RecommendTier: 3, AnchorText: "vnbrand", TargetURL: "https://vnbrand.cc", Weight: 300, Enabled: true},
+		{ID: 4, Domain: "brbrand.com", Language: "pt", RecommendTier: 4, AnchorText: "brbrand", TargetURL: "https://brbrand.com", Weight: 300, Enabled: true},
 	}
 	snap := LegacySnapshot{LanguageBank: rt.Snapshot().Bank, Apps: rt.Snapshot().Apps, ShowExternalPanel: true, ExternalLinks: ext}
-	req := httptest.NewRequest("GET", "http://fengyun.cfd/article-one/?domain=partner.example.test", nil)
-	req.RequestURI = "/article-one/?domain=partner.example.test"
-	page, err := BuildLegacyPage(req, SiteConfig{SiteKey: "default", DefaultLanguage: "vn", ExternalLinkLimit: 8}, snap)
+
+	// 1) 默认/显式越南语页面（lan=vn）：自动只出越南站，不混入印尼或巴西站
+	reqVN := httptest.NewRequest("GET", "http://fengyun.cfd/article-one/?domain=partner.example.test&lan=vn", nil)
+	reqVN.RequestURI = "/article-one/?domain=partner.example.test&lan=vn"
+	pageVN, err := BuildLegacyPage(reqVN, SiteConfig{SiteKey: "default", DefaultLanguage: "vn", ExternalLinkLimit: 8}, snap)
 	if err != nil {
 		t.Fatal(err)
 	}
-	byAnchor := map[string]string{}
-	for _, l := range page.ExternalLinks {
-		if strings.Contains(l.Title, "↗") {
-			t.Fatalf("anchor text polluted with arrow: %q", l.Title)
-		}
-		if l.Context == "" {
-			t.Fatalf("missing context sentence for %s", l.Title)
-		}
-		byAnchor[l.Title] = l.Context
+	if len(pageVN.ExternalLinks) != 1 || pageVN.ExternalLinks[0].Title != "vnbrand" {
+		t.Fatalf("expected lan=vn page to auto-filter Vietnamese links only, got %+v", pageVN.ExternalLinks)
 	}
-	if !strings.Contains(strings.ToLower(byAnchor["brbrand"]), "android") && !strings.Contains(strings.ToLower(byAnchor["brbrand"]), "oficial") {
-		t.Fatalf("pt link did not receive Portuguese context: %q", byAnchor["brbrand"])
+	if strings.Contains(pageVN.ExternalLinks[0].Title, "↗") || pageVN.ExternalLinks[0].Context == "" {
+		t.Fatalf("invalid vn link rendering: %+v", pageVN.ExternalLinks[0])
+	}
+
+	// 2) 印尼语页面（lan=id）：自动同时囊括系统1+系统2全部印尼站，不混入越南或巴西站
+	reqID := httptest.NewRequest("GET", "http://fengyun.cfd/article-one/?domain=partner.example.test&lan=id", nil)
+	reqID.RequestURI = "/article-one/?domain=partner.example.test&lan=id"
+	pageID, err := BuildLegacyPage(reqID, SiteConfig{SiteKey: "default", DefaultLanguage: "vn", ExternalLinkLimit: 8}, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pageID.ExternalLinks) != 2 {
+		t.Fatalf("expected lan=id page to auto-select both Indonesian links (tier 1 & 2), got %+v", pageID.ExternalLinks)
+	}
+	for _, l := range pageID.ExternalLinks {
+		if l.Title != "idbrand" && l.Title != "idbrand2" {
+			t.Fatalf("lan=id page leaked non-Indonesian link: %+v", l)
+		}
+	}
+
+	// 3) 显式传 recommend=4 时：仍尊重显式等级过滤并输出地道葡语上下文
+	reqPT := httptest.NewRequest("GET", "http://fengyun.cfd/article-one/?domain=partner.example.test&lan=vn&recommend=4", nil)
+	reqPT.RequestURI = "/article-one/?domain=partner.example.test&lan=vn&recommend=4"
+	pagePT, err := BuildLegacyPage(reqPT, SiteConfig{SiteKey: "default", DefaultLanguage: "vn", ExternalLinkLimit: 8}, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pagePT.ExternalLinks) != 1 || pagePT.ExternalLinks[0].Title != "brbrand" {
+		t.Fatalf("explicit recommend=4 should return brbrand, got %+v", pagePT.ExternalLinks)
+	}
+	if ctx := strings.ToLower(pagePT.ExternalLinks[0].Context); !strings.Contains(ctx, "android") && !strings.Contains(ctx, "oficial") && !strings.Contains(ctx, "verificados") && !strings.Contains(ctx, "detalhes") {
+		t.Fatalf("pt link did not receive Portuguese context: %q", pagePT.ExternalLinks[0].Context)
 	}
 
 	cfg := DefaultHubConfig()
 	hubSnap := HubSnapshot{
 		Config:         &cfg,
 		ActiveDate:     "2026-12-12",
-		SnapshotMaxIDs: map[string]int{"2026-12-12": 1},
+		SnapshotMaxIDs: map[string]int{"2026-12-12": 2},
 		ExternalRecords: map[int]HubExternalRecord{
-			1: {ID: 1, Domain: "apkrp66.cc", AnchorText: "rp66", TargetURL: "https://apkrp66.cc", Weight: 300, Enabled: true},
+			1: {ID: 1, Domain: "apkrp66.cc", RecommendTier: 1, AnchorText: "rp66", TargetURL: "https://apkrp66.cc", Weight: 300, Enabled: true},
+			2: {ID: 2, Domain: "88rikvip88.vip", RecommendTier: 3, AnchorText: "rikvip", TargetURL: "https://88rikvip88.vip", Weight: 300, Enabled: true},
 		},
-		RecordLanguages: map[int]string{1: "id"},
+		RecordLanguages: map[int]string{1: "id", 2: "vn"},
 	}
 	hubReq := httptest.NewRequest("GET", "http://fengyun.cfd/link/?lan=id", nil)
 	hubReq.RequestURI = "/link/?lan=id"
-	hp, err := BuildHubPage(hubReq, SiteConfig{DefaultLanguage: "id"}, LegacySnapshot{Now: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)}, hubSnap)
+	hp, err := BuildHubPage(hubReq, SiteConfig{DefaultLanguage: "vn"}, LegacySnapshot{Now: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)}, hubSnap)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if hp.PoolSize != 1 || len(hp.LeftLinks) != 1 || hp.LeftLinks[0].Anchor != "rp66" {
+		t.Fatalf("expected hub lan=id to auto-filter to Indonesian link 'rp66' only (pool=1), got pool=%d links=%+v", hp.PoolSize, hp.LeftLinks)
 	}
 	if len(hp.LeadArticles) == 0 || hp.LeadArticles[0].Link == nil || hp.LeadArticles[0].Link.Anchor != "rp66" {
 		t.Fatalf("expected hub lead article first link to preserve brand anchor 'rp66', got %+v", hp.LeadArticles)
 	}
+	hubReqVN := httptest.NewRequest("GET", "http://fengyun.cfd/link/?lan=vn", nil)
+	hubReqVN.RequestURI = "/link/?lan=vn"
+	hpVN, err := BuildHubPage(hubReqVN, SiteConfig{DefaultLanguage: "vn"}, LegacySnapshot{Now: time.Date(2026, 12, 12, 0, 0, 0, 0, time.UTC)}, hubSnap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if hpVN.PoolSize != 1 || len(hpVN.LeftLinks) != 1 || hpVN.LeftLinks[0].Anchor != "rikvip" {
+		t.Fatalf("expected hub lan=vn to auto-filter to Vietnamese link 'rikvip' only (pool=1), got pool=%d links=%+v", hpVN.PoolSize, hpVN.LeftLinks)
+	}
 }
 
-func TestABDualEngineDirectVsGradualRampAndAnchors(t *testing.T) {
-	// A 组（ab=direct）：无论写了什么 ramp 参数，一律 100% 全挂，且锚文本 100% 保持单一原品牌词
+func TestTieredAnchorLadderAndPartnerRampMonotonicity(t *testing.T) {
+	// A 组（ab=direct）：无论写了什么 ramp 参数，一律 100% 合作商源站全开放
 	if got := parsePartnerRampPct("系统1|ab=direct|ramp=60"); got != 100 {
 		t.Fatalf("ab=direct must enforce 100%% partner coverage, got %d", got)
 	}
-	for p := 0; p < 50; p++ {
-		pHost := "partner-" + strconv.Itoa(p) + ".com"
-		if a := variedAnchorForAB("sunwin", "系统3|ab=direct|ramp=100", "vn", "vn", "vipsunwin.com", "https://vipsunwin.com", pHost, "h"); a != "sunwin" {
-			t.Fatalf("ab=direct must keep exact brand anchor, got %q on %s", a, pHost)
-		}
+
+	allPartners := make([]string, 0, 200)
+	for p := 0; p < 200; p++ {
+		allPartners = append(allPartners, "partner-"+strconv.Itoa(p)+".com")
 	}
 
-	// B 组（ab=gradual）：60% -> 80% -> 100% 严格单调递增不掉链，且跨合作站产生 60%/25%/15% 自然锚文本变体
+	// 验证三档外链词阶梯与建站后台 PR #244 100% 对齐：
+	// - 第 1~10 个源站（rank 0..9）：100% 纯核心词
+	// - 第 11~19 个源站（rank 10..18）：60% 纯核心词 + 40% 高转化长尾，且 0% 裸域名
+	// - 第 20 个源站起（rank >= 19）：60% 纯核心词 + 25% 高转化长尾 + 15% 裸域名
+	tier1Exact := 0
+	tier2Kinds := map[string]int{}
+	tier3Kinds := map[string]int{}
+	validVNModifiers := map[string]bool{
+		"Tải sunwin":        true,
+		"sunwin APK":        true,
+		"Link sunwin":       true,
+		"sunwin Chính Thức": true,
+	}
+
+	// 在多个不同目标站上聚合统计第 2 档与第 3 档大数比例，消除单站小样本方差同时逐站硬验第 1 档 100% 核心词与第 2 档 0 裸域
+	for siteIdx := 0; siteIdx < 25; siteIdx++ {
+		brand := "sunwin"
+		tHost := "vipsunwin" + strconv.Itoa(siteIdx) + ".com"
+		tURL := "https://" + tHost
+		remark := "系统3|ab=direct|ramp=100"
+		for _, pHost := range allPartners {
+			rank := partnerLadderRank(remark, tHost, tURL, pHost, allPartners)
+			a := tieredAnchorForTarget(brand, remark, "vn", "vn", tHost, tURL, pHost, allPartners, "h")
+			kind := ""
+			switch {
+			case a == brand:
+				kind = "exact"
+			case a == tHost:
+				kind = "domain"
+			case validVNModifiers[a]:
+				kind = "modifier"
+			default:
+				t.Fatalf("unexpected Vietnamese anchor variant: %q", a)
+			}
+			switch {
+			case rank < 10:
+				if kind != "exact" {
+					t.Fatalf("tier 1 (slot %d) must be 100%% exact brand anchor, got %q on %s", rank, a, pHost)
+				}
+				tier1Exact++
+			case rank < 19:
+				if kind == "domain" {
+					t.Fatalf("tier 2 (slot %d, 11..19) must have 0%% naked domain anchor, got %q", rank, a)
+				}
+				tier2Kinds[kind]++
+			default:
+				tier3Kinds[kind]++
+			}
+		}
+	}
+	if tier1Exact != 25*10 {
+		t.Fatalf("expected 250 exact anchors in tier 1 (slots 0..9), got %d", tier1Exact)
+	}
+	if tier2Kinds["exact"] == 0 || tier2Kinds["modifier"] == 0 || tier2Kinds["domain"] != 0 {
+		t.Fatalf("unexpected tier 2 distribution (want ~60%% exact + ~40%% modifier, 0 domain): %+v", tier2Kinds)
+	}
+	if tier3Kinds["exact"] == 0 || tier3Kinds["modifier"] == 0 || tier3Kinds["domain"] == 0 {
+		t.Fatalf("unexpected tier 3 distribution (want ~60%% exact + ~25%% modifier + ~15%% domain): %+v", tier3Kinds)
+	}
+
+	// 验证 prior=N 跨系统已知外链累加：当后台已投 19 条（prior=19）时，蜘蛛池第 1 个源站自动直接进入第 3 档（允许裸域防作弊）
+	priorDomainHits := 0
+	for siteIdx := 0; siteIdx < 60; siteIdx++ {
+		tHost := "priortest" + strconv.Itoa(siteIdx) + ".vip"
+		a := tieredAnchorForTarget("8day", "系统3|prior=19", "vn", "vn", tHost, "https://"+tHost, "partner-0.com", []string{"partner-0.com"}, "h")
+		if a == tHost {
+			priorDomainHits++
+		}
+	}
+	if priorDomainHits == 0 {
+		t.Fatalf("expected prior=19 to shift first spider source directly into tier 3 (allowing 15%% naked domain)")
+	}
+
+	// B 组（ab=gradual）：60% -> 80% -> 100% 严格单调递增不掉链，且扩增新源站时前 10 个源站锚文本永久锁定不变
 	stages := []int{60, 80, 100}
 	allowedSets := make([]map[string]bool, len(stages))
-	anchorKinds := map[string]int{}
+	top10AnchorsAt60 := map[string]string{}
 	for idx, stage := range stages {
 		set := make(map[string]bool)
 		remark := "系统3|ab=gradual|ramp=" + strconv.Itoa(stage)
-		for p := 0; p < 200; p++ {
-			pHost := "partner-" + strconv.Itoa(p) + ".com"
+		for _, pHost := range allPartners {
 			if partnerAllowedInMultiMode(remark, "vipsunwin.com", "https://vipsunwin.com", pHost) {
 				set[pHost] = true
-			}
-			if idx == 0 {
-				a := variedAnchorForAB("sunwin", remark, "vn", "vn", "vipsunwin.com", "https://vipsunwin.com", pHost, "h")
-				switch a {
-				case "sunwin":
-					anchorKinds["exact"]++
-				case "vipsunwin.com":
-					anchorKinds["domain"]++
-				case "sunwin APK", "Tải sunwin":
-					anchorKinds["modifier"]++
-				default:
-					t.Fatalf("unexpected gradual anchor variant: %q", a)
+				rank := partnerLadderRank(remark, "vipsunwin.com", "https://vipsunwin.com", pHost, allPartners)
+				a := tieredAnchorForTarget("sunwin", remark, "vn", "vn", "vipsunwin.com", "https://vipsunwin.com", pHost, allPartners, "h")
+				if idx == 0 && rank < 10 {
+					top10AnchorsAt60[pHost] = a
+				} else if prev, ok := top10AnchorsAt60[pHost]; ok && a != prev {
+					t.Fatalf("partner %s shifted anchor from %q to %q during ramp=%d expansion", pHost, prev, a, stage)
 				}
 			}
 		}
 		allowedSets[idx] = set
+	}
+	if len(top10AnchorsAt60) != 10 {
+		t.Fatalf("expected 10 top-ranked partners at ramp=60, got %d", len(top10AnchorsAt60))
 	}
 	for i := 0; i < len(stages)-1; i++ {
 		for host := range allowedSets[i] {
@@ -479,9 +586,6 @@ func TestABDualEngineDirectVsGradualRampAndAnchors(t *testing.T) {
 	}
 	if len(allowedSets[2]) != 200 {
 		t.Fatalf("ramp=100 must unlock 100%% (all 200 partners), got %d", len(allowedSets[2]))
-	}
-	if anchorKinds["exact"] == 0 || anchorKinds["modifier"] == 0 || anchorKinds["domain"] == 0 {
-		t.Fatalf("expected all 3 natural anchor buckets for ab=gradual across 200 partners, got %+v", anchorKinds)
 	}
 
 	// 单合作商过渡模式兜底验证：ramp=60 新站不饿死，ramp=100 曝光更高

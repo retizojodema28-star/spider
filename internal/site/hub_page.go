@@ -206,7 +206,11 @@ func buildHubPage(scheme, domain, path, lang, hash, brand, date string, now time
 	if len(partnerHost) > 0 {
 		pHost = partnerHost[0]
 	}
-	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinksForPartner(hash, date, today, cfg, legacy, snapshot, recommendTier, recommendFiltered, pHost)
+	sourceHost := pHost
+	if sourceHost == "" {
+		sourceHost = domain
+	}
+	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinksForSourceWithLang(hash, date, today, lang, cfg, legacy, snapshot, recommendTier, recommendFiltered, pHost, sourceHost)
 	langByURL := map[string]string{}
 	for _, r := range legacy.ExternalLinks {
 		if r.TargetURL != "" && r.Language != "" {
@@ -303,6 +307,7 @@ func hubSlug(s string) string {
 	}
 	return s
 }
+
 var ptLinkContextTemplates = []string{
 	"Acesse a página oficial do {keyword} em {domain} para conferir informações atualizadas, guia rápido e compatibilidade no Android.",
 	"Consulte os recursos verificados de {keyword} através de {domain}, com acesso direto, detalhes técnicos e suporte móvel.",

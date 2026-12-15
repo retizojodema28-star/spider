@@ -285,11 +285,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		snapshot.ShowSubdomainPanel = cfg.ShowSubdomainPanel
 		snapshot.ShowExternalPanel = cfg.ShowExternalPanel
 		reqDomain := c.Request.URL.Query().Get("domain")
-		if reqDomain != "" {
-			snapshot.ActivePartnerDomains = partnerTracker.ObserveAndCount(reqDomain, c.Request.Host, time.Now().UTC())
-		} else {
-			snapshot.ActivePartnerDomains = partnerTracker.ObserveAndCount("", c.Request.Host, time.Now().UTC())
-		}
+		snapshot.ActivePartnerDomains, snapshot.ActivePartnerList = partnerTracker.ObserveAndSnapshot(reqDomain, c.Request.Host, time.Now().UTC())
 		hubPage, hubErr := BuildHubPage(c.Request, cfg, snapshot, s.Hub)
 		if hubErr == nil {
 			if recommendationFeedEnabled(c.Request) && opts.RecommendationFeed != nil {

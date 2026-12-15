@@ -239,7 +239,11 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 	}
 	externalLimit := max(0, min(legacyMaxPageExternalLinks, p.Config.ExternalLinkLimit))
 	if s.ShowExternalPanel && externalLimit > 0 {
-		rows := legacyExternalCandidatePool(external, p.RecommendTierFilter, p.RecommendFiltered)
+		targetPageLang := p.RequestedLanguage
+		if targetPageLang == "" {
+			targetPageLang = p.Language
+		}
+		rows := filterLegacyLinksByPageLanguage(legacyExternalCandidatePool(external, p.RecommendTierFilter, p.RecommendFiltered), targetPageLang, p.RecommendFiltered)
 		partnerHost := ""
 		if partnerRampRootDomain(p.Host) != "" && partnerRampRootDomain(p.Host) != partnerRampRootDomain(p.EntryHost) {
 			partnerHost = p.Host
@@ -251,9 +255,13 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 				rowMetaByURL[r.TargetURL] = r
 			}
 		}
+		sourceHost := partnerHost
+		if sourceHost == "" {
+			sourceHost = p.Host
+		}
 		for i := range p.ExternalLinks {
 			meta := rowMetaByURL[p.ExternalLinks[i].Path]
-			p.ExternalLinks[i].Title = variedAnchorForAB(p.ExternalLinks[i].Title, meta.Remark, meta.Language, p.Language, meta.Domain, p.ExternalLinks[i].Path, partnerHost, p.Hash)
+			p.ExternalLinks[i].Title = tieredAnchorForTarget(p.ExternalLinks[i].Title, meta.Remark, meta.Language, p.Language, meta.Domain, p.ExternalLinks[i].Path, sourceHost, s.ActivePartnerList, p.Hash)
 			p.ExternalLinks[i].Context = localizedExternalLinkContext(p.Language, meta.Language, p.ExternalLinks[i].Title, meta.Domain, p.ExternalLinks[i].Path, p.Brand, p.Hash, i)
 		}
 		if len(p.ExternalLinks) == 0 && !p.RecommendFiltered {
@@ -339,6 +347,37 @@ func legacyExternalCandidatePool(rows []LegacyManagedLink, recommendTier int, re
 		return out[i].ID > out[j].ID
 	})
 	return out
+}
+
+// filterLegacyLinksByPageLanguage 在未显式指定 recommend=N 时，自动按页面语言（lan）筛选同语种外链：
+// 若池内存在与页面同语种（如 id / vn / pt）的外链，则仅保留同语种及未标语种通用记录，彻底杜绝印/越跨语种混挂；
+// 若池内尚无该页面语种的任何外链（如测试夹具或未铺设语种），平滑回退原候选池避免页面开天窗。
+func filterLegacyLinksByPageLanguage(rows []LegacyManagedLink, pageLang string, recommendFiltered bool) []LegacyManagedLink {
+	if recommendFiltered || len(rows) == 0 {
+		return rows
+	}
+	pLang := normalizeAnchorVariantLang(pageLang)
+	if pLang == "" {
+		return rows
+	}
+	hasExactLang := false
+	for i := range rows {
+		if normalizeAnchorVariantLang(rows[i].Language) == pLang {
+			hasExactLang = true
+			break
+		}
+	}
+	if !hasExactLang {
+		return rows
+	}
+	filtered := make([]LegacyManagedLink, 0, len(rows))
+	for i := range rows {
+		lLang := normalizeAnchorVariantLang(rows[i].Language)
+		if lLang == pLang || lLang == "" {
+			filtered = append(filtered, rows[i])
+		}
+	}
+	return filtered
 }
 
 func legacyExternalRows(rows []LegacyManagedLink, limit int) []LegacyManagedLink {
