@@ -76,7 +76,7 @@ Feed 返回的 HTML 片段会经过标签和链接白名单过滤，并在内存
 
 ## Link Terkait 访问页
 
-`/feed.php`（兼容 `/feed`、`/feed/`）是独立的“Link Terkait”访问页，参数与上游 Feed 保持一致：
+`/feed.php` 是独立的“Link Terkait”访问页，参数与上游 Feed 保持一致：
 
 ```text
 /feed.php?domain=test.com&path=/a/b/c.html&recommend=1
