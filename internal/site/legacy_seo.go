@@ -76,7 +76,7 @@ func legacyLocalImages(p LegacyPage, cfg SiteConfig, s LegacySnapshot) LegacyIma
 	if len(images.Screenshots) > 0 {
 		images.Primary = images.Screenshots[0]
 		for _, file := range images.Screenshots {
-			images.SEO = append(images.SEO, p.SEOBaseURL+file)
+			images.SEO = append(images.SEO, file)
 		}
 		return images
 	}
@@ -138,7 +138,7 @@ func legacyLocalImages(p LegacyPage, cfg SiteConfig, s LegacySnapshot) LegacyIma
 	}
 	images.Screenshots = images.Screenshots[:min(5, len(images.Screenshots))]
 	for _, file := range legacyUnique(append([]string{images.Primary}, images.Screenshots...), false) {
-		images.SEO = append(images.SEO, p.SEOBaseURL+file)
+		images.SEO = append(images.SEO, file)
 	}
 	images.SEO = images.SEO[:min(5, len(images.SEO))]
 	return images
@@ -225,9 +225,6 @@ func legacyBuildSEO(p *LegacyPage) {
 		p.Robots = "noindex, nofollow"
 	}
 	hero := p.Images.Primary
-	if hero != "" {
-		hero = p.SEOBaseURL + hero
-	}
 	shots, gallery := []any{}, []any{}
 	for i, file := range p.Images.SEO {
 		shots = append(shots, map[string]any{"@type": "ImageObject", "url": file, "name": p.Brand + " " + legacyInt(i+1), "caption": p.Brand})

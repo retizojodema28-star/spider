@@ -175,6 +175,9 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 	}
 	page.TopicSiloLinks = buildPartnerTopicSiloLinks(req.Host, req.EntryHost, req.NormalizedPath, req.RoutePrefix, lang, brand, hash, nil)
 	page.RequestHost = r.Host
+	if page.RequestHost != "" && req.Host == req.EntryHost {
+		page.CanonicalHref = page.Scheme + "://" + page.RequestHost + hubPageHref(page.Path, page.Language)
+	}
 	return page, nil
 }
 
@@ -199,9 +202,9 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 		p.Sections[key] = strings.ReplaceAll(value, "{brand}", brand)
 	}
 	p.PageURL = hubPageURL(scheme, domain, path, lang)
-	// Relative canonical: a reverse proxy that serves this HTML from A.com
-	// resolves it to A's URL instead of pointing back to B.
-	p.CanonicalHref = hubPageHref(path, lang)
+	// Absolute fallback for direct callers and ?domain= forwarders. BuildHubPage
+	// overrides this with RequestHost when serving direct/reverse-proxy requests.
+	p.CanonicalHref = hubPageURL(scheme, domain, path, lang)
 	for _, language := range []string{"en", "th", "id", "vn", "pt", "x-default"} {
 		target := language
 		if target == "x-default" {

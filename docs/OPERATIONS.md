@@ -74,6 +74,19 @@ Feed 返回的 HTML 片段会经过标签和链接白名单过滤，并在内存
 - 同一域名加路径的并发请求合并为一次上游请求。
 - 上游连续 3 次不可用（网络错误、超时或 5xx）后熔断 30 秒。熔断期间所有页面直接跳过推荐区块，不再等待上游。
 
+## Link Terkait 访问页
+
+`/feed.php` 是独立的“Link Terkait”访问页，参数与上游 Feed 保持一致：
+
+```text
+/feed.php?domain=test.com&path=/a/b/c.html&recommend=1
+```
+
+- `domain`、`path` 透传给固定上游 Feed，并显示在页面标题和摘要中；
+- 不带 `recommend` 时只渲染上游 Feed；
+- 带 `recommend` 时用本站 `site_links` 外链替换上游 `Link Terkait` 列表前 N 条：缺省或 `0` 使用全量池，正整数 `N` 只使用 `recommend_tier=N`，最多 `external_link_limit` 条；
+- 页面保留上游 Feed 的标题、描述和剩余链接，返回完整 HTML；上游 Feed 超时或失败时回退为本站外链列表。
+
 ## 后台操作
 
 后台包括 Hub 设置、站点设置、语言/图片绑定、应用数据、首页与详情页链接、导入预览和语言刷新任务。保存后会刷新内存快照，无需重启服务。外部链接保存目标 URL、锚文本、语言、权重和启用状态等业务字段；公开 `/link/` 页面使用这些数据和按日期保存的外链快照生成聚合页。

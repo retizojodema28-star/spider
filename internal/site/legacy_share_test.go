@@ -32,7 +32,7 @@ func TestLegacyShareURLKeepsRequestPort(t *testing.T) {
 	if got, want := page.Canonical, "https://127.0.0.1/apps/falcon-squad"; got != want {
 		t.Fatalf("SEO canonical = %q, want %q", got, want)
 	}
-	if got, want := page.CanonicalHref, "/apps/falcon-squad"; got != want {
+	if got, want := page.CanonicalHref, "http://127.0.0.1:18082/apps/falcon-squad"; got != want {
 		t.Fatalf("canonical link = %q, want %q", got, want)
 	}
 	if page.Description == page.Paragraphs[0] {
