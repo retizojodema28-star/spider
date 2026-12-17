@@ -405,5 +405,106 @@ const hubCopyJSON = `{
       "related": "Trang liên quan đến {brand}",
       "faq": "Câu hỏi thường gặp"
     }
+  },
+  "pt": {
+    "i18n": {
+      "page.title_suffix": " — Central Confiável de Referências APK",
+      "page.description": "Consulte links verificados de APK, páginas espelho e portais parceiros para %s no Brasil. Conteúdo organizado para acesso móvel rápido e seguro.",
+      "nav.heading": "Portais Espelho",
+      "side.heading": "Links Parceiros",
+      "main.heading": "Central de Acesso %s APK",
+      "main.subtitle": "Recursos móveis selecionados, espelhos oficiais e páginas parceiras verificadas para Android.",
+      "intro.heading": "Sobre o Portal %s",
+      "intro.body": "%s reúne em um único índice os canais verificados e páginas parceiras para consulta rápida no Android. Cada referência é revisada quanto à disponibilidade e compatibilidade móvel no Brasil.",
+      "intro.cta": "Parceiros em destaque",
+      "footer.note": "Todas as marcas pertencem aos seus respectivos titulares. Este índice organiza apenas referências externas e não hospeda arquivos APK diretamente.",
+      "common.more": "Mais",
+      "common.visit": "Acessar"
+    },
+    "intro": [
+      "Procurando referências atualizadas de {brand} APK em {year}? Esta central reúne portais espelho verificados, guias de acesso móvel e páginas parceiras em um só endereço. Listamos mais de {count} entradas selecionadas para facilitar a navegação rápida e estável em smartphones Android.",
+      "Os canais de acesso para {brand} no celular exigem carregamento ágil e rotas confiáveis. Este índice de {brand} organiza {count}+ referências verificadas com estrutura consistente para que cada consulta encontre sempre os mesmos recursos técnicos e atalhos oficiais.",
+      "Encontrar fontes estáveis de {brand} para Android em {year} fica mais simples com um diretório organizado. Reunimos mais de {count} páginas parceiras e referências técnicas anotadas para oferecer consulta direta e segura em qualquer região do Brasil."
+    ],
+    "pack": {
+      "related": [
+        "{brand} Oficial",
+        "{brand} APK",
+        "{brand} Entrar",
+        "{brand} Baixar",
+        "{brand} Acesso",
+        "{brand} Avaliação"
+      ],
+      "resource_descriptions": [
+        "Utilize esta referência parceira quando precisar de um ponto de acesso estável para {brand} através do domínio {domain}.",
+        "Este portal auxilia na verificação de disponibilidade móvel, guia Android e acesso regional de {brand} com rapidez.",
+        "Entrada selecionada como rota complementar verificada para {brand} em dispositivos móveis no Brasil."
+      ],
+      "article": [
+        {
+          "heading": "Visão geral de acesso verificado",
+          "lead": "Usuários de {brand} no Android procuram referências claras que reúnam especificações móveis e canais ativos em um só lugar. Este diretório destaca rotas parceiras estáveis como ",
+          "tail": " para facilitar a conferência do domínio oficial antes de iniciar a navegação no celular."
+        },
+        {
+          "heading": "Contexto de compatibilidade e espelhos móveis",
+          "lead": "Uma central Android eficiente contextualiza cada rota conforme sua finalidade de consulta, instalação ou acesso rápido. Por isso, o índice atual de {brand} inclui recursos verificados como ",
+          "tail": " ao lado de guias técnicos sobre compatibilidade e desempenho no sistema Android."
+        },
+        {
+          "heading": "Recomendações de segurança móvel",
+          "lead": "Antes de abrir qualquer portal externo, confira sempre o endereço no navegador e mantenha as configurações de proteção do Android ativas. A referência ",
+          "tail": " aparece identificada como recurso externo parceiro dentro deste catálogo informativo."
+        },
+        {
+          "heading": "Consistência e organização do índice",
+          "lead": "Esta página utiliza o registro estruturado de {date}, mantendo a lista de parceiros perfeitamente estável para o mesmo endereço consultado. Entre as rotas selecionadas está ",
+          "tail": " preservando ordenação determinística em todas as verificações subsequentes."
+        },
+        {
+          "heading": "Navegação complementar relacionada",
+          "lead": "Para quem deseja comparar diferentes pontos de entrada, os tópicos abaixo organizam informações de versão, suporte móvel e acesso oficial. O portal externo ",
+          "tail": " integra o roteiro informativo dedicado a {brand} para usuários brasileiros."
+        }
+      ],
+      "faq": [
+        {
+          "q": "O que é a central {brand}?",
+          "a": "{brand} é apresentado como um índice técnico de referências móveis, reunindo páginas parceiras e informações de compatibilidade Android."
+        },
+        {
+          "q": "Esta página hospeda arquivos APK diretamente?",
+          "a": "Não. Esta página funciona exclusivamente como catálogo informativo de referências externas e não armazena arquivos executáveis."
+        },
+        {
+          "q": "Por que os links permanecem consistentes neste endereço?",
+          "a": "O diretório utiliza seleção determinística vinculada ao domínio e endereço da página, garantindo estabilidade total em consultas repetidas."
+        },
+        {
+          "q": "Como verificar uma referência externa com segurança?",
+          "a": "Confira o domínio de destino exibido, utilize conexão HTTPS segura e consulte os detalhes técnicos antes de prosseguir no navegador móvel."
+        }
+      ]
+    },
+    "resource": {
+      "sentences": [
+        "{keyword} figura como referência técnica selecionada para consulta de disponibilidade e notas móveis no Android.",
+        "O item {keyword} apresenta destino verificado, resumo objetivo e compatibilidade otimizada para telas de celular.",
+        "Consulte a referência {keyword} em {domain} para conferir orientações atualizadas e acesso móvel estável."
+      ],
+      "paragraphs": [
+        "A ficha de {keyword} em {domain} integra o catálogo gerenciado com ordenação estável e contexto em português.",
+        "O perfil {keyword} mantém correspondência consistente para esta rota, facilitando auditoria técnica e navegação rápida.",
+        "A referência {keyword} organiza informações de acesso móvel e compatibilidade Android sem hospedar pacotes locais."
+      ]
+    },
+    "sections": {
+      "external": "Links externos",
+      "article": "Guia de recursos {brand}",
+      "internal_nav": "Navegação de índice 7 dias",
+      "resources": "Fontes externas em destaque",
+      "related": "Páginas relacionadas a {brand}",
+      "faq": "Perguntas frequentes"
+    }
   }
 }`

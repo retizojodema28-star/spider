@@ -4,10 +4,10 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{.Title}}</title><meta name="description" content="{{.Description}}">
 <meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" {{.AbsoluteHref .CanonicalHref}}>
-{{range .Alternates}}<link rel="alternate" hreflang="{{htmlLang .Language}}" {{.Href}}>{{end}}
+{{if not .SuppressCanonical}}<link rel="canonical" {{.AbsoluteHref .CanonicalHref}}>
+{{range .Alternates}}<link rel="alternate" hreflang="{{htmlLang .Language}}" {{.Href}}>{{end}}{{end}}
 <meta property="og:locale" content="{{ogLocale .Language}}"><meta property="og:type" content="website"><meta property="og:title" content="{{.Title}}">
-<meta property="og:description" content="{{.Description}}"><meta property="og:url" content="{{.PageURL}}">
+<meta property="og:description" content="{{.Description}}">{{if not .SuppressCanonical}}<meta property="og:url" content="{{.PageURL}}">{{end}}
 {{if .Images.Primary}}<meta property="og:image" content="{{.Images.Primary}}"><meta property="og:image:secure_url" content="{{.Images.Primary}}"><meta property="og:image:alt" content="{{.Images.Alt}}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{{.Images.Primary}}"><meta name="twitter:image:alt" content="{{.Images.Alt}}">{{end}}
 {{range .JSONLD}}<script type="application/ld+json">{{.}}</script>{{end}}
 <style>
@@ -75,7 +75,8 @@ h1,h2,h3,p{margin-top:0}
 {{if .Images.Primary}}<figure class="seo-image"><img src="{{.Images.Primary}}" alt="{{.Images.Alt}}" width="1200" height="630" loading="eager"></figure>{{end}}
 {{if .DateNavigation}}<section class="date-nav" aria-label="{{.Sections.internal_nav}}"><h2>{{.Sections.internal_nav}}</h2><div class="date-nav-grid">{{range .DateNavigation}}<div class="date-nav-day"><h3>{{.Label}}</h3><div class="date-nav-links">{{range .Links}}<a {{$.Href .URL}}>{{.Anchor}}</a>{{end}}</div></div>{{end}}</div></section>{{end}}
 {{if .RestArticles}}<section class="article article-more" aria-label="延伸正文"><h2>{{.Sections.article}}</h2>{{range .RestArticles}}<article class="article-block"><h3>{{.Heading}}</h3><p>{{.Lead}}{{with .Link}}<a {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{end}}{{.Tail}}</p></article>{{end}}</section>{{end}}
-{{if .LeftLinks}}<section class="hub-link-section" aria-label="{{.Sections.external}}"><h2>{{.Sections.external}}</h2><div class="hub-link-list">{{range .LeftLinks}}<div class="hub-link-item"><a class="hub-link-button" {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{if .Context}}<p class="hub-link-context">{{.Context}}</p>{{end}}</div>{{end}}</div></section>{{end}}
+{{if .DisplayLeftLinks}}<section class="hub-link-section" aria-label="{{.Sections.external}}"><h2>{{.Sections.external}}</h2><div class="hub-link-list">{{range .DisplayLeftLinks}}<div class="hub-link-item"><a class="hub-link-button" {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{if .Context}}<p class="hub-link-context">{{.Context}}</p>{{end}}</div>{{end}}</div></section>{{else if and .LeftLinks (not .LeadArticles)}}<section class="hub-link-section" aria-label="{{.Sections.external}}"><h2>{{.Sections.external}}</h2><div class="hub-link-list">{{range .LeftLinks}}<div class="hub-link-item"><a class="hub-link-button" {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{if .Context}}<p class="hub-link-context">{{.Context}}</p>{{end}}</div>{{end}}</div></section>{{end}}
+{{if .TopicSiloLinks}}<section class="related" aria-label="Topic directory"><h2>{{.Sections.related}}</h2><div class="related-links">{{range .TopicSiloLinks}}<a {{$.Href .Path}}>{{.Title}}</a>{{end}}</div></section>{{end}}
 {{if .RecommendedHTML}}<section class="hub-link-section recommended-sites-section" id="recommended-sites"><h2>{{.RecommendedHeading}}</h2><div class="recommended-feed-content">{{.RecommendedHTML}}</div></section>{{end}}
 {{if .RelatedPages}}<section class="related" aria-label="相关站内页面"><h2>{{.Sections.related}}</h2><div class="related-links">{{range .RelatedPages}}<a {{$.Href .URL}}>{{.Anchor}}</a>{{end}}</div></section>{{end}}
 {{if .FAQ}}<section class="faq" aria-label="FAQ"><h2>{{.Sections.faq}}</h2>{{range .FAQ}}<details><summary>{{.Question}}</summary><p>{{.Answer}}</p></details>{{end}}</section>{{end}}

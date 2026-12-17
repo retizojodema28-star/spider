@@ -50,9 +50,11 @@ type HubPage struct {
 	Brand, Title, Description, IntroText, PageURL, CanonicalHref string
 	RequestedDate, NavigationDate, SnapshotDate                  string
 	PoolSize                                                     int
+	SuppressCanonical                                            bool
 	Subdomains                                                   []HubSubdomain
 	DateNavigation                                               []HubDateGroup
-	LeftLinks, BottomLinks                                       []HubLink
+	LeftLinks, DisplayLeftLinks, BottomLinks                     []HubLink
+	TopicSiloLinks                                               []LegacyLink
 	ArticleBlocks, LeadArticles, RestArticles                    []HubArticle
 	ResourceCards                                                []HubResource
 	FAQ                                                          []LegacyFAQ
@@ -161,12 +163,17 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 		date = d
 	}
 	images := hubLocalImages(req, config, legacy, brand, hash)
-	recommendTier, recommendFiltered := recommendTierFromRequest(r)
+	recommendTier, recommendFiltered := req.RecommendTierFilter, req.RecommendFiltered
 	partnerHost := ""
 	if partnerRampRootDomain(req.Host) != "" && partnerRampRootDomain(req.Host) != partnerRampRootDomain(req.EntryHost) {
 		partnerHost = req.Host
 	}
 	page := buildHubPage(req.Scheme, req.Host, req.NormalizedPath, lang, requestedLang, hash, brand, date, now, cfg, legacy, snapshot, images, recommendTier, recommendFiltered, partnerHost)
+	page.SuppressCanonical = req.SuppressCanonical
+	if page.SuppressCanonical {
+		page.Alternates = nil
+	}
+	page.TopicSiloLinks = buildPartnerTopicSiloLinks(req.Host, req.EntryHost, req.NormalizedPath, req.RoutePrefix, lang, brand, hash, nil)
 	page.RequestHost = r.Host
 	return page, nil
 }
@@ -195,7 +202,7 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 	// Relative canonical: a reverse proxy that serves this HTML from A.com
 	// resolves it to A's URL instead of pointing back to B.
 	p.CanonicalHref = hubPageHref(path, lang)
-	for _, language := range []string{"en", "th", "id", "vn", "x-default"} {
+	for _, language := range []string{"en", "th", "id", "vn", "pt", "x-default"} {
 		target := language
 		if target == "x-default" {
 			target = "en"
@@ -259,7 +266,7 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 				}
 				// 保留真实品牌词作为正文首链锚文本，遵循 Google First-Link-Priority，仅在锚文本为空时兜底。
 				if legacyTrim(link.Anchor) == "" {
-					link.Anchor = map[string]string{"id": "cek di sini", "en": "check here", "th": "ตรวจสอบที่นี่", "vn": "kiểm tra tại đây"}[lang]
+					link.Anchor = map[string]string{"id": "cek di sini", "en": "check here", "th": "ตรวจสอบที่นี่", "vn": "kiểm tra tại đây", "pt": "acesse aqui"}[lang]
 				}
 				a.Link = &link
 			}
@@ -272,6 +279,15 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 	}
 	p.LeadArticles = p.ArticleBlocks[:min(3, len(p.ArticleBlocks))]
 	p.RestArticles = p.ArticleBlocks[min(3, len(p.ArticleBlocks)):]
+	// 额外用独立盐抽最多 8 条替补候选，补齐被顶部正文 ArticleBlocks 占用的前 5 个名额，使页面展示外链 100% 零同页重复
+	extraCfg := cfg
+	extraCfg.ExternalMin = min(max(len(p.LeftLinks)+8, 16), max(cfg.ExternalMax+8, 16))
+	extraCfg.ExternalMax = extraCfg.ExternalMin
+	extraLeft, _, _, _ := hubSelectLinksForSourceWithLang(sha1Hex(hash+"|dedup-refill"), date, today, filterLang, extraCfg, legacy, snapshot, recommendTier, recommendFiltered, pHost, sourceHost)
+	for i := range extraLeft {
+		extraLeft[i].Context = localizedExternalLinkContext(lang, langByURL[extraLeft[i].URL], extraLeft[i].Anchor, extraLeft[i].Domain, extraLeft[i].URL, brand, hash, len(p.LeftLinks)+i)
+	}
+	p.DisplayLeftLinks = deduplicateHubDisplayLinks(p.ArticleBlocks, p.LeftLinks, p.BottomLinks, extraLeft)
 	for i, link := range all[:min(12, len(all))] {
 		image := p.Images.Primary
 		if len(p.Images.Screenshots) > 0 {

@@ -508,6 +508,11 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly b
 	}
 	q := legacyQuery(p.RequestURI)
 	p.Host, p.EntryHost = legacyRequestHosts(r)
+	if q["domain"] != "" {
+		var isBareIP bool
+		p.Host, isBareIP = recoverPartnerHostIfBareIP(p.Host, p.EntryHost, r)
+		p.SuppressCanonical = isBareIP
+	}
 	p.Scheme = legacyRequestScheme(r)
 	path := p.RequestURI
 	p.HomeFallback = q["__apk_home_fallback"] == "1"
@@ -573,9 +578,10 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly b
 			break
 		}
 	}
+	p.RecommendTierFilter, p.RecommendFiltered = recommendTierFromRequest(r)
+	lang, p.RecommendTierFilter, p.RecommendFiltered = alignPartnerLanguageAndTier(p.Host, p.EntryHost, lang, s.DomainBindings, p.RecommendTierFilter, p.RecommendFiltered)
 	p.RequestedLanguage = lang
 	p.Language = s.LanguageBank.legacyEffectiveLanguage(lang, s.FallbackLanguage, cfg.DefaultLanguage)
-	p.RecommendTierFilter, p.RecommendFiltered = recommendTierFromRequest(r)
 	p.Hash = sha1Hex(p.Scheme + "|" + p.Host + "|" + p.ClientIP + "|" + p.Language + "|" + p.EntryHost + "|" + p.HashURI)
 	p.PageType = legacyPageTypeNormalized(p.Host, p.ContentPath)
 	trigger := s.HubTrigger

@@ -340,7 +340,7 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLan
 	firstWeight := -1.0
 	for id, rec := range s.ExternalRecords {
 		if id <= maxID && rec.Enabled && hubHTTP.MatchString(rec.TargetURL) && recommendTierMatches(rec.RecommendTier, filterTier, filtered) && s.recordMatchesPreferredLang(id, preferredLang) {
-			ew := effectiveWeightWithRamp(rec.Weight, remarkOf(id), softRamp)
+			ew := effectiveWeightForPartnerContext(rec.Weight, remarkOf(id), rec.Domain, rec.TargetURL, partnerHost, softRamp)
 			if firstWeight < 0 {
 				firstWeight = ew
 			} else if ew != firstWeight {
@@ -382,7 +382,7 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLan
 			digest := score(rec)
 			rawBits, _ := strconv.ParseUint(digest[:13], 16, 64)
 			u := (float64(rawBits&(uint64(1)<<52-1)) + 0.5) / denom
-			w := effectiveWeightWithRamp(rec.Weight, remarkOf(rec.ID), softRamp)
+			w := effectiveWeightForPartnerContext(rec.Weight, remarkOf(rec.ID), rec.Domain, rec.TargetURL, partnerHost, softRamp)
 			wList[i] = weightedRec{rec: rec, wScore: -math.Log(u) / w, digest: digest}
 		}
 		sort.SliceStable(wList, func(i, j int) bool {
@@ -407,8 +407,10 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLan
 	})
 	for _, r := range selected {
 		lang := s.recordLanguage(r.ID)
-		anchor := tieredAnchorForTarget(r.AnchorText, remarkOf(r.ID), lang, pageLang, r.Domain, r.TargetURL, sourceHost, activePartnerList, hash)
-		out = append(out, HubLink{Anchor: anchor, URL: r.TargetURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
+		rem := remarkOf(r.ID)
+		finalURL := resolveDeterministicTargetURL(r.TargetURL, rem, hash)
+		anchor := tieredAnchorForTarget(r.AnchorText, rem, lang, pageLang, r.Domain, finalURL, sourceHost, activePartnerList, hash)
+		out = append(out, HubLink{Anchor: anchor, URL: finalURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
 	}
 	return out
 }
@@ -478,8 +480,8 @@ func hubSelectLinksForSourceWithLang(hash, date, today, pageLang string, cfg Hub
 		softRamp := partnerHost != "" && legacy.ActivePartnerDomains < partnerRampMinMultiDomains
 		sort.SliceStable(candidateRows, func(i, j int) bool {
 			score := func(r LegacyManagedLink) uint64 {
-				ew := int(effectiveWeightWithRamp(r.Weight, r.Remark, softRamp))
-				return hubHex(sha1Hex(hash+"|"+r.TargetURL+"|"+r.Domain), 0, 12)*1001 + uint64(max(0, min(1000, ew)))
+				ew := int(effectiveWeightForPartnerContext(r.Weight, r.Remark, r.Domain, r.TargetURL, partnerHost, softRamp))
+				return hubHex(sha1Hex(hash+"|"+r.TargetURL+"|"+r.Domain), 0, 12)*1001 + uint64(max(0, min(3000, ew)))
 			}
 			a, b := score(candidateRows[i]), score(candidateRows[j])
 			if a != b {
@@ -489,8 +491,9 @@ func hubSelectLinksForSourceWithLang(hash, date, today, pageLang string, cfg Hub
 		})
 		links = make([]HubLink, 0, min(totalTarget, len(candidateRows)))
 		for _, r := range candidateRows[:min(totalTarget, len(candidateRows))] {
-			anchor := tieredAnchorForTarget(r.AnchorText, r.Remark, r.Language, pageLang, r.Domain, r.TargetURL, sourceHost, legacy.ActivePartnerList, hash)
-			links = append(links, HubLink{Anchor: anchor, URL: r.TargetURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
+			finalURL := resolveDeterministicTargetURL(r.TargetURL, r.Remark, hash)
+			anchor := tieredAnchorForTarget(r.AnchorText, r.Remark, r.Language, pageLang, r.Domain, finalURL, sourceHost, legacy.ActivePartnerList, hash)
+			links = append(links, HubLink{Anchor: anchor, URL: finalURL, Domain: r.Domain, RecommendTier: normalizedRecommendTier(r.RecommendTier)})
 		}
 	}
 	for i := range links {

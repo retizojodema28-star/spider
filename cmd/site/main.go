@@ -69,7 +69,7 @@ func run() error {
 	runtime, err := site.NewRuntime(initCtx, db, site.RuntimeOptions{
 		LanguageRoot: env("LANGUAGE_DATA_DIR", "data/lan"),
 		AssetRoot:    env("ASSET_DIR", "assets"),
-		Languages:    strings.Split(env("LANGUAGES", "vn,id"), ","),
+		Languages:    strings.Split(env("LANGUAGES", "vn,id,pt"), ","),
 		OnError:      func(err error) { log.Errorf("runtime refresh failed (previous snapshot retained): %v", err) },
 	})
 	if err != nil {

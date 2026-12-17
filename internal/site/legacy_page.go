@@ -174,7 +174,12 @@ type LegacyPage struct {
 	RequestedLanguage, Language, PageType, Hash, ContentHash                              string
 	RecommendTierFilter                                                                   int
 	RecommendFiltered                                                                     bool
-	HomeFallback, HubRoute, Preview                                                       bool
+	HomeFallback, HubRoute, Preview, SuppressCanonical, IsExternalPartner                 bool
+	LayoutVariant                                                                         int
+	EditorialIntro                                                                        string
+	LeadEditorialParagraphs                                                               []LeadEditorialParagraph
+	BodyExternalLinks, TopicSiloLinks                                                     []LegacyLink
+	TechDigest                                                                            DailyFreshDigest
 	Title, Brand, Description                                                             string
 	Keywords, Paragraphs                                                                  []string
 	FAQ                                                                                   []LegacyFAQ
@@ -263,6 +268,12 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	p.KeywordChips = phpKeywordChips(p.Keywords, p.Hash, p.Brand)
 	legacyBuildLinks(&p, snapshot)
 	legacyMetadata(&p, snapshot.Now)
+	p.IsExternalPartner = p.Host != "" && p.Host != p.EntryHost && !isTestOrInternalHost(p.Host)
+	p.LayoutVariant = partnerLayoutVariant(p.Host, p.EntryHost)
+	p.EditorialIntro = diversifiedEditorialIntro(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
+	p.LeadEditorialParagraphs, p.BodyExternalLinks = buildLeadEditorialParagraphs(p.Paragraphs, p.ExternalLinks, p.Language, p.Brand, p.Hash)
+	p.TopicSiloLinks = buildPartnerTopicSiloLinks(p.Host, p.EntryHost, p.NormalizedPath, p.RoutePrefix, p.Language, p.Brand, p.Hash, p.Keywords)
+	p.TechDigest = buildDeterministicTechDigest(p.Language, p.Brand, p.Version, p.Hash, p.Keywords)
 	// Build the description from app metadata instead of taking the first random
 	// corpus sentence. The content hash includes the description, so it must be
 	// computed after this assignment.

@@ -265,12 +265,15 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 			}
 		}
 		if opts.SearchBotOnly {
-			// 页面内容随 UA 变化，告知中间缓存按 UA 区分
+			// 页面内容随 UA 变化，告知中间缓存按 UA 区分；同时禁止下游合作站本地缓存插件缓存蜘蛛 HTML 防止对真人泄密
 			c.Header("Vary", "User-Agent")
-			if !isSearchBot(c.Request) || isPassthroughProtocolRequest(c.Request) {
+			if !isVerifiedSearchBotRequest(c.Request, c.ClientIP()) || isPassthroughProtocolRequest(c.Request) {
 				c.Data(http.StatusOK, "text/html; charset=utf-8", nil)
 				return
 			}
+			c.Header("Cache-Control", "private, no-store, no-cache, must-revalidate")
+			c.Header("Pragma", "no-cache")
+			c.Header("CDN-Cache-Control", "public, max-age=21600")
 		}
 		s := runtime.Snapshot()
 		if s == nil {

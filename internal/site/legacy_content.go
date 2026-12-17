@@ -9,12 +9,12 @@ import (
 
 var legacyCategories = []string{"productivity", "tools", "education", "health", "music"}
 var legacyCategoryText = map[string]map[string]string{
-	"productivity": {"en": "Productivity", "id": "Produktivitas", "th": "เพิ่มประสิทธิภาพ", "vn": "Năng suất"},
-	"tools":        {"en": "Tools", "id": "Alat", "th": "เครื่องมือ", "vn": "Công cụ"},
-	"education":    {"en": "Education", "id": "Pendidikan", "th": "การศึกษา", "vn": "Giáo dục"},
-	"health":       {"en": "Health", "id": "Kesehatan", "th": "สุขภาพ", "vn": "Sức khỏe"},
-	"music":        {"en": "Music", "id": "Musik", "th": "เพลง", "vn": "Âm nhạc"},
-	"apps":         {"en": "Apps", "id": "Aplikasi", "th": "แอป", "vn": "Ứng dụng"},
+	"productivity": {"en": "Productivity", "id": "Produktivitas", "th": "เพิ่มประสิทธิภาพ", "vn": "Năng suất", "pt": "Produtividade"},
+	"tools":        {"en": "Tools", "id": "Alat", "th": "เครื่องมือ", "vn": "Công cụ", "pt": "Ferramentas"},
+	"education":    {"en": "Education", "id": "Pendidikan", "th": "การศึกษา", "vn": "Giáo dục", "pt": "Educação"},
+	"health":       {"en": "Health", "id": "Kesehatan", "th": "สุขภาพ", "vn": "Sức khỏe", "pt": "Saúde"},
+	"music":        {"en": "Music", "id": "Musik", "th": "เพลง", "vn": "Âm nhạc", "pt": "Música"},
+	"apps":         {"en": "Apps", "id": "Aplikasi", "th": "แอป", "vn": "Ứng dụng", "pt": "Aplicativos"},
 }
 
 func legacyCategory(category, lang string) string {
@@ -80,6 +80,8 @@ func legacyTitle(brand, hash, lang string, s LegacySnapshot) string {
 		return brand + " ดาวน์โหลด APK - แอป Android หมวด" + category
 	case "vn":
 		return brand + " Tải APK - Ứng dụng Android " + category
+	case "pt":
+		return brand + " Baixar APK - Aplicativo Android de " + category
 	default:
 		return brand + " APK Download - " + category + " Android App"
 	}
@@ -123,6 +125,8 @@ func legacyDescription(p LegacyPage) string {
 		text = fmt.Sprintf("ดาวน์โหลด %s %s APK สำหรับ Android ขนาดไฟล์ %s พร้อมเวอร์ชันล่าสุดและลิงก์ดาวน์โหลดทางการ", brand, version, size)
 	case "vn":
 		text = fmt.Sprintf("Tải %s %s APK cho Android. Dung lượng tệp %s, kèm phiên bản mới nhất và liên kết tải chính thức.", brand, version, size)
+	case "pt":
+		text = fmt.Sprintf("Baixe %s %s APK para Android. Tamanho do arquivo %s, com detalhes da versão mais recente e acesso oficial verificado.", brand, version, size)
 	default:
 		text = fmt.Sprintf("Download %s %s APK for Android. File size %s, with the latest version details and official download link.", brand, version, size)
 	}
