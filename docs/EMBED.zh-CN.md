@@ -62,6 +62,9 @@ foreach (['HTTP_ACCEPT_LANGUAGE' => 'Accept-Language', 'HTTP_REFERER' => 'Refere
         $fy_headers[] = $fy_name . ': ' . $_SERVER[$fy_key];
     }
 }
+if (!empty($_SERVER['REMOTE_ADDR'])) {
+    $fy_headers[] = 'X-Forwarded-Client-IP: ' . $_SERVER['REMOTE_ADDR'];
+}
 $fy_ch = curl_init($fy_url);
 curl_setopt_array($fy_ch, [
     CURLOPT_RETURNTRANSFER => true,
