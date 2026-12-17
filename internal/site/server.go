@@ -305,7 +305,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 				}
 			}
 			if opts.SearchBotOnly {
-				c.Header("Last-Modified", deterministicDailyModifiedTime(time.Now().UTC(), hubPage.Hash).Format(http.TimeFormat))
+				c.Header("Last-Modified", honestPageTimestamp(time.Now().UTC(), hubPage.Hash, hubPage.Path, hubPage.RequestedDate).Format(http.TimeFormat))
 			}
 			c.Header("X-Runtime-Revision", strconv.FormatUint(s.Revision, 10))
 			renderer.render(c, "hub.html", hubPage)
@@ -332,7 +332,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 			}
 		}
 		if opts.SearchBotOnly {
-			c.Header("Last-Modified", deterministicDailyModifiedTime(time.Now().UTC(), page.Hash).Format(http.TimeFormat))
+			c.Header("Last-Modified", honestPageTimestamp(time.Now().UTC(), page.Hash, page.NormalizedPath, "").Format(http.TimeFormat))
 		}
 		c.Header("X-Runtime-Revision", strconv.FormatUint(s.Revision, 10))
 		renderer.render(c, "legacy.html", page)

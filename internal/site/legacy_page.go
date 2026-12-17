@@ -174,7 +174,7 @@ type LegacyPage struct {
 	RequestedLanguage, Language, PageType, Hash, ContentHash                              string
 	RecommendTierFilter                                                                   int
 	RecommendFiltered                                                                     bool
-	HomeFallback, HubRoute, Preview, SuppressCanonical, IsExternalPartner                 bool
+	HomeFallback, HubRoute, Preview, SuppressCanonical, IsExternalPartner, IsEditionPage  bool
 	LayoutVariant                                                                         int
 	EditorialIntro                                                                        string
 	LeadEditorialParagraphs                                                               []LeadEditorialParagraph
@@ -267,14 +267,31 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	p.CategoryURL = p.internalURL("/category/adventure", false)
 	p.KeywordURL = ApplyLegacyPrefix("/apps/"+legacySlug(p.Brand), p.RoutePrefix)
 	p.KeywordChips = phpKeywordChips(p.Keywords, p.Hash, p.Brand)
+	p.IsExternalPartner = p.Host != "" && p.Host != p.EntryHost && !isTestOrInternalHost(p.Host)
+	_, _, p.IsEditionPage = parseEditionDateFromPath(p.NormalizedPath)
 	legacyBuildLinks(&p, snapshot)
 	legacyMetadata(&p, snapshot.Now)
-	p.IsExternalPartner = p.Host != "" && p.Host != p.EntryHost && !isTestOrInternalHost(p.Host)
 	p.LayoutVariant = partnerLayoutVariant(p.Host, p.EntryHost)
 	p.EditorialIntro = diversifiedEditorialIntro(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
-	p.LeadEditorialParagraphs, p.BodyExternalLinks = buildLeadEditorialParagraphs(p.Paragraphs, p.ExternalLinks, p.Language, p.Brand, p.Hash)
-	p.TopicSiloLinks = buildPartnerTopicSiloLinks(p.Host, p.EntryHost, p.NormalizedPath, p.RoutePrefix, p.Language, p.Brand, p.Hash, p.Keywords)
-	p.TechDigest = buildDailyFreshDigest(p.Language, p.Brand, p.Version, p.Hash, snapshot.Now, p.Keywords)
+	var extraSentences []string
+	if snapshot.LanguageBank != nil {
+		if ld, ok := snapshot.LanguageBank.languages[p.Language]; ok {
+			extraSentences = ld.sentences
+		}
+	}
+	p.LeadEditorialParagraphs, p.BodyExternalLinks = buildContextualEditorialParagraphs(p.Paragraphs, p.ExternalLinks, extraSentences, p.Language, p.Brand, p.Hash, p.IsExternalPartner)
+	p.TopicSiloLinks = buildPartnerTopicSiloLinks(p.Host, p.EntryHost, p.NormalizedPath, p.RoutePrefix, p.Language, p.Brand, p.Hash, p.Keywords, snapshot.Now)
+	p.TechDigest = buildEvergreenActionGuide(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
+	if p.IsExternalPartner {
+		// 外部合作站彻底剥离假二级域名 DNS 死链与页脚 20 条无意义薄页内链陷阱
+		p.SubdomainLinks = nil
+		p.ListLinks = nil
+		p.Navigation = nil
+		p.SocialLinks = nil
+		p.FooterGroups = nil
+		p.LegalLinks = nil
+		p.OldVersions = nil
+	}
 	// Build the description from app metadata instead of taking the first random
 	// corpus sentence. The content hash includes the description, so it must be
 	// computed after this assignment.
@@ -288,7 +305,12 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	}{p.Title, p.Description, p.Brand, p.Paragraphs, p.FAQ}
 	digest := sha256.Sum256(legacyJSON(content))
 	p.ContentHash = hex.EncodeToString(digest[:])
-	p.Images = legacyLocalImages(p, config, snapshot)
+	if p.IsExternalPartner {
+		// 合作站自身服务器不存在 /assets/ 目录，不输出任何会导致 404 裂图的相对静态图片引用
+		p.Images = LegacyImages{}
+	} else {
+		p.Images = legacyLocalImages(p, config, snapshot)
+	}
 	legacyBuildSEO(&p)
 	return p, nil
 }
@@ -320,7 +342,11 @@ func legacyMetadata(p *LegacyPage, now time.Time) {
 	if now.IsZero() {
 		now = time.Now().UTC()
 	}
-	p.UpdatedDate, p.UpdatedISO, p.Year = now.Format("Jan 2, 2006"), now.Format("2006-01-02"), now.Format("2006")
+	pubTime := now
+	if p.IsExternalPartner {
+		pubTime = honestPageTimestamp(now, p.Hash, p.NormalizedPath, "")
+	}
+	p.UpdatedDate, p.UpdatedISO, p.Year = pubTime.Format("Jan 2, 2006"), pubTime.Format("2006-01-02"), pubTime.Format("2006")
 	p.RatingValue = float64(46+int(hashUint32(sha1Hex("rating-value|"+p.Hash)))%5) / 10
 	p.RatingText = fmt.Sprintf("%.1f", p.RatingValue)
 	p.RatingCount = 85000 + int(hashUint32(sha1Hex("rating-count|"+p.Hash)))%165000

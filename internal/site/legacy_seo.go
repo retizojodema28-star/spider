@@ -213,7 +213,11 @@ func legacyLocalPath(file string) bool {
 // The service does not fetch, serve, or proxy application binaries.
 func legacyBuildSEO(p *LegacyPage) {
 	labels := legacyLabelsFor(p.Language).SEO
-	p.DisplayTitle = p.Brand + " ⚡ " + labels.TitleSuffix
+	if p.IsExternalPartner {
+		p.DisplayTitle = diversifiedPartnerTitle(p.Brand, labels.TitleSuffix, p.Language, p.Hash)
+	} else {
+		p.DisplayTitle = p.Brand + " ⚡ " + labels.TitleSuffix
+	}
 	keywords := []string{}
 	for _, keyword := range labels.Keywords {
 		keywords = append(keywords, strings.ReplaceAll(keyword, "{brand}", p.Brand))
@@ -224,15 +228,40 @@ func legacyBuildSEO(p *LegacyPage) {
 	if p.Preview {
 		p.Robots = "noindex, nofollow"
 	}
+	faq := []any{}
+	for _, item := range p.FAQ {
+		faq = append(faq, map[string]any{"@type": "Question", "name": item.Question, "acceptedAnswer": map[string]any{"@type": "Answer", "text": item.Answer}})
+	}
+	if p.IsExternalPartner {
+		// 外部真实合作站彻底剥离伪造的 SoftwareApplication（硬编码 3.5.2 / 28MB）与 20 万人假星级评分 AggregateRating（防 Schema Abuse 处罚），
+		// 仅输出干净、诚实、时间戳恒定的标准 TechArticle + FAQPage 结构化数据。
+		articleNode := map[string]any{
+			"@context":      "https://schema.org",
+			"@type":         "TechArticle",
+			"headline":      p.DisplayTitle,
+			"description":   p.Description,
+			"inLanguage":    htmlLanguage(p.Language),
+			"datePublished": p.UpdatedISO,
+			"dateModified":  p.UpdatedISO,
+		}
+		if !p.SuppressCanonical && p.CanonicalHref != "" {
+			articleNode["mainEntityOfPage"] = p.CanonicalHref
+		}
+		partnerNodes := []any{articleNode}
+		if len(faq) > 0 {
+			partnerNodes = append(partnerNodes, map[string]any{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq})
+		}
+		for _, node := range partnerNodes {
+			encoded, _ := json.Marshal(node)
+			p.JSONLD = append(p.JSONLD, template.JS(encoded))
+		}
+		return
+	}
 	hero := p.Images.Primary
 	shots, gallery := []any{}, []any{}
 	for i, file := range p.Images.SEO {
 		shots = append(shots, map[string]any{"@type": "ImageObject", "url": file, "name": p.Brand + " " + legacyInt(i+1), "caption": p.Brand})
 		gallery = append(gallery, map[string]any{"@type": "ImageObject", "contentUrl": file, "name": p.Brand + " - " + legacyInt(i+1), "description": p.Brand, "representativeOfPage": i == 0})
-	}
-	faq := []any{}
-	for _, item := range p.FAQ {
-		faq = append(faq, map[string]any{"@type": "Question", "name": item.Question, "acceptedAnswer": map[string]any{"@type": "Answer", "text": item.Answer}})
 	}
 	nodes := []any{
 		map[string]any{"@context": "https://schema.org", "@type": "WebPage", "url": p.Canonical, "name": p.DisplayTitle, "description": p.Description, "dateModified": p.UpdatedISO, "image": p.Images.SEO, "thumbnailUrl": p.Images.SEO, "primaryImageOfPage": map[string]any{"@type": "ImageObject", "url": hero, "caption": p.Brand}},

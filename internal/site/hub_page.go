@@ -48,9 +48,9 @@ type HubPage struct {
 	Config                                                       HubConfig
 	Scheme, Domain, RequestHost, Path, Language, Hash            string
 	Brand, Title, Description, IntroText, PageURL, CanonicalHref string
-	RequestedDate, NavigationDate, SnapshotDate                  string
-	PoolSize                                                     int
-	SuppressCanonical                                            bool
+	RequestedDate, NavigationDate, SnapshotDate, HonestModifiedISO string
+	PoolSize                                                       int
+	SuppressCanonical, IsExternalPartner                           bool
 	Subdomains                                                   []HubSubdomain
 	DateNavigation                                               []HubDateGroup
 	LeftLinks, DisplayLeftLinks, BottomLinks                     []HubLink
@@ -173,7 +173,7 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 	if page.SuppressCanonical {
 		page.Alternates = nil
 	}
-	page.TopicSiloLinks = buildPartnerTopicSiloLinks(req.Host, req.EntryHost, req.NormalizedPath, req.RoutePrefix, lang, brand, hash, nil)
+	page.TopicSiloLinks = buildPartnerTopicSiloLinks(req.Host, req.EntryHost, req.NormalizedPath, req.RoutePrefix, lang, brand, hash, nil, now)
 	page.RequestHost = r.Host
 	if page.RequestHost != "" && req.Host == req.EntryHost {
 		page.CanonicalHref = page.Scheme + "://" + page.RequestHost + hubPageHref(page.Path, page.Language)
@@ -205,17 +205,20 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 	// Absolute fallback for direct callers and ?domain= forwarders. BuildHubPage
 	// overrides this with RequestHost when serving direct/reverse-proxy requests.
 	p.CanonicalHref = hubPageURL(scheme, domain, path, lang)
-	for _, language := range []string{"en", "th", "id", "vn", "pt", "x-default"} {
-		target := language
-		if target == "x-default" {
-			target = "en"
-		}
-		p.Alternates = append(p.Alternates, HubAlternate{language, hubPageURL(scheme, domain, path, target)})
-	}
 	today := now.Format("2006-01-02")
 	pHost := ""
 	if len(partnerHost) > 0 {
 		pHost = partnerHost[0]
+	}
+	p.IsExternalPartner = pHost != "" && !isTestOrInternalHost(pHost)
+	if !p.IsExternalPartner {
+		for _, language := range []string{"en", "th", "id", "vn", "pt", "x-default"} {
+			target := language
+			if target == "x-default" {
+				target = "en"
+			}
+			p.Alternates = append(p.Alternates, HubAlternate{language, hubPageURL(scheme, domain, path, target)})
+		}
 	}
 	sourceHost := pHost
 	if sourceHost == "" {
@@ -224,7 +227,14 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 	if filterLang == "" {
 		filterLang = lang
 	}
-	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinksForSourceWithLang(hash, date, today, filterLang, cfg, legacy, snapshot, recommendTier, recommendFiltered, pHost, sourceHost)
+	selectCfg := cfg
+	if p.IsExternalPartner {
+		// 外部合作站聚合专题页精简至 6 条以内高价值外链，100% 嵌进专题评测正文段落，彻底去目录化
+		selectCfg.ExternalMin = min(6, max(4, cfg.ExternalMin))
+		selectCfg.ExternalMax = 6
+		selectCfg.BottomLinkCount = 0
+	}
+	p.LeftLinks, p.BottomLinks, p.SnapshotDate, p.PoolSize = hubSelectLinksForSourceWithLang(hash, date, today, filterLang, selectCfg, legacy, snapshot, recommendTier, recommendFiltered, pHost, sourceHost)
 	langByURL := map[string]string{}
 	for _, r := range legacy.ExternalLinks {
 		if r.TargetURL != "" && r.Language != "" {
@@ -241,25 +251,49 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 	for i := range p.LeftLinks {
 		p.LeftLinks[i].Context = localizedExternalLinkContext(lang, langByURL[p.LeftLinks[i].URL], p.LeftLinks[i].Anchor, p.LeftLinks[i].Domain, p.LeftLinks[i].URL, brand, hash, i)
 	}
-	p.Subdomains = HubSubdomainNavigation(domain, cfg.SubdomainCount, hash, snapshot.Subdomains[NormalizeHubDomain(domain)])
+	if p.IsExternalPartner {
+		// 外部合作站绝不捏造不存在的假二级域名 DNS 死链
+		p.Subdomains = nil
+	} else {
+		p.Subdomains = HubSubdomainNavigation(domain, cfg.SubdomainCount, hash, snapshot.Subdomains[NormalizeHubDomain(domain)])
+	}
 	p.NavigationDate = NormalizeHubDate(date)
 	if p.NavigationDate == "" {
 		p.NavigationDate = today
 	}
-	p.DateNavigation = HubDateNavigation(scheme, domain, lang, p.NavigationDate, cfg.DateNavNumMax, hash)
+	p.HonestModifiedISO = p.NavigationDate
+	if p.IsExternalPartner {
+		p.HonestModifiedISO = honestPageTimestamp(now, hash, path, date).Format("2006-01-02")
+	}
+	navMax := cfg.DateNavNumMax
+	if p.IsExternalPartner && (navMax <= 0 || navMax > 4) {
+		navMax = 3 // 精简近期新增日期专题归档入口，引导蜘蛛抓取每日新上皇冠站
+	}
+	p.DateNavigation = HubDateNavigation(scheme, domain, lang, p.NavigationDate, navMax, hash)
 	all := append(append([]HubLink{}, p.LeftLinks...), p.BottomLinks...)
-	replace := strings.NewReplacer("{brand}", brand, "{year}", now.Format("2006"), "{count}", fmt.Sprint(len(all)+len(p.Subdomains)))
+	replace := strings.NewReplacer("{brand}", brand, "{year}", p.HonestModifiedISO[:4], "{count}", fmt.Sprint(len(all)+len(p.Subdomains)))
 	if len(copy.Intro) > 0 {
 		p.IntroText = replace.Replace(copy.Intro[int(hubHex(hash, 24, 8)%uint64(len(copy.Intro)))])
 	}
-	p.Images = images
+	if p.IsExternalPartner {
+		p.Images = HubImages{}
+	} else {
+		p.Images = images
+	}
 	contentDate := p.SnapshotDate
 	if contentDate == "" {
 		contentDate = today
 	}
+	if p.IsExternalPartner {
+		contentDate = p.HonestModifiedISO
+	}
 	if n := len(copy.Pack.Article); n > 0 {
+		articleTarget := min(5, n)
+		if p.IsExternalPartner && len(all) > articleTarget {
+			articleTarget = min(6, len(all))
+		}
 		offset := int(hubHex(hash, 8, 8) % uint64(n))
-		for i := 0; i < min(5, n); i++ {
+		for i := 0; i < articleTarget; i++ {
 			a := copy.Pack.Article[(offset+i)%n]
 			d := brand
 			if i < len(all) {
@@ -275,6 +309,9 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 			}
 			repl := strings.NewReplacer("{brand}", brand, "{domain}", d, "{date}", contentDate)
 			a.Heading = strings.ReplaceAll(a.Heading, "{brand}", brand)
+			if p.IsExternalPartner && i >= n {
+				a.Heading = a.Heading + " — " + d
+			}
 			a.Lead = repl.Replace(a.Lead)
 			a.Tail = repl.Replace(a.Tail)
 			p.ArticleBlocks = append(p.ArticleBlocks, a)
@@ -282,15 +319,22 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 	}
 	p.LeadArticles = p.ArticleBlocks[:min(3, len(p.ArticleBlocks))]
 	p.RestArticles = p.ArticleBlocks[min(3, len(p.ArticleBlocks)):]
-	// 额外用独立盐抽最多 8 条替补候选，补齐被顶部正文 ArticleBlocks 占用的前 5 个名额，使页面展示外链 100% 零同页重复
-	extraCfg := cfg
-	extraCfg.ExternalMin = min(max(len(p.LeftLinks)+8, 16), max(cfg.ExternalMax+8, 16))
-	extraCfg.ExternalMax = extraCfg.ExternalMin
-	extraLeft, _, _, _ := hubSelectLinksForSourceWithLang(sha1Hex(hash+"|dedup-refill"), date, today, filterLang, extraCfg, legacy, snapshot, recommendTier, recommendFiltered, pHost, sourceHost)
-	for i := range extraLeft {
-		extraLeft[i].Context = localizedExternalLinkContext(lang, langByURL[extraLeft[i].URL], extraLeft[i].Anchor, extraLeft[i].Domain, extraLeft[i].URL, brand, hash, len(p.LeftLinks)+i)
+	if p.IsExternalPartner {
+		// 外部真实合作站 100% 外链已全部嵌入 ArticleBlocks 专题正文中，彻底清空下方网格与底部裸链目录框
+		p.DisplayLeftLinks = nil
+		p.LeftLinks = nil
+		p.BottomLinks = nil
+	} else {
+		// 额外用独立盐抽最多 8 条替补候选，补齐被顶部正文 ArticleBlocks 占用的前 5 个名额，使页面展示外链 100% 零同页重复
+		extraCfg := cfg
+		extraCfg.ExternalMin = min(max(len(p.LeftLinks)+8, 16), max(cfg.ExternalMax+8, 16))
+		extraCfg.ExternalMax = extraCfg.ExternalMin
+		extraLeft, _, _, _ := hubSelectLinksForSourceWithLang(sha1Hex(hash+"|dedup-refill"), date, today, filterLang, extraCfg, legacy, snapshot, recommendTier, recommendFiltered, pHost, sourceHost)
+		for i := range extraLeft {
+			extraLeft[i].Context = localizedExternalLinkContext(lang, langByURL[extraLeft[i].URL], extraLeft[i].Anchor, extraLeft[i].Domain, extraLeft[i].URL, brand, hash, len(p.LeftLinks)+i)
+		}
+		p.DisplayLeftLinks = deduplicateHubDisplayLinks(p.ArticleBlocks, p.LeftLinks, p.BottomLinks, extraLeft)
 	}
-	p.DisplayLeftLinks = deduplicateHubDisplayLinks(p.ArticleBlocks, p.LeftLinks, p.BottomLinks, extraLeft)
 	for i, link := range all[:min(12, len(all))] {
 		image := p.Images.Primary
 		if len(p.Images.Screenshots) > 0 {
@@ -302,8 +346,10 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 		repl := strings.NewReplacer("{brand}", brand, "{date}", contentDate)
 		p.FAQ = append(p.FAQ, LegacyFAQ{Question: repl.Replace(faq.Question), Answer: repl.Replace(faq.Answer)})
 	}
-	for i, suffix := range []string{"resmi", "apk", "masuk", "unduh", "lokasi", "diskusi"} {
-		p.RelatedPages = append(p.RelatedPages, HubLink{Anchor: strings.ReplaceAll(copy.Pack.Related[i], "{brand}", brand), URL: hubPageHref("/"+hubSlug(brand)+suffix+"/", lang)})
+	if !p.IsExternalPartner {
+		for i, suffix := range []string{"resmi", "apk", "masuk", "unduh", "lokasi", "diskusi"} {
+			p.RelatedPages = append(p.RelatedPages, HubLink{Anchor: strings.ReplaceAll(copy.Pack.Related[i], "{brand}", brand), URL: hubPageHref("/"+hubSlug(brand)+suffix+"/", lang)})
+		}
 	}
 	for _, crumb := range [][2]string{{"Home", "/"}, {"APK Hub", "/apk/"}, {brand, "/" + hubSlug(brand) + "apk/"}} {
 		p.Breadcrumbs = append(p.Breadcrumbs, HubLink{Anchor: crumb[0], URL: hubPageHref(crumb[1], lang)})
@@ -457,6 +503,25 @@ func hubJSONLD(p *HubPage) {
 	faq := []any{}
 	for _, f := range p.FAQ {
 		faq = append(faq, map[string]any{"@type": "Question", "name": f.Question, "acceptedAnswer": map[string]any{"@type": "Answer", "text": f.Answer}})
+	}
+	if p.IsExternalPartner {
+		// 外部合作站彻底移除暴露外链列表的 ItemList 与破损图片，只保留诚实恒定时间的标准 Article + BreadcrumbList + FAQPage
+		pubISO := p.HonestModifiedISO
+		if pubISO == "" {
+			pubISO = p.NavigationDate
+		}
+		nodes := []any{
+			map[string]any{"@context": "https://schema.org", "@type": "Article", "headline": p.Title, "inLanguage": htmlLanguage(p.Language), "mainEntityOfPage": p.CanonicalHref, "description": p.Description, "datePublished": pubISO, "dateModified": pubISO},
+			map[string]any{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs},
+		}
+		if len(faq) > 0 {
+			nodes = append(nodes, map[string]any{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq})
+		}
+		for _, data := range nodes {
+			b, _ := json.Marshal(data)
+			p.JSONLD = append(p.JSONLD, template.JS(b))
+		}
+		return
 	}
 	for _, data := range []any{map[string]any{"@context": "https://schema.org", "@type": "CollectionPage", "name": p.Title, "inLanguage": htmlLanguage(p.Language), "url": p.PageURL, "description": p.Description, "dateModified": p.NavigationDate, "image": p.Images.Screenshots, "mainEntity": map[string]any{"@type": "ItemList", "numberOfItems": len(items), "itemListElement": items}}, map[string]any{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs}, map[string]any{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq}} {
 		// Escape HTML delimiters while retaining identical parsed JSON values.

@@ -10,7 +10,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
 
 const (
@@ -241,6 +240,10 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 		}
 	}
 	externalLimit := max(0, min(legacyMaxPageExternalLinks, p.Config.ExternalLinkLimit))
+	if p.IsExternalPartner && externalLimit > 5 {
+		// 外部真实合作站单页导出外链严格精简在 3~5 条黄金区间，100% 嵌进正文段落，拒绝群发目录高密度降权
+		externalLimit = 5
+	}
 	if s.ShowExternalPanel && externalLimit > 0 {
 		targetPageLang := p.RequestedLanguage
 		if targetPageLang == "" {
@@ -251,34 +254,8 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 		if partnerRampRootDomain(p.Host) != "" && partnerRampRootDomain(p.Host) != partnerRampRootDomain(p.EntryHost) {
 			partnerHost = p.Host
 		}
-		isRealPartner := p.Host != "" && p.Host != p.EntryHost && !isTestOrInternalHost(p.Host)
-		if isRealPartner && externalLimit >= 4 && len(rows) > externalLimit {
-			// 外部真实合作站采用“70% 跨天稳定留存 + 30% 按天动态轮换上新链”：同一天内 100% 恒定，跨天自动把最新 600 权重皇冠新站轮换上高频老页面！
-			rotateSlots := max(1, (externalLimit*3+5)/10)
-			stableSlots := externalLimit - rotateSlots
-			stableLinks := legacySelectExternalTargetsForPartner(rows, p.Hash, stableSlots, partnerHost, s.ActivePartnerDomains)
-			usedTargets := make(map[string]bool, len(stableLinks))
-			for _, sl := range stableLinks {
-				usedTargets[sl.Path] = true
-			}
-			remRows := make([]LegacyManagedLink, 0, len(rows))
-			for _, r := range rows {
-				if !usedTargets[r.TargetURL] {
-					remRows = append(remRows, r)
-				}
-			}
-			nowUTC := s.Now
-			if nowUTC.IsZero() {
-				nowUTC = time.Now().UTC()
-			} else {
-				nowUTC = nowUTC.UTC()
-			}
-			dailyHash := sha1Hex("daily-link-rotate|" + nowUTC.Format("2006-01-02") + "|" + p.Hash)
-			dailyLinks := legacySelectExternalTargetsForPartner(remRows, dailyHash, rotateSlots, partnerHost, s.ActivePartnerDomains)
-			p.ExternalLinks = append(stableLinks, dailyLinks...)
-		} else {
-			p.ExternalLinks = legacySelectExternalTargetsForPartner(rows, p.Hash, externalLimit, partnerHost, s.ActivePartnerDomains)
-		}
+		// 存量老页面永久锁死外链不按天洗牌（0 Link Churn）；每次新上站点由自动长出的新增期号文章页（p.IsEditionPage=true）以 6.5x 头条优先度挂载并永久焊死！
+		p.ExternalLinks = legacySelectExternalTargetsForPartnerContext(rows, p.Hash, externalLimit, partnerHost, s.ActivePartnerDomains, p.IsEditionPage)
 		rowMetaByURL := make(map[string]LegacyManagedLink, len(rows))
 		for _, r := range rows {
 			if r.TargetURL != "" {
@@ -442,9 +419,14 @@ func legacySelectExternalTargets(rows []LegacyManagedLink, pageHash string, limi
 }
 
 func legacySelectExternalTargetsForPartner(rows []LegacyManagedLink, pageHash string, limit int, partnerHost string, activePartners int) []LegacyLink {
+	return legacySelectExternalTargetsForPartnerContext(rows, pageHash, limit, partnerHost, activePartners, false)
+}
+
+func legacySelectExternalTargetsForPartnerContext(rows []LegacyManagedLink, pageHash string, limit int, partnerHost string, activePartners int, isEditionPage bool) []LegacyLink {
 	if limit <= 0 || len(rows) == 0 {
 		return nil
 	}
+	isRealPartner := partnerHost != "" && !isTestOrInternalHost(partnerHost)
 	hasRampTag := false
 	for i := range rows {
 		if parsePartnerRampPct(rows[i].Remark) < 100 {
@@ -453,8 +435,8 @@ func legacySelectExternalTargetsForPartner(rows []LegacyManagedLink, pageHash st
 		}
 	}
 	if !hasRampTag || partnerHost == "" {
-		if partnerHost != "" && isHighAuthorityPartnerHost(partnerHost) {
-			return legacySelectWeightedTargetsForPartner(rows, pageHash, "|external-link|", limit, partnerHost, false)
+		if isRealPartner || (partnerHost != "" && isHighAuthorityPartnerHost(partnerHost)) {
+			return legacySelectWeightedTargetsForPartnerContext(rows, pageHash, "|external-link|", limit, partnerHost, false, isEditionPage)
 		}
 		return legacySelectWeightedTargetsWithRamp(rows, pageHash, "|external-link|", limit, false)
 	}
@@ -469,15 +451,15 @@ func legacySelectExternalTargetsForPartner(rows []LegacyManagedLink, pageHash st
 			}
 		}
 		if len(eligible) >= limit {
-			return legacySelectWeightedTargetsForPartner(eligible, pageHash, "|external-link|", limit, partnerHost, false)
+			return legacySelectWeightedTargetsForPartnerContext(eligible, pageHash, "|external-link|", limit, partnerHost, false, isEditionPage)
 		}
-		out := legacySelectWeightedTargetsForPartner(eligible, pageHash, "|external-link|", len(eligible), partnerHost, false)
+		out := legacySelectWeightedTargetsForPartnerContext(eligible, pageHash, "|external-link|", len(eligible), partnerHost, false, isEditionPage)
 		if rem := limit - len(out); rem > 0 && len(deferred) > 0 {
-			out = append(out, legacySelectWeightedTargetsForPartner(deferred, pageHash, "|external-link-fallback|", rem, partnerHost, true)...)
+			out = append(out, legacySelectWeightedTargetsForPartnerContext(deferred, pageHash, "|external-link-fallback|", rem, partnerHost, true, isEditionPage)...)
 		}
 		return out
 	}
-	return legacySelectWeightedTargetsForPartner(rows, pageHash, "|external-link|", limit, partnerHost, true)
+	return legacySelectWeightedTargetsForPartnerContext(rows, pageHash, "|external-link|", limit, partnerHost, true, isEditionPage)
 }
 
 func legacySelectWeightedTargets(rows []LegacyManagedLink, pageHash, salt string, limit int) []LegacyLink {
@@ -485,22 +467,34 @@ func legacySelectWeightedTargets(rows []LegacyManagedLink, pageHash, salt string
 }
 
 func legacySelectWeightedTargetsWithRamp(rows []LegacyManagedLink, pageHash, salt string, limit int, applySoftRamp bool) []LegacyLink {
-	return legacySelectWeightedTargetsForPartner(rows, pageHash, salt, limit, "", applySoftRamp)
+	return legacySelectWeightedTargetsForPartnerContext(rows, pageHash, salt, limit, "", applySoftRamp, false)
 }
 
 func legacySelectWeightedTargetsForPartner(rows []LegacyManagedLink, pageHash, salt string, limit int, partnerHost string, applySoftRamp bool) []LegacyLink {
+	return legacySelectWeightedTargetsForPartnerContext(rows, pageHash, salt, limit, partnerHost, applySoftRamp, false)
+}
+
+// stablePartnerLinkIdentity 使用不随每日同步调权（Weight / Remark 变动）而漂移的目标域名与网址作为恒定抽签身份，
+// 防止 spider-domain-sync 更新 stage/weight 后触发 SHA1 突变造成全网老页面洗牌断链（Link Churn）。
+func stablePartnerLinkIdentity(row LegacyManagedLink) string {
+	tHost := strings.ToLower(strings.TrimSpace(targetHostForRamp(row.Domain, row.TargetURL)))
+	return tHost + "|" + strings.TrimSpace(row.TargetURL)
+}
+
+func legacySelectWeightedTargetsForPartnerContext(rows []LegacyManagedLink, pageHash, salt string, limit int, partnerHost string, applySoftRamp, isEditionPage bool) []LegacyLink {
 	if limit <= 0 || len(rows) == 0 {
 		return nil
 	}
+	isRealPartner := partnerHost != "" && !isTestOrInternalHost(partnerHost)
 	uniform := true
-	firstWeight := effectiveWeightForPartnerContext(rows[0].Weight, rows[0].Remark, rows[0].Domain, rows[0].TargetURL, partnerHost, applySoftRamp)
+	firstWeight := effectiveWeightForPageContext(rows[0].Weight, rows[0].Remark, rows[0].Domain, rows[0].TargetURL, partnerHost, applySoftRamp, isEditionPage)
 	for i := 1; i < len(rows); i++ {
-		if effectiveWeightForPartnerContext(rows[i].Weight, rows[i].Remark, rows[i].Domain, rows[i].TargetURL, partnerHost, applySoftRamp) != firstWeight {
+		if effectiveWeightForPageContext(rows[i].Weight, rows[i].Remark, rows[i].Domain, rows[i].TargetURL, partnerHost, applySoftRamp, isEditionPage) != firstWeight {
 			uniform = false
 			break
 		}
 	}
-	if uniform && !applySoftRamp && !isHighAuthorityPartnerHost(partnerHost) {
+	if uniform && !applySoftRamp && !isRealPartner && !isHighAuthorityPartnerHost(partnerHost) {
 		shuffled := legacyShuffle(rows, func(l LegacyManagedLink) string {
 			return sha1Hex(pageHash + salt + string(l.hashJSON(false)))
 		})
@@ -514,10 +508,16 @@ func legacySelectWeightedTargetsForPartner(rows []LegacyManagedLink, pageHash, s
 	const denom = float64(uint64(1) << 52)
 	scored := make([]scoredLink, len(rows))
 	for i, row := range rows {
-		digest := sha1Hex(pageHash + salt + string(row.hashJSON(false)))
+		var identity string
+		if isRealPartner {
+			identity = stablePartnerLinkIdentity(row)
+		} else {
+			identity = string(row.hashJSON(false))
+		}
+		digest := sha1Hex(pageHash + salt + identity)
 		rawBits, _ := strconv.ParseUint(digest[:13], 16, 64)
 		u := (float64(rawBits&(uint64(1)<<52-1)) + 0.5) / denom
-		w := effectiveWeightForPartnerContext(row.Weight, row.Remark, row.Domain, row.TargetURL, partnerHost, applySoftRamp)
+		w := effectiveWeightForPageContext(row.Weight, row.Remark, row.Domain, row.TargetURL, partnerHost, applySoftRamp, isEditionPage)
 		scored[i] = scoredLink{
 			row:    row,
 			score:  -math.Log(u) / w,

@@ -224,7 +224,7 @@ func TestBareIPCanonicalSuppressionAndGeoTierAlignment(t *testing.T) {
 		t.Fatal("expected <html lang=\"pt-BR\"> for Portuguese page")
 	}
 
-	// 4. 验证聚合页 Hub 消除顶部正文与下方列表同页前 5 名重复
+	// 4. 验证外部合作站聚合页 Hub 精简去目录化（6 条唯一正文嵌链、0 目录按钮框、0 假二级域名、0 跨语种 hreflang、0 ItemList 卖链清单）
 	manyRows := make([]LegacyManagedLink, 0, 30)
 	for i := 1; i <= 30; i++ {
 		manyRows = append(manyRows, LegacyManagedLink{
@@ -248,7 +248,8 @@ func TestBareIPCanonicalSuppressionAndGeoTierAlignment(t *testing.T) {
 	if err := RenderHubPage(&sb, hp); err != nil {
 		t.Fatal(err)
 	}
-	hubOutMatches := regexp.MustCompile(`href="(https://brand[0-9]{2}\.cc)"`).FindAllStringSubmatch(sb.String(), -1)
+	hubHTML := sb.String()
+	hubOutMatches := regexp.MustCompile(`href="(https://brand[0-9]{2}\.cc)"`).FindAllStringSubmatch(hubHTML, -1)
 	seenHubOut := map[string]int{}
 	for _, m := range hubOutMatches {
 		seenHubOut[m[1]]++
@@ -256,8 +257,13 @@ func TestBareIPCanonicalSuppressionAndGeoTierAlignment(t *testing.T) {
 			t.Fatalf("duplicate external link %s rendered twice on Hub page!", m[1])
 		}
 	}
-	if len(seenHubOut) < 15 {
-		t.Fatalf("expected deduplicated hub page to fill unique slots (>=15), got %d", len(seenHubOut))
+	if len(seenHubOut) < 4 || len(seenHubOut) > 6 {
+		t.Fatalf("expected external partner hub page to embed 4..6 lean editorial links, got %d", len(seenHubOut))
+	}
+	for _, forbidden := range []string{"hub-link-button", `rel="alternate" hreflang=`, `"@type":"ItemList"`, `class="topnav"`, `/assets/`} {
+		if strings.Contains(hubHTML, forbidden) {
+			t.Fatalf("external partner hub page leaked derived spam footprint %q", forbidden)
+		}
 	}
 
 	// 5. 验证 70% 首页 + 30% 已验活核心内页深链确定性分布，且同一 pageHash 恒定不变
@@ -280,39 +286,85 @@ func TestBareIPCanonicalSuppressionAndGeoTierAlignment(t *testing.T) {
 		t.Fatalf("expected ~30%% deep links across 100 page hashes, got %d", deepCount)
 	}
 
-	// 6. 验证外部合作站跨天“80% 主体稳定 + 20% 文字微调 + 30% 外链按天轮换上新”
+	// 6. 验证「存量常青老页面 0 假刷日期（反 Fake Freshness）+ 0 外链闪断（反 Link Churn）+ 6 大衍生暗雷清零」
 	day1Snap := snapHub
 	day1Snap.Now = time.Date(2026, 12, 17, 8, 0, 0, 0, time.UTC)
-	day2Snap := snapHub
-	day2Snap.Now = time.Date(2026, 12, 18, 8, 0, 0, 0, time.UTC)
+	day30Snap := snapHub
+	day30Snap.Now = time.Date(2027, 1, 16, 8, 0, 0, 0, time.UTC)
 	cfg8 := SiteConfig{SiteKey: "default", DefaultLanguage: "id", ExternalLinkLimit: 8}
-	rDay1 := httptest.NewRequest("GET", "http://fengyun.cfd/artikel-utama?domain=stisipmrappang.ac.id", nil)
-	rDay1.RequestURI = "/artikel-utama?domain=stisipmrappang.ac.id"
-	pDay1, err := BuildLegacyPage(rDay1, cfg8, day1Snap)
+	rEvergreen := httptest.NewRequest("GET", "http://fengyun.cfd/artikel-utama?domain=stisipmrappang.ac.id", nil)
+	rEvergreen.RequestURI = "/artikel-utama?domain=stisipmrappang.ac.id"
+	pDay1, err := BuildLegacyPage(rEvergreen, cfg8, day1Snap)
 	if err != nil {
 		t.Fatal(err)
 	}
-	pDay2, err := BuildLegacyPage(rDay1, cfg8, day2Snap)
+	pDay30, err := BuildLegacyPage(rEvergreen, cfg8, day30Snap)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pDay1.Title != pDay2.Title || pDay1.Brand != pDay2.Brand {
-		t.Fatal("core title/brand should stay stable across days")
+	if pDay1.UpdatedISO != pDay30.UpdatedISO || pDay1.UpdatedISO == "2026-12-17" || pDay30.UpdatedISO == "2027-01-16" {
+		t.Fatalf("evergreen partner page triggered Fake Freshness date bump: day1=%s day30=%s", pDay1.UpdatedISO, pDay30.UpdatedISO)
 	}
-	if pDay1.TechDigest.DateLabel == pDay2.TechDigest.DateLabel {
-		t.Fatal("expected 20%% daily digest block to refresh on next day")
+	if len(pDay1.ExternalLinks) > 5 || len(pDay1.BodyExternalLinks) != 0 {
+		t.Fatalf("expected <=5 pure contextual links and 0 bottom directory links, got ext=%d body=%d", len(pDay1.ExternalLinks), len(pDay1.BodyExternalLinks))
 	}
-	sameCount := 0
-	day1Set := map[string]bool{}
-	for _, l := range pDay1.ExternalLinks {
-		day1Set[l.Path] = true
-	}
-	for _, l := range pDay2.ExternalLinks {
-		if day1Set[l.Path] {
-			sameCount++
+	for i := range pDay1.ExternalLinks {
+		if pDay1.ExternalLinks[i].Path != pDay30.ExternalLinks[i].Path {
+			t.Fatalf("evergreen partner page suffered Link Churn at slot %d: %s -> %s", i, pDay1.ExternalLinks[i].Path, pDay30.ExternalLinks[i].Path)
 		}
 	}
-	if sameCount < 4 || sameCount >= 8 {
-		t.Fatalf("expected partial daily link rotation (keep ~5 stable, rotate ~3 new), got sameCount=%d/8", sameCount)
+	evergreenHTML := legacyRenderForTest(t, pDay1)
+	for _, forbidden := range []string{
+		"AggregateRating", `"softwareVersion":"3.5.2"`, `class="legacy-link-button"`,
+		"route-specific discovery", "data-core-page-type", "/assets/", "⚡",
+		"//apps.stisipmrappang.ac.id",
+	} {
+		if strings.Contains(evergreenHTML, forbidden) {
+			t.Fatalf("external partner page leaked derived spam footprint %q", forbidden)
+		}
+	}
+
+	// 7. 验证「每次新上站点通过自动长出的新增期号文章页极速挂载并永久焊死」
+	hasTodayEditionLink := false
+	var editionPath string
+	for _, sl := range pDay1.TopicSiloLinks {
+		if strings.Contains(sl.Path, "edisi-20261217-1") {
+			hasTodayEditionLink = true
+			editionPath = sl.Path
+			break
+		}
+	}
+	if !hasTodayEditionLink {
+		t.Fatalf("expected evergreen page to surface today's new edition entry link, got %+v", pDay1.TopicSiloLinks)
+	}
+	// 往池子里模拟新上线一颗 600 权重皇冠新站 crown999.net
+	launchPool := append([]LegacyManagedLink(nil), manyRows...)
+	launchPool = append(launchPool, LegacyManagedLink{
+		ID: 999, Domain: "crown999.net", Language: "id", RecommendTier: 1,
+		Weight: 600, Enabled: true, AnchorText: "CROWN999", TargetURL: "https://crown999.net",
+		Remark: "系统1;ab=direct;ramp=100;stage=brand_new_crown",
+	})
+	launchSnap := day1Snap
+	launchSnap.ExternalLinks = launchPool
+	crownHitsInEditions := 0
+	for slot := 1; slot <= 6; slot++ {
+		ep := fmt.Sprintf("/panduan-apk/edisi-20261217-%d", slot)
+		rEd := httptest.NewRequest("GET", "http://fengyun.cfd"+ep+"?domain=stisipmrappang.ac.id", nil)
+		rEd.RequestURI = ep + "?domain=stisipmrappang.ac.id"
+		pEd, err := BuildLegacyPage(rEd, cfg8, launchSnap)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pEd.UpdatedISO != "2026-12-17" {
+			t.Fatalf("edition page %s should honestly use edition date 2026-12-17, got %s", ep, pEd.UpdatedISO)
+		}
+		for _, lk := range pEd.ExternalLinks {
+			if lk.Path == "https://crown999.net" {
+				crownHitsInEditions++
+			}
+		}
+	}
+	if crownHitsInEditions == 0 {
+		t.Fatalf("newly launched 600-weight crown site crown999.net failed to appear in new edition pages (checked %s..6)!", editionPath)
 	}
 }

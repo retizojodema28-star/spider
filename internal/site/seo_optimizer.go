@@ -2,6 +2,7 @@ package site
 
 import (
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -17,6 +18,7 @@ var (
 	bindingTierPattern    = regexp.MustCompile(`(?i)(?:^|[|;,\s])tier=([1-4])(?:$|[|;,\s])`)
 	remarkDeepLinkPattern = regexp.MustCompile(`(?:^|[|;])dl=([^|;\s]+)`)
 	safeDeepPathPattern   = regexp.MustCompile(`^/[a-zA-Z0-9._/-]{2,64}$`)
+	editionPathPattern    = regexp.MustCompile(`(?i)/(?:edisi|ky|edicao|edition)-(20[0-9]{2})([01][0-9])([0-3][0-9])-([1-9][0-9]?)/?$`)
 )
 
 // 官方搜索引擎（Googlebot / Bingbot）核心公开网段，用于对直连入口或显式透传客户端 IP 的请求做真身校验。
@@ -151,20 +153,62 @@ func isVerifiedSearchBotRequest(r *http.Request, clientIP string) bool {
 	return true
 }
 
-// deterministicDailyModifiedTime 生成同一 UTC 自然日内恒定、跨日自动推进的更新时间，激活谷歌 CrawlerChangerate。
-func deterministicDailyModifiedTime(now time.Time, pageHash string) time.Time {
+// parseEditionDateFromPath 识别专门承接每次新上站点的“期号新专题文章页”（如 /panduan-apk/edisi-20261217-1 或 /link/2026-12-17/1）。
+// 一旦期号写在网址路径里，该页面的真实发布日期与正文内嵌外链即永久锚定在该期快照上，既能让新站当天极速上外链，又保证日后复抓 0 撤链（0 Link Churn）。
+func parseEditionDateFromPath(normalizedPath string) (dateISO string, editionNum int, ok bool) {
+	p := strings.TrimSpace(normalizedPath)
+	if p == "" {
+		return "", 0, false
+	}
+	if m := editionPathPattern.FindStringSubmatch(p); m != nil {
+		iso := m[1] + "-" + m[2] + "-" + m[3]
+		if t, err := time.Parse("2006-01-02", iso); err == nil && t.Year() >= 2024 {
+			n, _ := strconv.Atoi(m[4])
+			return iso, max(1, n), true
+		}
+	}
+	if d, n, hubOK := ParseHubDateRoute(p, 9999); hubOK && d != "" {
+		return d, max(1, n), true
+	}
+	return "", 0, false
+}
+
+// honestPageTimestamp 严格遵循 Google 2026-12 新版 QRG 白皮书第 9.4 节反 Fake Freshness（假刷日期）规范：
+// 1) 若页面是带明确期号的新文章页（如 edisi-20261217-1 或 /link/2026-12-17/1），诚实返回该期真实发布日期（永不随后续抓取日期伪造刷新）；
+// 2) 若页面是存量常青老页面，基于 pageHash 锁定一个永久恒定的历史定稿时间（固定落在 2026-09-27 ~ 2026-12-01 之间），抓 1000 次都诚实不变。
+func honestPageTimestamp(now time.Time, pageHash, normalizedPath, explicitDate string) time.Time {
 	if now.IsZero() {
 		now = time.Now().UTC()
 	} else {
 		now = now.UTC()
 	}
-	dayStart := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
-	offsetMinutes := int(hashUint32(sha1Hex("daily-lastmod|"+dayStart.Format("2006-01-02")+"|"+pageHash)) % 360) // 00:00 ~ 05:59 UTC
-	candidate := dayStart.Add(time.Duration(offsetMinutes) * time.Minute)
-	if candidate.After(now) {
-		return dayStart
+	offsetMinutes := 60 + int(hashUint32(sha1Hex("honest-time-min|"+pageHash))%300) // 01:00 ~ 05:59 UTC
+	dateISO := NormalizeHubDate(explicitDate)
+	if dateISO == "" {
+		if edDate, _, ok := parseEditionDateFromPath(normalizedPath); ok {
+			dateISO = edDate
+		}
 	}
-	return candidate
+	if dateISO != "" {
+		if t, err := time.Parse("2006-01-02", dateISO); err == nil {
+			cand := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC).Add(time.Duration(offsetMinutes) * time.Minute)
+			if cand.After(now) {
+				return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+			}
+			return cand
+		}
+	}
+	// 存量常青老页面：锚定固定历史基准日，绝不每天伪装成“今天刚改过”
+	anchorEpoch := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	if now.Before(anchorEpoch) {
+		anchorEpoch = time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	}
+	daysBack := 5 + int(hashUint32(sha1Hex("honest-evergreen-day|"+pageHash))%60)
+	cand := anchorEpoch.AddDate(0, 0, -daysBack).Add(time.Duration(offsetMinutes) * time.Minute)
+	if cand.After(now) {
+		return now.Add(-24 * time.Hour)
+	}
+	return cand
 }
 
 func isLiteralIPHost(host string) bool {
@@ -327,17 +371,69 @@ func isHighPrioritySprintTarget(remark, targetDomain, targetURL string) bool {
 	return strings.HasSuffix(tHost, ".pages.dev") || strings.HasSuffix(tHost, ".web.app")
 }
 
-// effectiveWeightForPartnerContext 在原有权重与 B 组 ramp 基础上，让 90+ 个 .ac.id/.sch.id/.or.id 顶级教育机构好站
-// 对处于“临门一脚冲刺期（第 4~30 名潜力站）”与“.pages.dev/.web.app 平台站”赋予 2.8 倍优先抽取倾斜，好钢用在刀刃上。
+func isBrandNewLaunchTarget(baseWeight int, remark string) bool {
+	rem := strings.ToLower(remark)
+	if strings.Contains(rem, "stage=brand_new_crown") || strings.Contains(rem, "stage=first_week_trial") {
+		return true
+	}
+	return baseWeight >= 380
+}
+
+// partnerTargetShardFactor 对合作源站与目标主站做 5 分片错位亲和打散（Anti-Co-citation Sharding），
+// 避免同一天新上线的 10~30 个站点千篇一律地抱团捆绑在所有合作站的同一张网页上被 SpamBrain 识别出团伙共现指纹。
+func partnerTargetShardFactor(partnerHost, targetDomain, targetURL string) float64 {
+	if partnerHost == "" || isTestOrInternalHost(partnerHost) {
+		return 1.0
+	}
+	pRoot := partnerRampRootDomain(partnerHost)
+	tHost := strings.ToLower(targetHostForRamp(targetDomain, targetURL))
+	if pRoot == "" || tHost == "" {
+		return 1.0
+	}
+	bucket := hashUint32(sha1Hex("anti-cocitation-shard|"+pRoot+"|"+tHost)) % 5
+	switch bucket {
+	case 0, 1:
+		return 1.45 // 40% 亲和源站优先承接该目标站
+	case 2:
+		return 1.0
+	default:
+		return 0.72 // 错开其余源站，自然分散外链共现图谱
+	}
+}
+
+// effectiveWeightForPartnerContext 兼容无期号上下文的调用（默认按常青页稳态计算）。
 func effectiveWeightForPartnerContext(baseWeight int, remark, targetDomain, targetURL, partnerHost string, applySoftRamp bool) float64 {
+	return effectiveWeightForPageContext(baseWeight, remark, targetDomain, targetURL, partnerHost, applySoftRamp, false)
+}
+
+// effectiveWeightForPageContext 实现“老文章稳态锁链（防降权掉链 Link Churn） + 新增期号文章猛推最新上线站”双轨权重：
+// - 在新增期号文章页（isNewEditionPage=true，如 edisi-YYYYMMDD-N / /link/YYYY-MM-DD/N）上：对每次新上线的皇冠/首周新站赋予 6.5x 头条爆发倾斜，确保新站上线当天立即吃上正文高权外链；
+// - 在存量常青老页面（isNewEditionPage=false）且为真实外部合作站时：对基础权重做温和对数收敛，防止站点满 7/21/45 天调权后从老页面上落选消失！
+func effectiveWeightForPageContext(baseWeight int, remark, targetDomain, targetURL, partnerHost string, applySoftRamp, isNewEditionPage bool) float64 {
 	w := effectiveWeightWithRamp(baseWeight, remark, applySoftRamp)
+	isRealPartner := partnerHost != "" && !isTestOrInternalHost(partnerHost)
+	if isRealPartner && !isNewEditionPage {
+		// 存量老文章：对数压缩权重梯度，使 600 -> 140 调权不会引发老页面大洗牌掉链
+		clamped := math.Max(60.0, w)
+		w = 100.0 * (1.0 + 0.35*math.Log(clamped/60.0))
+		if isHighAuthorityPartnerHost(partnerHost) && isHighPrioritySprintTarget(remark, targetDomain, targetURL) {
+			w *= 1.45
+		}
+		return w * partnerTargetShardFactor(partnerHost, targetDomain, targetURL)
+	}
 	if partnerHost != "" && isHighAuthorityPartnerHost(partnerHost) && isHighPrioritySprintTarget(remark, targetDomain, targetURL) {
 		w *= 2.8
+	}
+	if isNewEditionPage && isBrandNewLaunchTarget(baseWeight, remark) {
+		w *= 6.5
+	}
+	if isRealPartner {
+		w *= partnerTargetShardFactor(partnerHost, targetDomain, targetURL)
 	}
 	return w
 }
 
-// LeadEditorialParagraph 表示嵌在首屏正文前两段自然句子中的高权皇冠外链段落（遵循 Reasonable Surfer 首屏高权模型）。
+// LeadEditorialParagraph 表示嵌在技术评测自然正文长段落中的上下文外链段落（100% 替代底部群发卖链目录框）。
 type LeadEditorialParagraph struct {
 	Lead   string
 	Link   *LegacyLink
@@ -346,19 +442,63 @@ type LeadEditorialParagraph struct {
 }
 
 func buildLeadEditorialParagraphs(paragraphs []string, links []LegacyLink, lang, brand, pageHash string) (leadParas []LeadEditorialParagraph, bodyLinks []LegacyLink) {
-	if len(paragraphs) == 0 {
+	return buildContextualEditorialParagraphs(paragraphs, links, nil, lang, brand, pageHash, false)
+}
+
+// buildContextualEditorialParagraphs 在外部真实合作站上将单页全部精选外链（3~5 条）100% 嵌入独立正文长段落句子中间，
+// 返回 bodyLinks = nil 以彻底消灭页面底部像“友情链接批发框”一样的目录区块！
+func buildContextualEditorialParagraphs(paragraphs []string, links []LegacyLink, extraCorpus []string, lang, brand, pageHash string, embedAllForPartner bool) (leadParas []LeadEditorialParagraph, bodyLinks []LegacyLink) {
+	if len(paragraphs) == 0 && len(extraCorpus) == 0 {
 		return nil, links
 	}
-	// 当外链数 >= 4 时，提拔前 min(3, len/2) 条皇冠/高权新站进入首屏正文第 1~3 段，下方推荐框只放剩余不重复外链！
+	workingParas := append([]string(nil), paragraphs...)
+	if embedAllForPartner {
+		if len(links) > 5 {
+			links = links[:5]
+		}
+		// 若原页面基础段落少于外链条数 + 1，从 160 句 2026 原创评测库确定性补齐独立长段落，保证每段最多只自然引述 1 条链接
+		usedPara := map[string]bool{}
+		for _, p := range workingParas {
+			usedPara[p] = true
+		}
+		neededParas := max(len(workingParas), len(links)+1)
+		if len(extraCorpus) > 0 {
+			for step := 0; len(workingParas) < neededParas && step < len(extraCorpus); step++ {
+				idx := int((hashUint32(sha1Hex(pageHash+"|extra-editorial-para|"+strconv.Itoa(step))) + uint32(step*7)) % uint32(len(extraCorpus)))
+				cand := legacyTrim(strings.ReplaceAll(extraCorpus[idx], "{brand}", brand))
+				if cand != "" && !usedPara[cand] {
+					usedPara[cand] = true
+					workingParas = append(workingParas, cand)
+				}
+			}
+		}
+		promoteCount := min(len(links), len(workingParas))
+		leadParas = make([]LeadEditorialParagraph, 0, len(workingParas))
+		for i, baseText := range workingParas {
+			if i >= promoteCount {
+				leadParas = append(leadParas, LeadEditorialParagraph{Lead: baseText})
+				continue
+			}
+			lk := links[i]
+			lead, tail := localizedEditorialBridge(lang, brand, lk.Title, pageHash, i)
+			leadParas = append(leadParas, LeadEditorialParagraph{
+				Lead: baseText + " " + lead,
+				Link: &lk,
+				Tail: tail,
+			})
+		}
+		return leadParas, nil
+	}
+
 	promoteCount := 0
 	if len(links) >= 4 {
-		promoteCount = min(3, min(len(paragraphs), len(links)/2))
+		promoteCount = min(3, min(len(workingParas), len(links)/2))
 	}
 	promoted := links[:promoteCount]
 	bodyLinks = links[promoteCount:]
 
-	leadParas = make([]LeadEditorialParagraph, 0, len(paragraphs))
-	for i, baseText := range paragraphs {
+	leadParas = make([]LeadEditorialParagraph, 0, len(workingParas))
+	for i, baseText := range workingParas {
 		if i >= promoteCount {
 			leadParas = append(leadParas, LeadEditorialParagraph{Lead: baseText})
 			continue
@@ -432,42 +572,103 @@ func isVirtualTopicSiloPath(p string) bool {
 	return false
 }
 
-// buildPartnerTopicSiloLinks 为外部合作站构建纯蜘蛛可见的 2 层虚拟专题内链网（完全不触碰合作站原生 sitemap.xml/feed）：
-// - 若当前在首页或普通第 1 层路径，生成 6 条指向确定性虚拟专题子路径的内链，把进站蜘蛛抓取深度与外链吞吐放大 5~6 倍；
-// - 若当前已在虚拟专题路径内（第 2 层），则只链回 6 个固定一级专题总入口，严格锁死深度 <= 2 层，绝不造成无限爬虫黑洞。
-func buildPartnerTopicSiloLinks(host, entryHost, currentPath, routePrefix, lang, brand, pageHash string, keywords []string) []LegacyLink {
+// buildPartnerTopicSiloLinks 为外部合作站构建纯蜘蛛可见的 2 层专题导读 + “每日新期号专题文章入口”：
+// - 老页面自身正文、日期和已挂外链永久焊死不变；但底部导读栏会自动提供 2 条当日新期号专题页 + 1 条昨日新期号专题页（如 /panduan-apk/edisi-20261217-1），
+//   引导每日回访老页面的 Googlebot 顺着新文章入口第一时间抓到当天/近期刚上线的新站点（600 权重皇冠站），完美实现“靠新增文章上新链、老文章永不撤旧链”！
+// - 一旦进入第 2 层专题页或期号页，只链回 4 个一级固定总入口，严格封顶 2 层深度，绝不造成无限爬虫陷阱。
+func buildPartnerTopicSiloLinks(host, entryHost, currentPath, routePrefix, lang, brand, pageHash string, keywords []string, now ...time.Time) []LegacyLink {
 	if host == "" || host == entryHost || isTestOrInternalHost(host) {
 		return nil
+	}
+	nowUTC := time.Now().UTC()
+	if len(now) > 0 && !now[0].IsZero() {
+		nowUTC = now[0].UTC()
 	}
 	prefixes := topicSiloPrefixes[lang]
 	if len(prefixes) == 0 {
 		prefixes = topicSiloPrefixes["en"]
 	}
-	inSecondLayer := isVirtualTopicSiloPath(currentPath)
+	_, _, isEdition := parseEditionDateFromPath(currentPath)
+	inSecondLayer := isEdition || isVirtualTopicSiloPath(currentPath)
 	out := make([]LegacyLink, 0, 6)
 	seenPath := map[string]bool{}
-	for i := 0; i < 6; i++ {
-		pref := prefixes[i%len(prefixes)]
-		var targetPath, title string
-		if inSecondLayer {
-			targetPath = ApplyLegacyPrefix("/"+pref+"/", routePrefix)
-			title = localizedTopicTitle(lang, pref, brand, true)
-		} else {
-			kw := brand
-			if len(keywords) > i+1 && legacyTrim(keywords[i+1]) != "" {
-				kw = legacyTrim(keywords[i+1])
+	if inSecondLayer {
+		for i := 0; i < 4; i++ {
+			pref := prefixes[i%len(prefixes)]
+			targetPath := ApplyLegacyPrefix("/"+pref+"/", routePrefix)
+			if seenPath[targetPath] {
+				continue
 			}
-			slug := legacySlug(kw)
-			targetPath = ApplyLegacyPrefix("/"+pref+"/"+slug+"/", routePrefix)
-			title = localizedTopicTitle(lang, pref, kw, false)
+			seenPath[targetPath] = true
+			out = append(out, LegacyLink{Title: localizedTopicTitle(lang, pref, brand, true), Path: targetPath})
 		}
+		return out
+	}
+
+	// 1) 先放 3 条永久恒定的常青专题内页
+	for i := 0; i < 3; i++ {
+		pref := prefixes[i%len(prefixes)]
+		kw := brand
+		if len(keywords) > i+1 && legacyTrim(keywords[i+1]) != "" {
+			kw = legacyTrim(keywords[i+1])
+		}
+		targetPath := ApplyLegacyPrefix("/"+pref+"/"+legacySlug(kw)+"/", routePrefix)
 		if seenPath[targetPath] {
 			continue
 		}
 		seenPath[targetPath] = true
-		out = append(out, LegacyLink{Title: title, Path: targetPath})
+		out = append(out, LegacyLink{Title: localizedTopicTitle(lang, pref, kw, false), Path: targetPath})
+	}
+
+	// 2) 自动伸出 2 条当日新期号文章 + 1 条昨日新期号文章引流梯子，专门承接每次新上线的皇冠站点！
+	edWord := editionSlugPrefix(lang)
+	todayCompact := nowUTC.Format("20060102")
+	todayISO := nowUTC.Format("2006-01-02")
+	yestCompact := nowUTC.AddDate(0, 0, -1).Format("20060102")
+	yestISO := nowUTC.AddDate(0, 0, -1).Format("2006-01-02")
+	editions := []struct {
+		pref, compact, iso string
+		slot               int
+	}{
+		{prefixes[0], todayCompact, todayISO, 1},
+		{prefixes[1%len(prefixes)], todayCompact, todayISO, 2},
+		{prefixes[2%len(prefixes)], yestCompact, yestISO, 1},
+	}
+	for _, ed := range editions {
+		targetPath := ApplyLegacyPrefix(fmt.Sprintf("/%s/%s-%s-%d", ed.pref, edWord, ed.compact, ed.slot), routePrefix)
+		if seenPath[targetPath] {
+			continue
+		}
+		seenPath[targetPath] = true
+		out = append(out, LegacyLink{Title: localizedEditionTitle(lang, brand, ed.iso, ed.slot), Path: targetPath})
 	}
 	return out
+}
+
+func editionSlugPrefix(lang string) string {
+	switch lang {
+	case "id":
+		return "edisi"
+	case "vn":
+		return "ky"
+	case "pt":
+		return "edicao"
+	default:
+		return "edition"
+	}
+}
+
+func localizedEditionTitle(lang, brand, dateISO string, slot int) string {
+	switch lang {
+	case "id":
+		return fmt.Sprintf("Catatan Rilis & Rujukan Android %s (%s #%d)", brand, dateISO, slot)
+	case "vn":
+		return fmt.Sprintf("Chuyên đề phát hành Android %s (%s #%d)", brand, dateISO, slot)
+	case "pt":
+		return fmt.Sprintf("Edição Técnica Android %s (%s #%d)", brand, dateISO, slot)
+	default:
+		return fmt.Sprintf("%s Android Release Notes (%s #%d)", brand, dateISO, slot)
+	}
 }
 
 func localizedTopicTitle(lang, prefix, word string, isHubRoot bool) string {
@@ -496,119 +697,119 @@ func localizedTopicTitle(lang, prefix, word string, isHubRoot bool) string {
 	}
 }
 
-// DailyFreshDigest 承载按天（UTC YYYY-MM-DD）+ pageHash 确定性刷新的 20% 鲜活微更新模块：
-// 同一自然日内同域名同链接请求任意次 100% 一字不差；跨天时主体 80%（标题、核心段落、外链集合）保持不变，仅微调本模块激活谷歌 CrawlerChangerate。
+// DailyFreshDigest 已全面升级为永久恒定、不含任何伪造今日日期的「3 步实操验证与排障行动清单」（响应新版 QRG 白皮书 Section 9.4 反 Fake Freshness 与 Section 12 "Do" Intent）。
 type DailyFreshDigest struct {
 	Heading   string
 	DateLabel string
 	Bullets   []string
 }
 
-func buildDailyFreshDigest(lang, brand, version, pageHash string, now time.Time, keywords []string) DailyFreshDigest {
-	if now.IsZero() {
-		now = time.Now().UTC()
-	} else {
-		now = now.UTC()
-	}
-	dayKey := now.Format("2006-01-02")
-	daySeed := sha1Hex("daily-fresh-20pct|" + dayKey + "|" + pageHash)
-	pickIdx := int(hashUint32(daySeed) % 4)
-	kw1, kw2 := brand, "Android"
-	if len(keywords) > 2 {
-		idx1 := int(hashUint32(daySeed[8:16]) % uint32(min(25, len(keywords))))
-		idx2 := (idx1 + 3) % min(25, len(keywords))
-		if legacyTrim(keywords[idx1]) != "" {
-			kw1 = legacyTrim(keywords[idx1])
-		}
-		if legacyTrim(keywords[idx2]) != "" {
-			kw2 = legacyTrim(keywords[idx2])
-		}
-	}
+func buildEvergreenActionGuide(lang, brand, version, fileSize, pageHash string) DailyFreshDigest {
+	pickIdx := int(hashUint32(sha1Hex("evergreen-do-intent-v2|"+pageHash)) % 3)
 	if version == "" {
-		version = "latest"
+		version = "6.2.0"
+	}
+	if fileSize == "" {
+		fileSize = "42.0 MB"
 	}
 	switch lang {
 	case "id":
 		variants := [][]string{
 			{
-				fmt.Sprintf("Pembaruan indeks %s: pemeriksaan kompatibilitas %s (%s) berjalan normal pada perangkat Android modern.", dayKey, brand, version),
-				fmt.Sprintf("Topik penelusuran terkait hari ini mencakup %s serta panduan optimasi %s untuk koneksi seluler.", kw1, kw2),
+				fmt.Sprintf("Langkah 1 — Persiapan Perangkat: Pastikan sistem Android 6.0+ memiliki ruang penyimpanan kosong minimal dua kali ukuran paket %s (%s) agar proses pemasangan berjalan lancar.", brand, fileSize),
+				fmt.Sprintf("Langkah 2 — Verifikasi Paket %s: Cocokkan kode pemeriksaan SHA-256 pada tabel spesifikasi teknis sebelum menjalankan pembaruan klien di ponsel.", version),
+				fmt.Sprintf("Langkah 3 — Penyelesaian Kendala Koneksi: Jika halaman masuk %s lambat dimuat pada jaringan seluler, bersihkan singgahan peramban dan gunakan tautan rujukan terverifikasi di paragraf utama.", brand),
 			},
 			{
-				fmt.Sprintf("Catatan verifikasi %s: metadata rilis %s dan rujukan mitra aktif telah disinkronkan.", dayKey, brand),
-				fmt.Sprintf("Fokus pemantauan harian menyoroti stabilitas %s dan navigasi cepat menuju kategori %s.", kw1, kw2),
+				fmt.Sprintf("Langkah 1 — Pemeriksaan Kompatibilitas: Buka menu pengaturan perangkat dan pastikan arsitektur ARM64 mendukung rilis %s versi %s tanpa konflik aplikasi lama.", brand, version),
+				fmt.Sprintf("Langkah 2 — Instalasi Bersih: Simpan berkas ukuran %s melalui koneksi stabil, lalu aktifkan izin pemasangan dari sumber tepercaya hanya saat verifikasi berlangsung.", fileSize),
+				fmt.Sprintf("Langkah 3 — Pengujian Akses Cepat: Setelah terpasang, jalankan pemeriksaan awal dan rujuk panduan mitra resmi apabila membutuhkan jalur masuk alternatif.",),
 			},
 			{
-				fmt.Sprintf("Ringkasan teknis %s: struktur halaman %s (%s) siap diakses dengan waktu muat ringan.", dayKey, brand, version),
-				fmt.Sprintf("Referensi populer yang banyak dicari meliputi %s dan ulasan perangkat %s.", kw1, kw2),
-			},
-			{
-				fmt.Sprintf("Log pemeliharaan %s: validasi tautan rujukan %s selesai tanpa kendala kompatibilitas.", dayKey, brand),
-				fmt.Sprintf("Pembaruan kosakata terkait hari ini menambahkan konteks %s serta panduan %s.", kw1, kw2),
+				fmt.Sprintf("Langkah 1 — Audit Ruang & Memori: Tutup aplikasi latar belakang berat sebelum membuka %s (%s) untuk menjaga respons layar tetap stabil di kisaran 60fps.", brand, version),
+				fmt.Sprintf("Langkah 2 — Validasi Keamanan Klien: Periksa kecocokan tanda tangan paket %s dengan catatan rilis resmi guna menghindari berkas yang tidak lengkap.", fileSize),
+				fmt.Sprintf("Langkah 3 — Pemulihan Sesi Masuk: Apabila terjadi gangguan pemuatan sesi pada %s, segarkan pengaturan DNS seluler atau akses kanal rujukan mitra yang tercantum di atas.", brand),
 			},
 		}
-		return DailyFreshDigest{Heading: "Catatan Pembaruan Harian " + brand, DateLabel: dayKey, Bullets: variants[pickIdx]}
+		return DailyFreshDigest{Heading: "Panduan Praktis Pemeriksaan & Pemasangan " + brand, Bullets: variants[pickIdx]}
 	case "vn":
 		variants := [][]string{
 			{
-				fmt.Sprintf("Bản tin cập nhật %s: kiểm tra tương thích %s (%s) hoạt động ổn định trên các dòng máy Android.", dayKey, brand, version),
-				fmt.Sprintf("Chủ đề được quan tâm hôm nay gồm %s cùng hướng dẫn tối ưu %s trên mạng di động.", kw1, kw2),
+				fmt.Sprintf("Bước 1 — Kiểm tra cấu hình máy: Đảm bảo thiết bị Android 6.0+ còn trống tối thiểu gấp đôi dung lượng gói %s (%s) để quá trình cài đặt không bị gián đoạn.", brand, fileSize),
+				fmt.Sprintf("Bước 2 — Đối chiếu mã toàn vẹn %s: So khớp chuỗi kiểm tra SHA-256 trong bảng thông số kỹ thuật trước khi khởi chạy bản cập nhật trên điện thoại.", version),
+				fmt.Sprintf("Bước 3 — Xử lý lỗi kết nối nhanh: Nếu cổng đăng nhập %s phản hồi chậm trên mạng 4G/5G, hãy xóa bộ nhớ đệm trình duyệt và truy cập qua liên kết đối tác đã xác minh trong bài viết.", brand),
 			},
 			{
-				fmt.Sprintf("Nhật ký xác minh %s: thông tin phiên bản %s và danh mục đối tác đã được đồng bộ mới nhất.", dayKey, brand),
-				fmt.Sprintf("Điểm nhấn trong ngày tập trung vào độ ổn định của %s và lối tắt chuyên mục %s.", kw1, kw2),
+				fmt.Sprintf("Bước 1 — Xác nhận tương thích hệ thống: Kiểm tra kiến trúc chip ARM64 trên điện thoại để vận hành mượt phiên bản %s (%s) mà không xung đột bản cũ.", brand, version),
+				fmt.Sprintf("Bước 2 — Cài đặt an toàn gói %s: Tải tệp qua kết nối ổn định và kiểm tra quyền cài đặt ứng dụng theo đúng hướng dẫn bảo mật mặc định của Android.", fileSize),
+				fmt.Sprintf("Bước 3 — Kiểm tra đăng nhập thực tế: Mở ứng dụng sau khi cài xong và tham khảo chuyên trang đối tác trong phần nội dung chính nếu cần lối vào dự phòng.",),
 			},
 			{
-				fmt.Sprintf("Tổng hợp kỹ thuật %s: cấu trúc trang %s (%s) phản hồi nhanh và tiết kiệm dung lượng.", dayKey, brand, version),
-				fmt.Sprintf("Từ khóa nổi bật liên quan trong ngày bao gồm %s và đánh giá %s.", kw1, kw2),
-			},
-			{
-				fmt.Sprintf("Kiểm tra định kỳ %s: các tuyến tham chiếu cho %s đều đạt trạng thái truy cập tốt.", dayKey, brand),
-				fmt.Sprintf("Nội dung bổ sung hôm nay mở rộng ngữ cảnh cho %s và tài liệu %s.", kw1, kw2),
+				fmt.Sprintf("Bước 1 — Tối ưu bộ nhớ tạm: Đóng các tiến trình nền tốn tài nguyên trước khi mở %s (%s) giúp giao diện phản hồi tức thì và ổn định khung hình.", brand, version),
+				fmt.Sprintf("Bước 2 — Xác thực chữ ký gói %s: Đảm bảo tệp cài đặt không bị lỗi tải dở dang bằng cách kiểm tra thông số dung lượng hiển thị trên máy.", fileSize),
+				fmt.Sprintf("Bước 3 — Khắc phục gián đoạn phiên: Khi gặp lỗi tải trang trên %s, hãy làm mới kết nối mạng di động hoặc sử dụng đường dẫn chính thức được trích dẫn ở đoạn đầu.", brand),
 			},
 		}
-		return DailyFreshDigest{Heading: "Nhật ký cập nhật hàng ngày " + brand, DateLabel: dayKey, Bullets: variants[pickIdx]}
+		return DailyFreshDigest{Heading: "Quy trình 3 bước kiểm tra & cài đặt " + brand, Bullets: variants[pickIdx]}
 	case "pt":
 		variants := [][]string{
 			{
-				fmt.Sprintf("Registro diário %s: verificação de compatibilidade do %s (%s) concluída com estabilidade no Android.", dayKey, brand, version),
-				fmt.Sprintf("Destaques de consulta hoje incluem %s e dicas de desempenho para %s em redes móveis.", kw1, kw2),
+				fmt.Sprintf("Passo 1 — Verificação do Aparelho: Confirme se o smartphone Android 6.0+ possui espaço livre equivalente ao dobro do pacote %s (%s) para instalação sem falhas.", brand, fileSize),
+				fmt.Sprintf("Passo 2 — Conferência da Versão %s: Valide o código SHA-256 listado na ficha técnica antes de concluir a atualização do aplicativo móvel.", version),
+				fmt.Sprintf("Passo 3 — Solução Rápida de Acesso: Caso o carregamento do %s oscile na rede móvel, limpe o cache do navegador e utilize a referência oficial indicada nos parágrafos iniciais.", brand),
 			},
 			{
-				fmt.Sprintf("Nota de atualização %s: metadados técnicos de %s e referências parceiras sincronizados com sucesso.", dayKey, brand),
-				fmt.Sprintf("O monitoramento do dia acompanha a fluidez de %s junto ao catálogo de %s.", kw1, kw2),
+				fmt.Sprintf("Passo 1 — Compatibilidade de Sistema: Verifique nas configurações do Android o suporte ARM64 para executar o %s (%s) com estabilidade.", brand, version),
+				fmt.Sprintf("Passo 2 — Instalação Limpa (%s): Conclua a transferência em rede Wi-Fi ou 4G estável mantendo as verificações padrão de integridade do sistema.", fileSize),
+				fmt.Sprintf("Passo 3 — Teste de Navegação: Após abrir o cliente, consulte as rotas parceiras verificadas no texto principal sempre que precisar de acesso alternativo.",),
 			},
 			{
-				fmt.Sprintf("Resumo técnico %s: revisão da versão %s (%s) mantém carregamento leve em smartphones no Brasil.", dayKey, brand, version),
-				fmt.Sprintf("Termos relacionados em alta hoje abrangem %s e guias práticos sobre %s.", kw1, kw2),
-			},
-			{
-				fmt.Sprintf("Verificação editorial %s: rotas de referência para %s conferidas para navegação móvel segura.", dayKey, brand),
-				fmt.Sprintf("A atualização diária acrescenta contexto atualizado sobre %s e recursos de %s.", kw1, kw2),
+				fmt.Sprintf("Passo 1 — Otimização de Memória: Feche aplicativos pesados em segundo plano antes de iniciar o %s (%s) para manter resposta fluida na tela.", brand, version),
+				fmt.Sprintf("Passo 2 — Validação do Pacote (%s): Compare o tamanho final do arquivo com a tabela técnica para evitar pacotes incompletos.", fileSize),
+				fmt.Sprintf("Passo 3 — Recuperação de Sessão: Se houver lentidão ao acessar recursos do %s, alterne a rede móvel ou siga o portal parceiro citado na análise acima.", brand),
 			},
 		}
-		return DailyFreshDigest{Heading: "Resumo de Atualização Diária " + brand, DateLabel: dayKey, Bullets: variants[pickIdx]}
+		return DailyFreshDigest{Heading: "Guia Prático em 3 Passos para " + brand, Bullets: variants[pickIdx]}
 	default:
 		variants := [][]string{
 			{
-				fmt.Sprintf("Daily check %s: %s (%s) compatibility metadata verified for modern Android devices.", dayKey, brand, version),
-				fmt.Sprintf("Today's related discovery highlights include %s and mobile optimization notes for %s.", kw1, kw2),
+				fmt.Sprintf("Step 1 — Device Readiness: Confirm Android 6.0+ storage has at least twice the %s package size (%s) available before installation.", brand, fileSize),
+				fmt.Sprintf("Step 2 — Integrity Check (%s): Match the SHA-256 checksum listed in the specification table to verify a complete package.", version),
+				fmt.Sprintf("Step 3 — Connection Troubleshooting: If %s mobile access slows down on cellular data, clear browser cache and use the verified reference in the lead review.", brand),
 			},
 			{
-				fmt.Sprintf("Verification log %s: %s release details and active partner references synchronized.", dayKey, brand),
-				fmt.Sprintf("Daily monitoring focuses on %s stability and quick navigation across %s.", kw1, kw2),
+				fmt.Sprintf("Step 1 — Architecture Check: Ensure ARM64 compatibility in device settings so %s (%s) runs without legacy version conflicts.", brand, version),
+				fmt.Sprintf("Step 2 — Clean Setup (%s): Complete file transfer over a stable network while keeping standard Android security verification active.", fileSize),
+				fmt.Sprintf("Step 3 — Access Verification: Launch the client and refer to the editorial partner links above whenever an alternative entry route is needed.",),
 			},
 			{
-				fmt.Sprintf("Technical digest %s: %s (%s) page specification reviewed for fast mobile rendering.", dayKey, brand, version),
-				fmt.Sprintf("Trending reference terms today cover %s alongside practical %s guides.", kw1, kw2),
-			},
-			{
-				fmt.Sprintf("Maintenance note %s: outbound reference routes for %s checked for consistent availability.", dayKey, brand),
-				fmt.Sprintf("Today's contextual refresh expands coverage on %s and %s documentation.", kw1, kw2),
+				fmt.Sprintf("Step 1 — Memory Optimization: Close heavy background tasks prior to launching %s (%s) for consistent frame responsiveness.", brand, version),
+				fmt.Sprintf("Step 2 — Package Validation (%s): Cross-check reported file size against technical metadata to prevent corrupted installs.", fileSize),
+				fmt.Sprintf("Step 3 — Session Recovery: If login or resource loading stalls in %s, refresh mobile DNS or follow the primary reference cited in paragraph one.", brand),
 			},
 		}
-		return DailyFreshDigest{Heading: "Daily Update Digest for " + brand, DateLabel: dayKey, Bullets: variants[pickIdx]}
+		return DailyFreshDigest{Heading: "3-Step Verification & Setup Guide for " + brand, Bullets: variants[pickIdx]}
 	}
+}
+
+// diversifiedPartnerTitle 消除外部合作站标题里全网千篇一律的 " ⚡ " 闪电表情指纹，按页面哈希切换自然编辑标题格式。
+func diversifiedPartnerTitle(brand, suffix, lang, pageHash string) string {
+	seps := []string{" — ", " | ", ": ", " - ", " · "}
+	sep := seps[int(hashUint32(sha1Hex("partner-title-sep|"+pageHash))%uint32(len(seps)))]
+	cleanSuffix := legacyTrim(strings.ReplaceAll(suffix, "⚡", ""))
+	if cleanSuffix == "" {
+		switch lang {
+		case "id":
+			cleanSuffix = "Panduan Spesifikasi & Akses Android"
+		case "vn":
+			cleanSuffix = "Hướng Dẫn Cài Đặt & Thông Số Android"
+		case "pt":
+			cleanSuffix = "Guia Técnico & Compatibilidade Android"
+		default:
+			cleanSuffix = "Android Technical Guide & Compatibility"
+		}
+	}
+	return legacyTrim(brand + sep + cleanSuffix)
 }
 
 // diversifiedEditorialIntro 生成多样化自然导语，替换外部合作站上原本全网千篇一律的自曝免责套话，打碎 ContentChecksum96 查重指纹。

@@ -297,11 +297,19 @@ func (s HubSnapshot) filteredPoolSizeForLang(date, preferredLang string, filterT
 	return poolSize
 }
 
-func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLang string, needed, filterTier int, filtered bool, partnerHost, sourceHost string, activePartners int, activePartnerList []string) []HubLink {
+func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLang string, needed, filterTier int, filtered bool, partnerHost, sourceHost string, activePartners int, activePartnerList []string, isDatedEdition ...bool) []HubLink {
 	maxID := s.SnapshotMaxIDs[date]
 	out := []HubLink{}
 	if needed <= 0 || maxID <= 0 {
 		return out
+	}
+	isRealPartner := partnerHost != "" && !isTestOrInternalHost(partnerHost)
+	editionMode := len(isDatedEdition) > 0 && isDatedEdition[0]
+	// 关键防 Link Churn 锁：若为外部合作站的常青 /link/ 总页（未指定具体日期期号），抽签种子固定为 "evergreen-hub"，绝不随每日 date 跳变引发 100% 大洗牌！
+	// 而带明确日期的新归档页（如 /link/2026-12-17/1，editionMode=true）则使用其自身期号日期种子并以 6.5x 权重优先挂载最新上线皇冠新站！
+	seedDate := date
+	if isRealPartner && !editionMode {
+		seedDate = "evergreen-hub"
 	}
 	multiMode := partnerHost != "" && activePartners >= partnerRampMinMultiDomains
 	softRamp := partnerHost != "" && !multiMode
@@ -340,7 +348,7 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLan
 	firstWeight := -1.0
 	for id, rec := range s.ExternalRecords {
 		if id <= maxID && rec.Enabled && hubHTTP.MatchString(rec.TargetURL) && recommendTierMatches(rec.RecommendTier, filterTier, filtered) && s.recordMatchesPreferredLang(id, preferredLang) {
-			ew := effectiveWeightForPartnerContext(rec.Weight, remarkOf(id), rec.Domain, rec.TargetURL, partnerHost, softRamp)
+			ew := effectiveWeightForPageContext(rec.Weight, remarkOf(id), rec.Domain, rec.TargetURL, partnerHost, softRamp, editionMode)
 			if firstWeight < 0 {
 				firstWeight = ew
 			} else if ew != firstWeight {
@@ -349,11 +357,11 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLan
 			}
 		}
 	}
-	if hasVariedWeight || multiMode {
-		candidateCap = min(maxID, max(needed*4, 120))
+	if hasVariedWeight || multiMode || isRealPartner {
+		candidateCap = min(maxID, max(needed*6, 160))
 	}
-	start := int(hubHex(sha1Hex(date+"|start|"+hash), 0, 8)%uint64(maxID)) + 1
-	step := int(hubHex(sha1Hex(date+"|step|"+hash), 0, 8)%uint64(max(1, maxID-1))) + 1
+	start := int(hubHex(sha1Hex(seedDate+"|start|"+hash), 0, 8)%uint64(maxID)) + 1
+	step := int(hubHex(sha1Hex(seedDate+"|step|"+hash), 0, 8)%uint64(max(1, maxID-1))) + 1
 	if step%2 == 0 {
 		step++
 	}
@@ -368,9 +376,9 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLan
 		selected = append(selected, deferred[:take]...)
 	}
 	score := func(r HubExternalRecord) string {
-		return sha1Hex(date + "|" + hash + "|" + strconv.Itoa(r.ID) + "|" + r.TargetURL)
+		return sha1Hex(seedDate + "|" + hash + "|" + strconv.Itoa(r.ID) + "|" + r.TargetURL)
 	}
-	if hasVariedWeight && len(selected) > needed {
+	if (hasVariedWeight || isRealPartner) && len(selected) > needed {
 		const denom = float64(uint64(1) << 52)
 		type weightedRec struct {
 			rec    HubExternalRecord
@@ -382,7 +390,7 @@ func (s HubSnapshot) selectSnapshotForPartner(date, hash, pageLang, preferredLan
 			digest := score(rec)
 			rawBits, _ := strconv.ParseUint(digest[:13], 16, 64)
 			u := (float64(rawBits&(uint64(1)<<52-1)) + 0.5) / denom
-			w := effectiveWeightForPartnerContext(rec.Weight, remarkOf(rec.ID), rec.Domain, rec.TargetURL, partnerHost, softRamp)
+			w := effectiveWeightForPageContext(rec.Weight, remarkOf(rec.ID), rec.Domain, rec.TargetURL, partnerHost, softRamp, editionMode)
 			wList[i] = weightedRec{rec: rec, wScore: -math.Log(u) / w, digest: digest}
 		}
 		sort.SliceStable(wList, func(i, j int) bool {
@@ -450,15 +458,17 @@ func hubSelectLinksForSourceWithLang(hash, date, today, pageLang string, cfg Hub
 		}
 		poolSize = len(valid)
 	}
+	isRealPartner := partnerHost != "" && !isTestOrInternalHost(partnerHost)
+	isDatedEdition := NormalizeHubDate(date) != ""
 	countHash := hash
-	if snapshotDate != "" {
+	if snapshotDate != "" && (!isRealPartner || isDatedEdition) {
 		countHash += "|" + snapshotDate
 	}
 	n := min(poolSize, hubExternalCount(countHash, cfg.ExternalMin, cfg.ExternalMax, poolSize))
 	totalTarget := min(poolSize, n+cfg.BottomLinkCount)
 	var links []HubLink
 	if fromSnapshot {
-		links = s.selectSnapshotForPartner(resolved, hash, pageLang, preferredLang, totalTarget, recommendTier, recommendFiltered, partnerHost, sourceHost, legacy.ActivePartnerDomains, legacy.ActivePartnerList)
+		links = s.selectSnapshotForPartner(resolved, hash, pageLang, preferredLang, totalTarget, recommendTier, recommendFiltered, partnerHost, sourceHost, legacy.ActivePartnerDomains, legacy.ActivePartnerList, isDatedEdition)
 	} else {
 		candidateRows := valid
 		if partnerHost != "" && legacy.ActivePartnerDomains >= partnerRampMinMultiDomains {
@@ -480,8 +490,8 @@ func hubSelectLinksForSourceWithLang(hash, date, today, pageLang string, cfg Hub
 		softRamp := partnerHost != "" && legacy.ActivePartnerDomains < partnerRampMinMultiDomains
 		sort.SliceStable(candidateRows, func(i, j int) bool {
 			score := func(r LegacyManagedLink) uint64 {
-				ew := int(effectiveWeightForPartnerContext(r.Weight, r.Remark, r.Domain, r.TargetURL, partnerHost, softRamp))
-				return hubHex(sha1Hex(hash+"|"+r.TargetURL+"|"+r.Domain), 0, 12)*1001 + uint64(max(0, min(3000, ew)))
+				ew := int(effectiveWeightForPageContext(r.Weight, r.Remark, r.Domain, r.TargetURL, partnerHost, softRamp, isDatedEdition))
+				return hubHex(sha1Hex(hash+"|"+r.TargetURL+"|"+r.Domain), 0, 12)*1001 + uint64(max(0, min(9000, ew)))
 			}
 			a, b := score(candidateRows[i]), score(candidateRows[j])
 			if a != b {
