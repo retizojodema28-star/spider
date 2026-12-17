@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -250,7 +251,34 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 		if partnerRampRootDomain(p.Host) != "" && partnerRampRootDomain(p.Host) != partnerRampRootDomain(p.EntryHost) {
 			partnerHost = p.Host
 		}
-		p.ExternalLinks = legacySelectExternalTargetsForPartner(rows, p.Hash, externalLimit, partnerHost, s.ActivePartnerDomains)
+		isRealPartner := p.Host != "" && p.Host != p.EntryHost && !isTestOrInternalHost(p.Host)
+		if isRealPartner && externalLimit >= 4 && len(rows) > externalLimit {
+			// 外部真实合作站采用“70% 跨天稳定留存 + 30% 按天动态轮换上新链”：同一天内 100% 恒定，跨天自动把最新 600 权重皇冠新站轮换上高频老页面！
+			rotateSlots := max(1, (externalLimit*3+5)/10)
+			stableSlots := externalLimit - rotateSlots
+			stableLinks := legacySelectExternalTargetsForPartner(rows, p.Hash, stableSlots, partnerHost, s.ActivePartnerDomains)
+			usedTargets := make(map[string]bool, len(stableLinks))
+			for _, sl := range stableLinks {
+				usedTargets[sl.Path] = true
+			}
+			remRows := make([]LegacyManagedLink, 0, len(rows))
+			for _, r := range rows {
+				if !usedTargets[r.TargetURL] {
+					remRows = append(remRows, r)
+				}
+			}
+			nowUTC := s.Now
+			if nowUTC.IsZero() {
+				nowUTC = time.Now().UTC()
+			} else {
+				nowUTC = nowUTC.UTC()
+			}
+			dailyHash := sha1Hex("daily-link-rotate|" + nowUTC.Format("2006-01-02") + "|" + p.Hash)
+			dailyLinks := legacySelectExternalTargetsForPartner(remRows, dailyHash, rotateSlots, partnerHost, s.ActivePartnerDomains)
+			p.ExternalLinks = append(stableLinks, dailyLinks...)
+		} else {
+			p.ExternalLinks = legacySelectExternalTargetsForPartner(rows, p.Hash, externalLimit, partnerHost, s.ActivePartnerDomains)
+		}
 		rowMetaByURL := make(map[string]LegacyManagedLink, len(rows))
 		for _, r := range rows {
 			if r.TargetURL != "" {

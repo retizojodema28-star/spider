@@ -273,7 +273,7 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	p.EditorialIntro = diversifiedEditorialIntro(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 	p.LeadEditorialParagraphs, p.BodyExternalLinks = buildLeadEditorialParagraphs(p.Paragraphs, p.ExternalLinks, p.Language, p.Brand, p.Hash)
 	p.TopicSiloLinks = buildPartnerTopicSiloLinks(p.Host, p.EntryHost, p.NormalizedPath, p.RoutePrefix, p.Language, p.Brand, p.Hash, p.Keywords)
-	p.TechDigest = buildDeterministicTechDigest(p.Language, p.Brand, p.Version, p.Hash, p.Keywords)
+	p.TechDigest = buildDailyFreshDigest(p.Language, p.Brand, p.Version, p.Hash, snapshot.Now, p.Keywords)
 	// Build the description from app metadata instead of taking the first random
 	// corpus sentence. The content hash includes the description, so it must be
 	// computed after this assignment.

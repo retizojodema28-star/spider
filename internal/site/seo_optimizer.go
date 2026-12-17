@@ -496,18 +496,22 @@ func localizedTopicTitle(lang, prefix, word string, isHubRoot bool) string {
 	}
 }
 
-// DailyFreshDigest 承载完全由 pageHash（域名+链接）确定性生成的规格校验摘要（同域名同链接 100% 恒定一致，跨域名跨链接 100% 差异化）。
+// DailyFreshDigest 承载按天（UTC YYYY-MM-DD）+ pageHash 确定性刷新的 20% 鲜活微更新模块：
+// 同一自然日内同域名同链接请求任意次 100% 一字不差；跨天时主体 80%（标题、核心段落、外链集合）保持不变，仅微调本模块激活谷歌 CrawlerChangerate。
 type DailyFreshDigest struct {
 	Heading   string
 	DateLabel string
 	Bullets   []string
 }
 
-func buildDeterministicTechDigest(lang, brand, version, pageHash string, keywords []string) DailyFreshDigest {
-	daySeed := sha1Hex("deterministic-spec-digest|" + pageHash)
-	// 从 2026-11-01 起按 pageHash 固定映射一个稳定日期标签，保证同一域名+同一链接每次抓取 100% 一字不差
-	dayOffset := int(hashUint32(daySeed[:8]) % 45)
-	fixedDate := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC).AddDate(0, 0, dayOffset).Format("2006-01-02")
+func buildDailyFreshDigest(lang, brand, version, pageHash string, now time.Time, keywords []string) DailyFreshDigest {
+	if now.IsZero() {
+		now = time.Now().UTC()
+	} else {
+		now = now.UTC()
+	}
+	dayKey := now.Format("2006-01-02")
+	daySeed := sha1Hex("daily-fresh-20pct|" + dayKey + "|" + pageHash)
 	pickIdx := int(hashUint32(daySeed) % 4)
 	kw1, kw2 := brand, "Android"
 	if len(keywords) > 2 {
@@ -523,7 +527,6 @@ func buildDeterministicTechDigest(lang, brand, version, pageHash string, keyword
 	if version == "" {
 		version = "latest"
 	}
-	dayKey := fixedDate
 	switch lang {
 	case "id":
 		variants := [][]string{

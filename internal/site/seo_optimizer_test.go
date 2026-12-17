@@ -279,4 +279,40 @@ func TestBareIPCanonicalSuppressionAndGeoTierAlignment(t *testing.T) {
 	if deepCount < 15 || deepCount > 45 {
 		t.Fatalf("expected ~30%% deep links across 100 page hashes, got %d", deepCount)
 	}
+
+	// 6. 验证外部合作站跨天“80% 主体稳定 + 20% 文字微调 + 30% 外链按天轮换上新”
+	day1Snap := snapHub
+	day1Snap.Now = time.Date(2026, 12, 17, 8, 0, 0, 0, time.UTC)
+	day2Snap := snapHub
+	day2Snap.Now = time.Date(2026, 12, 18, 8, 0, 0, 0, time.UTC)
+	cfg8 := SiteConfig{SiteKey: "default", DefaultLanguage: "id", ExternalLinkLimit: 8}
+	rDay1 := httptest.NewRequest("GET", "http://fengyun.cfd/artikel-utama?domain=stisipmrappang.ac.id", nil)
+	rDay1.RequestURI = "/artikel-utama?domain=stisipmrappang.ac.id"
+	pDay1, err := BuildLegacyPage(rDay1, cfg8, day1Snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pDay2, err := BuildLegacyPage(rDay1, cfg8, day2Snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pDay1.Title != pDay2.Title || pDay1.Brand != pDay2.Brand {
+		t.Fatal("core title/brand should stay stable across days")
+	}
+	if pDay1.TechDigest.DateLabel == pDay2.TechDigest.DateLabel {
+		t.Fatal("expected 20%% daily digest block to refresh on next day")
+	}
+	sameCount := 0
+	day1Set := map[string]bool{}
+	for _, l := range pDay1.ExternalLinks {
+		day1Set[l.Path] = true
+	}
+	for _, l := range pDay2.ExternalLinks {
+		if day1Set[l.Path] {
+			sameCount++
+		}
+	}
+	if sameCount < 4 || sameCount >= 8 {
+		t.Fatalf("expected partial daily link rotation (keep ~5 stable, rotate ~3 new), got sameCount=%d/8", sameCount)
+	}
 }

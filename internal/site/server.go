@@ -300,6 +300,9 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 					hubPage.RecommendedHTML = fragment
 				}
 			}
+			if opts.SearchBotOnly {
+				c.Header("Last-Modified", deterministicDailyModifiedTime(time.Now().UTC(), hubPage.Hash).Format(http.TimeFormat))
+			}
 			c.Header("X-Runtime-Revision", strconv.FormatUint(s.Revision, 10))
 			renderer.render(c, "hub.html", hubPage)
 			return
@@ -323,6 +326,9 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 				page.RecommendedHeading = recommendationHeading(page.Language)
 				page.RecommendedHTML = fragment
 			}
+		}
+		if opts.SearchBotOnly {
+			c.Header("Last-Modified", deterministicDailyModifiedTime(time.Now().UTC(), page.Hash).Format(http.TimeFormat))
 		}
 		c.Header("X-Runtime-Revision", strconv.FormatUint(s.Revision, 10))
 		renderer.render(c, "legacy.html", page)

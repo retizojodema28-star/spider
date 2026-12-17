@@ -455,7 +455,7 @@ func hubJSONLD(p *HubPage) {
 	for _, f := range p.FAQ {
 		faq = append(faq, map[string]any{"@type": "Question", "name": f.Question, "acceptedAnswer": map[string]any{"@type": "Answer", "text": f.Answer}})
 	}
-	for _, data := range []any{map[string]any{"@context": "https://schema.org", "@type": "CollectionPage", "name": p.Title, "inLanguage": htmlLanguage(p.Language), "url": p.PageURL, "description": p.Description, "image": p.Images.Screenshots, "mainEntity": map[string]any{"@type": "ItemList", "numberOfItems": len(items), "itemListElement": items}}, map[string]any{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs}, map[string]any{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq}} {
+	for _, data := range []any{map[string]any{"@context": "https://schema.org", "@type": "CollectionPage", "name": p.Title, "inLanguage": htmlLanguage(p.Language), "url": p.PageURL, "description": p.Description, "dateModified": p.NavigationDate, "image": p.Images.Screenshots, "mainEntity": map[string]any{"@type": "ItemList", "numberOfItems": len(items), "itemListElement": items}}, map[string]any{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs}, map[string]any{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq}} {
 		// Escape HTML delimiters while retaining identical parsed JSON values.
 		b, _ := json.Marshal(data)
 		p.JSONLD = append(p.JSONLD, template.JS(b))
