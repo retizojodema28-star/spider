@@ -81,6 +81,7 @@ func readRuntimeLanguage(ctx context.Context, root, lang string) (languageData, 
 	data := languageData{words: uniqueLines(wordText, true)}
 	total := len(wordText)
 	var lines []string
+	var editorialLines []string
 	for _, p := range files {
 		if strings.EqualFold(filepath.Base(p), "word.txt") {
 			continue
@@ -96,20 +97,21 @@ func readRuntimeLanguage(ctx context.Context, root, lang string) (languageData, 
 		if total > 64<<20 {
 			return languageData{}, fmt.Errorf("language %s exceeds 64 MiB", lang)
 		}
+		isEditorial := strings.EqualFold(filepath.Base(p), "editorial_2026.txt")
 		for _, line := range strings.Split(text, "\n") {
 			line = legacyTrim(line)
 			if len(line) >= 24 {
-				lines = append(lines, line)
+				if isEditorial {
+					editorialLines = append(editorialLines, line)
+				}
+				if len(lines) < maxLanguageSentences {
+					lines = append(lines, line)
+				}
 			}
-			if len(lines) >= maxLanguageSentences {
-				break
-			}
-		}
-		if len(lines) >= maxLanguageSentences {
-			break
 		}
 	}
 	data.sentences = uniqueLines(strings.Join(lines, "\n"), true)
+	data.editorial = uniqueLines(strings.Join(editorialLines, "\n"), true)
 	if len(data.words) == 0 || len(data.sentences) == 0 {
 		return languageData{}, fmt.Errorf("language %s requires nonempty words and sentences", lang)
 	}

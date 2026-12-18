@@ -105,7 +105,7 @@ func buildPartnerCleanParagraphs(bank *LanguageBank, fallbackSentences []string,
 			cleanPool = append(cleanPool, replaced)
 		}
 	}
-	if len(editorial) == 0 {
+	if len(editorial) == 0 && len(fallbackSentences) <= 32 {
 		for _, s := range fallbackSentences {
 			replaced := legacyTrim(strings.ReplaceAll(s, "{brand}", brand))
 			if isCleanPartnerSentence(replaced) {
