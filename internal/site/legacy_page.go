@@ -208,6 +208,7 @@ type LegacyPage struct {
 	JSONLD                                                                                []template.JS
 	RecommendedHeading                                                                    string
 	RecommendedHTML                                                                       template.HTML
+	PartnerSVGIcon                                                                        template.HTML
 }
 
 // BuildLegacyPage ports the default ApkDetailRenderer/SeoRenderer pipeline.
@@ -273,6 +274,9 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	p.SEOBaseURL = "https://" + p.Host
 	p.IsExternalPartner = p.Host != "" && p.Host != p.EntryHost && !isTestOrInternalHost(p.Host)
 	if p.IsExternalPartner {
+		// 外部合作站常通过反向代理（如 X-Seo-Gate-Proxy / /ext/ 子路径 / www 前缀剥离）接入，
+		// 抑制显式 canonical 与 og:url 标签可彻底防止代理层误将上游主控域名注入 canonical，同时让 Googlebot 原生将当前真实抓取 URL 认定为自权威网址。
+		p.SuppressCanonical = true
 		p.MountSubdir, _ = detectPartnerMountSubdir(p.NormalizedPath)
 	}
 	p.HomeURL = prependMountSubdir(p.internalURL("/", false), p.MountSubdir)
@@ -300,7 +304,11 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	p.LayoutVariant = partnerLayoutVariant(p.Host, p.EntryHost)
 	p.EditorialIntro = diversifiedEditorialIntro(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 	var extraSentences []string
-	if snapshot.LanguageBank != nil {
+	if p.IsExternalPartner {
+		p.Paragraphs, extraSentences = buildPartnerCleanParagraphs(snapshot.LanguageBank, sentences, p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
+		p.FAQ = buildLocalizedPartnerFAQs(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
+		p.PartnerSVGIcon = buildPartnerInlineSVGIcon(p.Brand, p.Hash)
+	} else if snapshot.LanguageBank != nil {
 		if ld, ok := snapshot.LanguageBank.languages[p.Language]; ok {
 			extraSentences = ld.sentences
 		}

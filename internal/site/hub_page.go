@@ -178,7 +178,7 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 		filterLang = "*"
 	}
 	page := buildHubPage(req.Scheme, req.Host, req.NormalizedPath, lang, filterLang, hash, brand, date, now, cfg, legacy, snapshot, images, recommendTier, recommendFiltered, partnerHost)
-	page.SuppressCanonical = req.SuppressCanonical
+	page.SuppressCanonical = page.SuppressCanonical || req.SuppressCanonical
 	if page.SuppressCanonical {
 		page.Alternates = nil
 	}
@@ -223,6 +223,9 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 		pHost = partnerHost[0]
 	}
 	p.IsExternalPartner = pHost != "" && !isTestOrInternalHost(pHost)
+	if p.IsExternalPartner {
+		p.SuppressCanonical = true
+	}
 	if !p.IsExternalPartner {
 		for _, language := range []string{"en", "th", "id", "vn", "pt", "x-default"} {
 			target := language
@@ -522,8 +525,12 @@ func hubJSONLD(p *HubPage) {
 		if pubISO == "" {
 			pubISO = p.NavigationDate
 		}
+		articleObj := map[string]any{"@context": "https://schema.org", "@type": "Article", "headline": p.Title, "inLanguage": htmlLanguage(p.Language), "description": p.Description, "datePublished": pubISO, "dateModified": pubISO}
+		if !p.SuppressCanonical && p.CanonicalHref != "" {
+			articleObj["mainEntityOfPage"] = p.CanonicalHref
+		}
 		nodes := []any{
-			map[string]any{"@context": "https://schema.org", "@type": "Article", "headline": p.Title, "inLanguage": htmlLanguage(p.Language), "mainEntityOfPage": p.CanonicalHref, "description": p.Description, "datePublished": pubISO, "dateModified": pubISO},
+			articleObj,
 			map[string]any{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": crumbs},
 		}
 		if len(faq) > 0 {

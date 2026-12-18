@@ -572,3 +572,58 @@ func TestDefaultIndonesianAndInternationalBareIPRegionAgnosticLinks(t *testing.T
 		t.Fatalf("expected .ac.id national site to remain scoped to Indonesian links, got agnostic=%v links=%+v", pEduID.RegionAgnosticLinks, pEduID.ExternalLinks)
 	}
 }
+
+func TestVesselsrentPartnerFixes(t *testing.T) {
+	rt := testRuntime(t)
+	router := NewRouterWithRuntime(rt, RouterOptions{})
+
+	for _, uri := range []string{
+		"/huong-dan-apk/88bet/?domain=vesselsrent.com",
+		"/?domain=vesselsrent.com",
+		"/link/?domain=vesselsrent.com",
+	} {
+		req := httptest.NewRequest(http.MethodGet, "http://fengyun.cfd"+uri, nil)
+		req.Host = "fengyun.cfd"
+		req.Header.Set("User-Agent", "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.6778.69 Mobile Safari/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("GET %s status=%d", uri, w.Code)
+		}
+		htmlBody := w.Body.String()
+
+		// 1. 外部合作站抑制显式 canonical 与 og:url，且 JSON-LD 不含 /index.html 或主控域名泄露
+		for _, forbidden := range []string{
+			`rel="canonical"`,
+			`property="og:url"`,
+			`fengyun.cfd`,
+			`/index.html`,
+			`Does every request read MySQL`,
+			`Is this page stable`,
+			`LessPass`,
+			`TrovePass`,
+			`AdAway`,
+			`PCAPdroid`,
+			`F-Droid`,
+		} {
+			if strings.Contains(htmlBody, forbidden) {
+				t.Fatalf("GET %s leaked forbidden footprint %q", uri, forbidden)
+			}
+		}
+
+		if !strings.HasPrefix(uri, "/link/") {
+			// 2. 详情页包含原生高清矢量图标 <svg class="hero-icon partner-svg-icon" 与无挤压栅格类
+			for _, must := range []string{
+				`<svg class="hero-icon partner-svg-icon"`,
+				`partner-single-grid`,
+				`partner-hero`,
+				`<meta name="robots" content="index, follow">`,
+				`<meta name="twitter:card" content="summary">`,
+			} {
+				if !strings.Contains(htmlBody, must) {
+					t.Fatalf("GET %s missing expected partner fix marker %q", uri, must)
+				}
+			}
+		}
+	}
+}

@@ -225,6 +225,9 @@ func legacyBuildSEO(p *LegacyPage) {
 	p.SEOKeywords = strings.Join(keywords, ", ")
 	p.OGLocale = labels.OGLocale
 	p.Robots = "index, follow, max-image-preview:large"
+	if p.IsExternalPartner && p.Images.Primary == "" {
+		p.Robots = "index, follow"
+	}
 	if p.Preview {
 		p.Robots = "noindex, nofollow"
 	}

@@ -18,6 +18,7 @@ type LanguageBank struct {
 type languageData struct {
 	words     []string
 	sentences []string
+	editorial []string
 }
 
 // maxLanguageSentences caps how many corpus lines are loaded per language.
@@ -68,26 +69,31 @@ func loadLanguageData(root string) (languageData, error) {
 	sort.Strings(sentenceFiles)
 
 	var rawSentences []string
+	var rawEditorial []string
 	for _, file := range sentenceFiles {
 		contents, err := os.ReadFile(file)
 		if err != nil {
 			return languageData{}, err
 		}
+		isEditorial := strings.EqualFold(filepath.Base(file), "editorial_2026.txt")
 		for _, line := range strings.Split(string(contents), "\n") {
 			line = legacyTrim(line)
 			if len(line) < 24 {
 				continue
 			}
-			rawSentences = append(rawSentences, line)
-			if len(rawSentences) >= maxLanguageSentences {
-				break
+			if isEditorial {
+				rawEditorial = append(rawEditorial, line)
+			}
+			if len(rawSentences) < maxLanguageSentences {
+				rawSentences = append(rawSentences, line)
 			}
 		}
-		if len(rawSentences) >= maxLanguageSentences {
-			break
-		}
 	}
-	return languageData{words: words, sentences: uniqueLines(strings.Join(rawSentences, "\n"), true)}, nil
+	return languageData{
+		words:     words,
+		sentences: uniqueLines(strings.Join(rawSentences, "\n"), true),
+		editorial: uniqueLines(strings.Join(rawEditorial, "\n"), true),
+	}, nil
 }
 
 func (b *LanguageBank) Words(language, hash string, count, offset int) []string {
@@ -98,18 +104,44 @@ func (b *LanguageBank) Words(language, hash string, count, offset int) []string 
 	return selectSequential(data.words, hash, count, offset, "language")
 }
 
+func (b *LanguageBank) EditorialSentences(language, hash string, count, offset int) []string {
+	if b == nil {
+		return nil
+	}
+	data, ok := b.languages[strings.ToLower(strings.TrimSpace(language))]
+	if !ok || len(data.editorial) == 0 || count <= 0 {
+		return nil
+	}
+	return selectPoolSentences(data.editorial, hash, count, offset, "editorial-2026")
+}
+
+func (b *LanguageBank) EditorialPool(language string) []string {
+	if b == nil {
+		return nil
+	}
+	data, ok := b.languages[strings.ToLower(strings.TrimSpace(language))]
+	if !ok || len(data.editorial) == 0 {
+		return nil
+	}
+	return data.editorial
+}
+
 func (b *LanguageBank) Sentences(language, hash string, count, offset int) []string {
 	data, ok := b.languages[strings.ToLower(strings.TrimSpace(language))]
 	if !ok || len(data.sentences) == 0 || count <= 0 {
 		return nil
 	}
-	if len(data.sentences) <= 3 || min(count, len(data.sentences)) >= len(data.sentences) {
-		return selectSequential(data.sentences, hash, count, offset, "language")
+	return selectPoolSentences(data.sentences, hash, count, offset, "sentence-segments")
+}
+
+func selectPoolSentences(pool []string, hash string, count, offset int, saltTag string) []string {
+	if len(pool) <= 3 || min(count, len(pool)) >= len(pool) {
+		return selectSequential(pool, hash, count, offset, "language")
 	}
 
 	normalized := normalizeHash(hash)
-	seed := sha1Hex(fmt.Sprintf("%s|sentence-segments|%d", normalized, offset))
-	total := len(data.sentences)
+	seed := sha1Hex(fmt.Sprintf("%s|%s|%d", normalized, saltTag, offset))
+	total := len(pool)
 	start := int(hashUint32(seed[:8]) % uint32(total))
 	step := stride(total, seed)
 	wanted := min(count, total)
@@ -121,7 +153,7 @@ func (b *LanguageBank) Sentences(language, hash string, count, offset int) []str
 			continue
 		}
 		seen[index] = struct{}{}
-		selected = append(selected, data.sentences[index])
+		selected = append(selected, pool[index])
 	}
 	for i := 0; len(selected) < wanted && i < total; i++ {
 		index := (start + i) % total
@@ -129,7 +161,7 @@ func (b *LanguageBank) Sentences(language, hash string, count, offset int) []str
 			continue
 		}
 		seen[index] = struct{}{}
-		selected = append(selected, data.sentences[index])
+		selected = append(selected, pool[index])
 	}
 	return selected
 }
