@@ -106,7 +106,8 @@ func isPassthroughProtocolRequest(r *http.Request) bool {
 	path := strings.ToLower(strings.TrimSpace(r.URL.Path))
 	switch path {
 	case "/ads.txt", "/app-ads.txt", "/llms.txt", "/llms-full.txt", "/humans.txt",
-		"/security.txt", "/.well-known/security.txt", "/favicon.ico", "/favicon.png",
+		"/security.txt", "/.well-known/security.txt", "/.well-known/assetlinks.json",
+		"/.well-known/apple-app-site-association", "/favicon.ico", "/favicon.png",
 		"/apple-touch-icon.png", "/apple-touch-icon-precomposed.png", "/manifest.json",
 		"/wlwmanifest.xml", "/wp-login.php", "/wp-cron.php", "/xmlrpc.php":
 		return true
@@ -166,6 +167,13 @@ func parsePageTemplates() *template.Template {
 func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 	renderer := pageRenderer{templates: parsePageTemplates()}
 	partnerTracker := newPartnerDomainTracker()
+	pageCache := newPublicPageCache()
+	metrics := newSpiderMetrics()
+	if runtime != nil {
+		runtime.RegisterReloadHook(func(*Snapshot) {
+			pageCache.Purge()
+		})
+	}
 	router := gin.New()
 	router.RedirectTrailingSlash = false
 	router.RedirectFixedPath = false
@@ -193,7 +201,11 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		router.Static("/assets", opts.AssetRoot)
 	}
 	if opts.Admin != nil {
-		if err := RegisterAdminRoutes(router, runtime, *opts.Admin); err != nil {
+		adminOpts := *opts.Admin
+		adminOpts.spiderStatsHandler = func(c *gin.Context) {
+			adminOK(c, metrics.Summary(pageCache, partnerTracker))
+		}
+		if err := RegisterAdminRoutes(router, runtime, adminOpts); err != nil {
 			panic(err)
 		}
 	}
@@ -268,22 +280,68 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 				return
 			}
 		}
+		nowUTC := time.Now().UTC()
+		reqDomain := legacyQuery(raw)["domain"]
+		clientIP := c.ClientIP()
+		isVerifiedBot := true
 		if opts.SearchBotOnly {
-			// 页面内容随 UA 变化，告知中间缓存按 UA 区分；同时禁止下游合作站本地缓存插件缓存蜘蛛 HTML 防止对真人泄密
+			// 页面内容随 UA 变化，同时禁止下游合作站本地缓存插件缓存蜘蛛 HTML 防止对真人泄密
 			c.Header("Vary", "User-Agent")
-			if !isVerifiedSearchBotRequest(c.Request, c.ClientIP()) || isPassthroughProtocolRequest(c.Request) {
+			isVerifiedBot = isVerifiedSearchBotRequest(c.Request, clientIP)
+			if !isVerifiedBot || isPassthroughProtocolRequest(c.Request) {
+				metrics.RecordFilteredHuman(reqDomain, nowUTC)
 				c.Data(http.StatusOK, "text/html; charset=utf-8", nil)
 				return
 			}
 			c.Header("Cache-Control", "private, no-store, no-cache, must-revalidate")
 			c.Header("Pragma", "no-cache")
-			c.Header("CDN-Cache-Control", "public, max-age=21600")
+			cdnCtrl := cdnCacheControlHeader(nowUTC, runtime)
+			c.Header("CDN-Cache-Control", cdnCtrl)
+			c.Header("Cloudflare-CDN-Cache-Control", cdnCtrl)
 		}
 		s := runtime.Snapshot()
 		if s == nil {
 			c.Status(503)
 			return
 		}
+		activePartners, activeSources, partnerBotHits, dormantPartners := partnerTracker.ObserveRequest(reqDomain, c.Request.Host, isVerifiedBot, nowUTC)
+		useFeed := recommendationFeedEnabled(c.Request) && opts.RecommendationFeed != nil
+		windowTag := currentCacheWindowTag(nowUTC, runtime, s.Revision)
+		var cacheKey string
+		if !useFeed {
+			cacheKey = buildPublicPageCacheKey(c.Request, clientIP)
+			if hit, ok := pageCache.Get(cacheKey, windowTag); ok {
+				isHubHit := strings.Contains(strings.ToLower(raw), "link")
+				metrics.RecordVerifiedBot(c.Request.UserAgent(), reqDomain, isHubHit, true, nowUTC)
+				if opts.SearchBotOnly && hit.lastModified != "" {
+					c.Header("Last-Modified", hit.lastModified)
+				}
+				c.Header("X-Runtime-Revision", hit.revisionStr)
+				c.Header("X-Page-Cache", "HIT")
+				c.Header("Content-Type", "text/html; charset=utf-8")
+				if clientAcceptsGzip(c.Request) && len(hit.gzipHTML) > 0 {
+					if opts.SearchBotOnly {
+						c.Header("Vary", "User-Agent, Accept-Encoding")
+					} else {
+						c.Header("Vary", "Accept-Encoding")
+					}
+					c.Header("Content-Encoding", "gzip")
+					c.Header("Content-Length", strconv.Itoa(len(hit.gzipHTML)))
+					c.Status(http.StatusOK)
+					if c.Request.Method != http.MethodHead {
+						_, _ = c.Writer.Write(hit.gzipHTML)
+					}
+					return
+				}
+				c.Header("Content-Length", strconv.Itoa(len(hit.rawHTML)))
+				c.Status(http.StatusOK)
+				if c.Request.Method != http.MethodHead {
+					_, _ = c.Writer.Write(hit.rawHTML)
+				}
+				return
+			}
+		}
+
 		cfg := s.ConfigForHost(legacyRequestHosts(c.Request))
 		snapshot := publicSnapshot(s, cfg)
 		snapshot.LocalImageFiles = s.LocalImageFiles
@@ -291,11 +349,68 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		snapshot.ShowListPanel = cfg.ShowListPanel
 		snapshot.ShowSubdomainPanel = cfg.ShowSubdomainPanel
 		snapshot.ShowExternalPanel = cfg.ShowExternalPanel
-		reqDomain := c.Request.URL.Query().Get("domain")
-		snapshot.ActivePartnerDomains, snapshot.ActivePartnerList = partnerTracker.ObserveAndSnapshot(reqDomain, c.Request.Host, time.Now().UTC())
+		snapshot.ActivePartnerDomains = activePartners
+		snapshot.ActivePartnerList = activeSources
+		snapshot.PartnerBotHits = partnerBotHits
+		snapshot.DormantPartners = dormantPartners
+		revStr := strconv.FormatUint(s.Revision, 10)
+
+		writeAndCachePage := func(templateName string, data any, lastMod string, isHub bool) {
+			var body bytes.Buffer
+			body.Grow(24576)
+			if err := renderer.templates.ExecuteTemplate(&body, templateName, data); err != nil {
+				log.Printf("render %s: %v", templateName, err)
+				c.AbortWithStatus(http.StatusInternalServerError)
+				return
+			}
+			rawBytes := make([]byte, body.Len())
+			copy(rawBytes, body.Bytes())
+			var gzBytes []byte
+			if !useFeed && cacheKey != "" {
+				gzBytes = compressGzipFast(rawBytes)
+				pageCache.Put(&cachedRenderedPage{
+					key:          cacheKey,
+					windowTag:    windowTag,
+					rawHTML:      rawBytes,
+					gzipHTML:     gzBytes,
+					lastModified: lastMod,
+					revisionStr:  revStr,
+				})
+				c.Header("X-Page-Cache", "MISS")
+			}
+			metrics.RecordVerifiedBot(c.Request.UserAgent(), reqDomain, isHub, false, nowUTC)
+			if opts.SearchBotOnly && lastMod != "" {
+				c.Header("Last-Modified", lastMod)
+			}
+			c.Header("X-Runtime-Revision", revStr)
+			c.Header("Content-Type", "text/html; charset=utf-8")
+			if clientAcceptsGzip(c.Request) {
+				if len(gzBytes) == 0 {
+					gzBytes = compressGzipFast(rawBytes)
+				}
+				if opts.SearchBotOnly {
+					c.Header("Vary", "User-Agent, Accept-Encoding")
+				} else {
+					c.Header("Vary", "Accept-Encoding")
+				}
+				c.Header("Content-Encoding", "gzip")
+				c.Header("Content-Length", strconv.Itoa(len(gzBytes)))
+				c.Status(http.StatusOK)
+				if c.Request.Method != http.MethodHead {
+					_, _ = c.Writer.Write(gzBytes)
+				}
+				return
+			}
+			c.Header("Content-Length", strconv.Itoa(len(rawBytes)))
+			c.Status(http.StatusOK)
+			if c.Request.Method != http.MethodHead {
+				_, _ = c.Writer.Write(rawBytes)
+			}
+		}
+
 		hubPage, hubErr := BuildHubPage(c.Request, cfg, snapshot, s.Hub)
 		if hubErr == nil {
-			if recommendationFeedEnabled(c.Request) && opts.RecommendationFeed != nil {
+			if useFeed {
 				fragment, feedErr := opts.RecommendationFeed.Fetch(c.Request.Context(), hubPage.Domain, recommendationRequestPath(c.Request))
 				if feedErr != nil {
 					log.Printf("hub recommendation feed skipped: %v", feedErr)
@@ -304,11 +419,11 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 					hubPage.RecommendedHTML = fragment
 				}
 			}
+			lastMod := ""
 			if opts.SearchBotOnly {
-				c.Header("Last-Modified", honestPageTimestamp(time.Now().UTC(), hubPage.Hash, hubPage.Path, hubPage.RequestedDate).Format(http.TimeFormat))
+				lastMod = honestPageTimestamp(nowUTC, hubPage.Hash, hubPage.Path, hubPage.RequestedDate).Format(http.TimeFormat)
 			}
-			c.Header("X-Runtime-Revision", strconv.FormatUint(s.Revision, 10))
-			renderer.render(c, "hub.html", hubPage)
+			writeAndCachePage("hub.html", hubPage, lastMod, true)
 			return
 		}
 		if !errors.Is(hubErr, ErrNotHubRoute) {
@@ -322,7 +437,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 			c.Status(500)
 			return
 		}
-		if recommendationFeedEnabled(c.Request) && opts.RecommendationFeed != nil {
+		if useFeed {
 			fragment, feedErr := opts.RecommendationFeed.Fetch(c.Request.Context(), page.Host, recommendationRequestPath(c.Request))
 			if feedErr != nil {
 				log.Printf("recommendation feed skipped: %v", feedErr)
@@ -331,11 +446,11 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 				page.RecommendedHTML = fragment
 			}
 		}
+		lastMod := ""
 		if opts.SearchBotOnly {
-			c.Header("Last-Modified", honestPageTimestamp(time.Now().UTC(), page.Hash, page.NormalizedPath, "").Format(http.TimeFormat))
+			lastMod = honestPageTimestamp(nowUTC, page.Hash, page.NormalizedPath, "").Format(http.TimeFormat)
 		}
-		c.Header("X-Runtime-Revision", strconv.FormatUint(s.Revision, 10))
-		renderer.render(c, "legacy.html", page)
+		writeAndCachePage("legacy.html", page, lastMod, false)
 	}
 	// Gin matches decoded URL.Path. The shared dispatcher rechecks the raw
 	// PHP path without rewriting the request or entering admin/static routes.

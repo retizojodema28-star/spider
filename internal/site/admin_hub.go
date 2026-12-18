@@ -12,7 +12,7 @@ import (
 
 func (a *adminServer) hubSettings(c *gin.Context) {
 	if c.Request.Method == "GET" {
-		adminOK(c, a.runtime.Snapshot().Hub.Config)
+		adminOK(c, a.runtime.AdminSnapshot(c.Request.Context()).Hub.Config)
 		return
 	}
 	var patch map[string]json.RawMessage
@@ -98,7 +98,7 @@ func (a *adminServer) hubDomains(c *gin.Context) {
 			adminError(c, 422, err.Error())
 			return
 		}
-		prefixes := a.runtime.Snapshot().Hub.Subdomains[domain]
+		prefixes := a.runtime.AdminSnapshot(c.Request.Context()).Hub.Subdomains[domain]
 		if prefixes == nil {
 			prefixes = []string{}
 		}
@@ -118,7 +118,7 @@ func (a *adminServer) hubDomains(c *gin.Context) {
 		adminError(c, 422, err.Error())
 		return
 	}
-	cfg := a.runtime.Snapshot().Hub.Config
+	cfg := a.runtime.AdminSnapshot(c.Request.Context()).Hub.Config
 	if b.DSL == "" {
 		b.DSL = cfg.SubdomainDSL
 	}

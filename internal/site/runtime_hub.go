@@ -105,6 +105,9 @@ func loadRuntimeHub(tx *gorm.DB, links []SiteLink) (HubSnapshot, error) {
 				}
 			}
 			row.RecommendTier = normalizedRecommendTier(row.RecommendTier)
+			if isExcludedFreePlatformLink(row.Domain, row.TargetURL) {
+				row.Enabled = false
+			}
 			hub.ExternalRecords[int(rec.ID)] = row
 			if lang := payloadLanguage(rec.Payload); lang != "" {
 				hub.RecordLanguages[int(rec.ID)] = lang
@@ -124,7 +127,8 @@ func loadRuntimeHub(tx *gorm.DB, links []SiteLink) (HubSnapshot, error) {
 		if !ok || l.Kind != "external" {
 			continue
 		}
-		hub.ExternalRecords[int(rec.ID)] = HubExternalRecord{ID: int(rec.ID), Domain: l.Domain, AnchorText: l.AnchorText, TargetURL: l.TargetURL, RecommendTier: l.RecommendTier, Weight: l.Weight, Enabled: l.Enabled}
+		enabled := l.Enabled && !isExcludedFreePlatformLink(l.Domain, l.TargetURL)
+		hub.ExternalRecords[int(rec.ID)] = HubExternalRecord{ID: int(rec.ID), Domain: l.Domain, AnchorText: l.AnchorText, TargetURL: l.TargetURL, RecommendTier: l.RecommendTier, Weight: l.Weight, Enabled: enabled}
 		hub.RecordLanguages[int(rec.ID)] = l.Language
 		hub.RecordRemarks[int(rec.ID)] = l.Remark
 	}

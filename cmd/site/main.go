@@ -66,11 +66,26 @@ func run() error {
 	if err := site.BootstrapAdminFromEnv(initCtx, db); err != nil {
 		return err
 	}
+	scheduledReloadOnly, err := strconv.ParseBool(env("SCHEDULED_RELOAD_ONLY", "false"))
+	if err != nil {
+		return fmt.Errorf("SCHEDULED_RELOAD_ONLY must be true or false: %w", err)
+	}
+	reloadHours, err := site.ParseReloadHours(env("RELOAD_HOURS", "0,12"))
+	if err != nil {
+		return err
+	}
+	reloadLoc, err := site.ParseReloadTimezone(env("RELOAD_TZ", "UTC+7"))
+	if err != nil {
+		return err
+	}
 	runtime, err := site.NewRuntime(initCtx, db, site.RuntimeOptions{
-		LanguageRoot: env("LANGUAGE_DATA_DIR", "data/lan"),
-		AssetRoot:    env("ASSET_DIR", "assets"),
-		Languages:    strings.Split(env("LANGUAGES", "vn,id,pt"), ","),
-		OnError:      func(err error) { log.Errorf("runtime refresh failed (previous snapshot retained): %v", err) },
+		LanguageRoot:         env("LANGUAGE_DATA_DIR", "data/lan"),
+		AssetRoot:            env("ASSET_DIR", "assets"),
+		Languages:            strings.Split(env("LANGUAGES", "vn,id,pt"), ","),
+		DeferAdminReload:     scheduledReloadOnly,
+		ScheduledReloadHours: reloadHours,
+		ReloadLocation:       reloadLoc,
+		OnError:              func(err error) { log.Errorf("runtime refresh failed (previous snapshot retained): %v", err) },
 	})
 	if err != nil {
 		return err
@@ -98,7 +113,7 @@ func run() error {
 	go func() { defer close(runtimeDone); _ = runtime.Run(ctx) }()
 	serveErr := make(chan error, 1)
 	go func() { serveErr <- server.ListenAndServe() }()
-	log.Infof("site ready on %s; runtime revision %d", server.Addr, runtime.Snapshot().Revision)
+	log.Infof("site ready on %s; runtime revision %d (scheduled_reload_only=%v, next_reload=%s)", server.Addr, runtime.Snapshot().Revision, runtime.DeferAdminReload(), runtime.NextScheduledReload(time.Now()).Format(time.RFC3339))
 	select {
 	case err := <-serveErr:
 		stop()

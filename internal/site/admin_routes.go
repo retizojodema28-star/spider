@@ -102,6 +102,15 @@ func RegisterAdminRoutes(router *gin.Engine, runtime *Runtime, opts AdminOptions
 	protected.POST("/api/lan/persist/jobs/:id/retry", a.retry)
 	protected.GET("/lan/status", a.jobs)
 	protected.POST("/lan/refresh", a.enqueue)
+	protected.GET("/api/runtime/schedule", a.runtimeSchedule)
+	protected.POST("/api/runtime/reload", a.forceRuntimeReload)
+	if opts.spiderStatsHandler != nil {
+		protected.GET("/api/stats/spiders", opts.spiderStatsHandler)
+	} else {
+		protected.GET("/api/stats/spiders", func(c *gin.Context) {
+			adminOK(c, gin.H{"verified_bot_hits": 0})
+		})
+	}
 	return nil
 }
 
@@ -123,6 +132,11 @@ func (a *adminServer) commit(c *gin.Context, change func(*gorm.DB) error) bool {
 		}
 		return false
 	}
+	if a.runtime.DeferAdminReload() {
+		c.Header("X-Runtime-Reload", "scheduled")
+		c.Header("X-Runtime-Next-Reload", a.runtime.NextScheduledReload(a.runtime.now()).Format(time.RFC3339))
+		return true
+	}
 	if err := a.runtime.Reload(c.Request.Context()); err != nil {
 		// The write is committed; do not claim failure and invite a duplicate retry.
 		c.Header("X-Runtime-Reload", "pending")
@@ -133,13 +147,56 @@ func (a *adminServer) commit(c *gin.Context, change func(*gorm.DB) error) bool {
 	return true
 }
 
+func (a *adminServer) runtimeSchedule(c *gin.Context) {
+	activeRev := uint64(0)
+	var loadedAt time.Time
+	if s := a.runtime.Snapshot(); s != nil {
+		activeRev = s.Revision
+		loadedAt = s.LoadedAt
+	}
+	dbRev := activeRev
+	var rev RuntimeRevision
+	if err := a.runtime.db.WithContext(c.Request.Context()).First(&rev, 1).Error; err == nil {
+		dbRev = rev.Revision
+	}
+	nextReload := a.runtime.NextScheduledReload(a.runtime.now())
+	adminOK(c, gin.H{
+		"scheduled_reload_only": a.runtime.DeferAdminReload(),
+		"active_revision":       activeRev,
+		"db_revision":           dbRev,
+		"pending_changes":       dbRev > activeRev,
+		"loaded_at":             loadedAt.Format(time.RFC3339),
+		"next_scheduled_reload": nextReload.Format(time.RFC3339),
+		"reload_hours":          a.runtime.opts.ScheduledReloadHours,
+		"timezone":              a.runtime.ReloadLocation().String(),
+	})
+}
+
+func (a *adminServer) forceRuntimeReload(c *gin.Context) {
+	if err := a.runtime.Reload(c.Request.Context()); err != nil {
+		adminError(c, 503, "runtime reload failed")
+		return
+	}
+	s := a.runtime.Snapshot()
+	rev := uint64(0)
+	if s != nil {
+		rev = s.Revision
+	}
+	c.Header("X-Runtime-Reload", "reloaded")
+	adminOK(c, gin.H{
+		"reloaded":              true,
+		"active_revision":       rev,
+		"next_scheduled_reload": a.runtime.NextScheduledReload(a.runtime.now()).Format(time.RFC3339),
+	})
+}
+
 func adminConfig(cfg SiteConfig) gin.H {
 	return gin.H{"site_key": cfg.SiteKey, "site_name": cfg.DisplayName, "default_lang": cfg.DefaultLanguage, "route_prefix": cfg.RoutePrefix, "download_base_url": cfg.DownloadBaseURL, "image_base_url": cfg.ImageBasePath, "main_page_external_link_limit": cfg.ExternalLinkLimit, "show_list_panel": cfg.ShowListPanel, "show_subdomain_panel": cfg.ShowSubdomainPanel, "show_external_panel": cfg.ShowExternalPanel, "max_related_links": cfg.MaxRelatedLinks}
 }
 
 func (a *adminServer) settings(c *gin.Context) {
 	if c.Request.Method == "GET" {
-		s := a.runtime.Snapshot()
+		s := a.runtime.AdminSnapshot(c.Request.Context())
 		key := c.DefaultQuery("site_key", "default")
 		if err := a.runtime.validSite(key); err != nil {
 			adminError(c, 422, err.Error())
@@ -242,7 +299,7 @@ func (a *adminServer) settings(c *gin.Context) {
 	if !a.commit(c, func(tx *gorm.DB) error {
 		err := tx.Where("site_key = ?", b.SiteKey).First(&cfg).Error
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			cfg = a.runtime.Snapshot().Config
+			cfg = a.runtime.AdminSnapshot(c.Request.Context()).Config
 			cfg.ID = 0
 			cfg.SiteKey = b.SiteKey
 			if e := tx.Create(&cfg).Error; e != nil {
@@ -297,7 +354,7 @@ func (a *adminServer) bindings(c *gin.Context) {
 	image := strings.Contains(c.FullPath(), "image")
 	list := func() []gin.H {
 		rows := []gin.H{}
-		s := a.runtime.Snapshot()
+		s := a.runtime.AdminSnapshot(c.Request.Context())
 		if image {
 			for _, b := range s.ImageBindings {
 				rows = append(rows, gin.H{"id": b.ID, "domain": b.Domain, "site_key": b.SiteKey, "image_base_url": b.ImageBasePath, "remark": b.Remark})

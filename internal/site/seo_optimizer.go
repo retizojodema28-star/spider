@@ -361,14 +361,10 @@ func isHighAuthorityPartnerHost(host string) bool {
 
 func isHighPrioritySprintTarget(remark, targetDomain, targetURL string) bool {
 	rem := strings.ToLower(remark)
-	if strings.Contains(rem, "stage=traction_sprint") ||
+	return strings.Contains(rem, "stage=traction_sprint") ||
 		strings.Contains(rem, "stage=cliff_rescue") ||
 		strings.Contains(rem, "stage=first_week_trial") ||
-		strings.Contains(rem, "stage=ramp_up_21d") {
-		return true
-	}
-	tHost := strings.ToLower(targetHostForRamp(targetDomain, targetURL))
-	return strings.HasSuffix(tHost, ".pages.dev") || strings.HasSuffix(tHost, ".web.app")
+		strings.Contains(rem, "stage=ramp_up_21d")
 }
 
 func isBrandNewLaunchTarget(baseWeight int, remark string) bool {
@@ -550,10 +546,22 @@ func localizedEditorialBridge(lang, brand, anchor, pageHash string, slot int) (p
 }
 
 var topicSiloPrefixes = map[string][]string{
-	"id": {"panduan-apk", "ulasan-fitur", "info-rilis", "akses-seluler", "katalog-resmi", "pusat-bantuan"},
-	"vn": {"huong-dan-apk", "danh-gia-ban-moi", "thong-tin-phien-ban", "truy-cap-nhanh", "danh-muc-ung-dung", "ho-tro-cai-dat"},
-	"pt": {"guia-apk", "analise-mobile", "notas-versao", "acesso-rapido", "catalogo-android", "central-suporte"},
-	"en": {"apk-guide", "feature-review", "release-notes", "mobile-access", "app-directory", "support-hub"},
+	"id": {
+		"download-apk", "aplikasi-apk", "daftar-apk", "login-apk", "apk-resmi", "unduh-apk",
+		"panduan-apk", "ulasan-fitur", "info-rilis", "akses-seluler", "katalog-resmi", "pusat-bantuan",
+	},
+	"vn": {
+		"tai-apk", "ung-dung-apk", "dang-nhap-apk", "apk-chinh-thuc", "tai-game-apk", "ban-moi-apk",
+		"huong-dan-apk", "danh-gia-ban-moi", "thong-tin-phien-ban", "truy-cap-nhanh", "danh-muc-ung-dung", "ho-tro-cai-dat",
+	},
+	"pt": {
+		"baixar-apk", "aplicativo-apk", "apk-oficial", "entrar-apk", "jogos-apk",
+		"guia-apk", "analise-mobile", "notas-versao", "acesso-rapido", "catalogo-android", "central-suporte",
+	},
+	"en": {
+		"download-apk", "android-apk", "official-apk", "mobile-apk",
+		"apk-guide", "feature-review", "release-notes", "mobile-access", "app-directory", "support-hub",
+	},
 }
 
 func isVirtualTopicSiloPath(p string) bool {
@@ -572,77 +580,14 @@ func isVirtualTopicSiloPath(p string) bool {
 	return false
 }
 
-// buildPartnerTopicSiloLinks 为外部合作站构建纯蜘蛛可见的 2 层专题导读 + “每日新期号专题文章入口”：
-// - 老页面自身正文、日期和已挂外链永久焊死不变；但底部导读栏会自动提供 2 条当日新期号专题页 + 1 条昨日新期号专题页（如 /panduan-apk/edisi-20261217-1），
-//   引导每日回访老页面的 Googlebot 顺着新文章入口第一时间抓到当天/近期刚上线的新站点（600 权重皇冠站），完美实现“靠新增文章上新链、老文章永不撤旧链”！
-// - 一旦进入第 2 层专题页或期号页，只链回 4 个一级固定总入口，严格封顶 2 层深度，绝不造成无限爬虫陷阱。
+// buildPartnerTopicSiloLinks 保持函数签名兼容，底层统一升级为三层金字塔页库（100,000 / 500,000 页）与子目录前缀不断链引擎。
 func buildPartnerTopicSiloLinks(host, entryHost, currentPath, routePrefix, lang, brand, pageHash string, keywords []string, now ...time.Time) []LegacyLink {
-	if host == "" || host == entryHost || isTestOrInternalHost(host) {
-		return nil
-	}
-	nowUTC := time.Now().UTC()
+	var nowUTC time.Time
 	if len(now) > 0 && !now[0].IsZero() {
 		nowUTC = now[0].UTC()
 	}
-	prefixes := topicSiloPrefixes[lang]
-	if len(prefixes) == 0 {
-		prefixes = topicSiloPrefixes["en"]
-	}
-	_, _, isEdition := parseEditionDateFromPath(currentPath)
-	inSecondLayer := isEdition || isVirtualTopicSiloPath(currentPath)
-	out := make([]LegacyLink, 0, 6)
-	seenPath := map[string]bool{}
-	if inSecondLayer {
-		for i := 0; i < 4; i++ {
-			pref := prefixes[i%len(prefixes)]
-			targetPath := ApplyLegacyPrefix("/"+pref+"/", routePrefix)
-			if seenPath[targetPath] {
-				continue
-			}
-			seenPath[targetPath] = true
-			out = append(out, LegacyLink{Title: localizedTopicTitle(lang, pref, brand, true), Path: targetPath})
-		}
-		return out
-	}
-
-	// 1) 先放 3 条永久恒定的常青专题内页
-	for i := 0; i < 3; i++ {
-		pref := prefixes[i%len(prefixes)]
-		kw := brand
-		if len(keywords) > i+1 && legacyTrim(keywords[i+1]) != "" {
-			kw = legacyTrim(keywords[i+1])
-		}
-		targetPath := ApplyLegacyPrefix("/"+pref+"/"+legacySlug(kw)+"/", routePrefix)
-		if seenPath[targetPath] {
-			continue
-		}
-		seenPath[targetPath] = true
-		out = append(out, LegacyLink{Title: localizedTopicTitle(lang, pref, kw, false), Path: targetPath})
-	}
-
-	// 2) 自动伸出 2 条当日新期号文章 + 1 条昨日新期号文章引流梯子，专门承接每次新上线的皇冠站点！
-	edWord := editionSlugPrefix(lang)
-	todayCompact := nowUTC.Format("20060102")
-	todayISO := nowUTC.Format("2006-01-02")
-	yestCompact := nowUTC.AddDate(0, 0, -1).Format("20060102")
-	yestISO := nowUTC.AddDate(0, 0, -1).Format("2006-01-02")
-	editions := []struct {
-		pref, compact, iso string
-		slot               int
-	}{
-		{prefixes[0], todayCompact, todayISO, 1},
-		{prefixes[1%len(prefixes)], todayCompact, todayISO, 2},
-		{prefixes[2%len(prefixes)], yestCompact, yestISO, 1},
-	}
-	for _, ed := range editions {
-		targetPath := ApplyLegacyPrefix(fmt.Sprintf("/%s/%s-%s-%d", ed.pref, edWord, ed.compact, ed.slot), routePrefix)
-		if seenPath[targetPath] {
-			continue
-		}
-		seenPath[targetPath] = true
-		out = append(out, LegacyLink{Title: localizedEditionTitle(lang, brand, ed.iso, ed.slot), Path: targetPath})
-	}
-	return out
+	mountSubdir, _ := detectPartnerMountSubdir(currentPath)
+	return buildPartnerPyramidLinks(host, entryHost, currentPath, routePrefix, mountSubdir, lang, brand, pageHash, keywords, nil, 0, nowUTC)
 }
 
 func editionSlugPrefix(lang string) string {

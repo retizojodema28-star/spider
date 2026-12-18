@@ -127,3 +127,37 @@ go mod tidy -diff
 
 后台和 Worker 验收脚本只能指向独立的临时 Compose 实例，不能指向本地预览端口。
 
+
+
+## 10 亿级蜘蛛承载架构（零合作方改动版）运维配置
+
+### 1. 每日 12:00 / 00:00 定时发车环境变量
+生产容器（`deployments/docker/docker-compose.yaml`）默认启用：
+- `SCHEDULED_RELOAD_ONLY=true`：后台逐条或批量录入外链只入库排队，不重刷前台蜘蛛内存快照、不引发缓存雪崩；
+- `RELOAD_HOURS=0,12`：每天午夜 `00:00` 与中午 `12:00` 准点一次性发车切换前台内存快照并清空旧批次内存成品池；
+- `RELOAD_TZ=UTC+7`：业务发车时区；
+- 管理接口：
+  - `GET /admin/api/runtime/schedule`：查看当前生效版本号、数据库排队版本号及下一次发车时刻；
+  - `POST /admin/api/runtime/reload`：紧急手动立即发车刷新；
+  - `GET /admin/api/stats/spiders`：零磁盘 IO 实时查看谷歌移动/桌面蜘蛛量、内存成品页缓存命中率、Top 50 合作站与待唤醒沉睡合作站。
+
+### 2. Cloudflare 边缘两道关卡规则（非蜘蛛 0.005s 边缘直返 + 当日/当班缓存）
+合作方无需修改任何代码：
+1. **边缘直接返回空 200（拦截约 70% 非搜索引擎真人转发流量，零回源）**：
+   - 在 Cloudflare -> **Security -> WAF -> Custom rules**（或 **Workers Routes**）对公开页面（排除 `/admin*`、`/healthz`）匹配非搜索引擎 UA：
+     - 条件：`not http.request.uri.path starts_with "/admin" and not http.request.uri.path eq "/healthz" and not lower(http.user_agent) contains "googlebot" and not lower(http.user_agent) contains "google-inspectiontool" and not lower(http.user_agent) contains "adsbot-google" and not lower(http.user_agent) contains "googleother" and not lower(http.user_agent) contains "bingbot"`
+     - 动作（Worker / Custom Response）：直接返回 `HTTP 200` + 空正文（`Content-Type: text/html; charset=utf-8`），合作方 PHP/Nginx 收到 0 字节 `200` 后在 `0.005s` 内无缝回退展示合作站自身原页面。
+2. **蜘蛛请求边缘缓存对齐发车窗口（Cache Rules）**：
+   - 条件：上述匹配的搜索引擎蜘蛛请求；
+   - 动作：**Eligible for cache** -> **Origin Cache Control: On**（自动读取源站返回的 `Cloudflare-CDN-Cache-Control: public, max-age=<距下一个 12:00/00:00 秒数>`），到期准点自动刷新，无需每 30 分钟调 `purge_everything` 清全网缓存。
+
+### 3. 宿主机前置 TLS Nginx 长连接池（仅修改我方服务器，合作方零改动）
+宿主机 `/etc/nginx/conf.d/fengyun-cfd.conf` 建议同步配置内部 `upstream` 常驻长连接池指向本地容器端口 `127.0.0.1:18082`：
+```nginx
+upstream apk_spider_container {
+    server 127.0.0.1:18082;
+    keepalive 512;
+    keepalive_requests 100000;
+}
+```
+并在 `location /` 中启用 `proxy_http_version 1.1; proxy_set_header Connection ""; proxy_pass http://apk_spider_container;`。

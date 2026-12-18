@@ -323,7 +323,7 @@ func (a *adminServer) listLinks(c *gin.Context, collection string) {
 	match := func(key, l, d, text string, enabled bool) bool {
 		return key == site && (filterEnabled == nil || enabled == *filterEnabled) && (lang == "" || lang == l) && (domain == "" || domain == d) && (q == "" || strings.Contains(strings.ToLower(text), q))
 	}
-	s := a.runtime.Snapshot()
+	s := a.runtime.AdminSnapshot(c.Request.Context())
 	if collection == "internal-domain" {
 		rows := []InternalDomain{}
 		for _, d := range s.InternalDomains {

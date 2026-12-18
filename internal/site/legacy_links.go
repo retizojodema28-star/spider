@@ -37,9 +37,17 @@ func LegacySnapshotFromRuntimeForSite(s *Snapshot, siteKey string) LegacySnapsho
 	if siteKey == "" {
 		siteKey = "default"
 	}
-	out := LegacySnapshot{LanguageBank: s.Bank, Apps: s.Apps, DomainBindings: s.DomainBindings, ImageBindings: s.ImageBindings, LocalImageFiles: s.LocalImageFiles, HubEnabled: true, ExternalLinks: []LegacyManagedLink{}, MainExternalLinks: []LegacyManagedLink{}}
+	if s.legacyBySite != nil {
+		if cached, ok := s.legacyBySite.Load(siteKey); ok {
+			return cached.(LegacySnapshot)
+		}
+	}
+	out := LegacySnapshot{LanguageBank: s.Bank, Apps: s.Apps, DomainBindings: s.DomainBindings, ImageBindings: s.ImageBindings, LocalImageFiles: s.LocalImageFiles, HubEnabled: true, ExternalLinks: []LegacyManagedLink{}, MainExternalLinks: []LegacyManagedLink{}, InternalDomains: []LegacyManagedLink{}}
 	for _, l := range s.Links {
 		if l.SiteKey != siteKey {
+			continue
+		}
+		if (l.Kind == "external" || l.Kind == "main_page_external" || l.Kind == "main-external") && isExcludedFreePlatformLink(l.Domain, l.TargetURL) {
 			continue
 		}
 		out.Links = append(out.Links, l)
@@ -52,6 +60,7 @@ func LegacySnapshotFromRuntimeForSite(s *Snapshot, siteKey string) LegacySnapsho
 			}
 			row.PHPJSON = json.RawMessage(m.PHPJSON)
 		}
+		row.extHashCache = row.computeHashJSON(false)
 		switch l.Kind {
 		case "external":
 			out.ExternalLinks = append(out.ExternalLinks, row)
@@ -67,7 +76,12 @@ func LegacySnapshotFromRuntimeForSite(s *Snapshot, siteKey string) LegacySnapsho
 		if id == 0 {
 			id = d.ID // compatibility for pre-migration snapshots/old fixtures
 		}
-		out.InternalDomains = append(out.InternalDomains, LegacyManagedLink{ID: id, Domain: d.Domain, Title: d.Title, Path: d.Path, Language: d.Language, Category: d.Category, Weight: d.Weight, Enabled: d.Enabled, Remark: d.Remark})
+		dRow := LegacyManagedLink{ID: id, Domain: d.Domain, Title: d.Title, Path: d.Path, Language: d.Language, Category: d.Category, Weight: d.Weight, Enabled: d.Enabled, Remark: d.Remark}
+		dRow.intHashCache = dRow.computeHashJSON(true)
+		out.InternalDomains = append(out.InternalDomains, dRow)
+	}
+	if s.legacyBySite != nil && s.Bank != nil {
+		s.legacyBySite.Store(siteKey, out)
 	}
 	return out
 }
@@ -135,21 +149,23 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 		p.Navigation = append(p.Navigation, LegacyLink{Title: labels.Nav[key], Path: p.internalURL("/"+keyword+suffix+"/", true)})
 	}
 	p.ShowListPanel, p.ShowSubdomainPanel, p.ShowExternalPanel = s.ShowListPanel, s.ShowSubdomainPanel, s.ShowExternalPanel
-	internal, external, main := append([]LegacyManagedLink(nil), s.InternalDomains...), append([]LegacyManagedLink(nil), s.ExternalLinks...), append([]LegacyManagedLink(nil), s.MainExternalLinks...)
-	for _, link := range s.Links {
-		row := legacyManagedFromSite(link)
-		switch link.Kind {
-		case "internal_domain", "internal-domain":
-			if s.InternalDomains == nil {
-				internal = append(internal, row)
-			}
-		case "external":
-			if s.ExternalLinks == nil {
-				external = append(external, row)
-			}
-		case "main_page_external", "main-external":
-			if s.MainExternalLinks == nil {
-				main = append(main, row)
+	internal, external, main := s.InternalDomains, s.ExternalLinks, s.MainExternalLinks
+	if s.InternalDomains == nil || s.ExternalLinks == nil || s.MainExternalLinks == nil {
+		for _, link := range s.Links {
+			row := legacyManagedFromSite(link)
+			switch link.Kind {
+			case "internal_domain", "internal-domain":
+				if s.InternalDomains == nil {
+					internal = append(internal, row)
+				}
+			case "external":
+				if s.ExternalLinks == nil && !isExcludedFreePlatformLink(link.Domain, link.TargetURL) {
+					external = append(external, row)
+				}
+			case "main_page_external", "main-external":
+				if s.MainExternalLinks == nil && !isExcludedFreePlatformLink(link.Domain, link.TargetURL) {
+					main = append(main, row)
+				}
 			}
 		}
 	}
@@ -345,7 +361,7 @@ func legacyRootDomain(host string, hosts []string) string {
 func legacyExternalCandidatePool(rows []LegacyManagedLink, recommendTier int, recommendFiltered bool) []LegacyManagedLink {
 	out := make([]LegacyManagedLink, 0, len(rows))
 	for _, row := range rows {
-		if row.Enabled && row.TargetURL != "" && recommendTierMatches(row.RecommendTier, recommendTier, recommendFiltered) {
+		if row.Enabled && row.TargetURL != "" && !isExcludedFreePlatformLink(row.Domain, row.TargetURL) && recommendTierMatches(row.RecommendTier, recommendTier, recommendFiltered) {
 			out = append(out, row)
 		}
 	}
@@ -538,6 +554,16 @@ func legacySelectWeightedTargetsForPartnerContext(rows []LegacyManagedLink, page
 }
 
 func (l LegacyManagedLink) hashJSON(internal bool) []byte {
+	if internal && len(l.intHashCache) > 0 {
+		return l.intHashCache
+	}
+	if !internal && len(l.extHashCache) > 0 {
+		return l.extHashCache
+	}
+	return l.computeHashJSON(internal)
+}
+
+func (l LegacyManagedLink) computeHashJSON(internal bool) []byte {
 	if len(l.PHPJSON) > 0 {
 		var b bytes.Buffer
 		if json.Compact(&b, l.PHPJSON) == nil {

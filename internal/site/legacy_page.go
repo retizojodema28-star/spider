@@ -44,6 +44,8 @@ type LegacySnapshot struct {
 	Now                  time.Time // optional injected clock, UTC by default like PHP
 	ActivePartnerDomains int       // active external partner root domains observed in recent window
 	ActivePartnerList    []string  // sorted active external partner root domains in recent window
+	PartnerBotHits       uint64    // recent verified search-bot hits observed for the current partner root domain
+	DormantPartners      []string  // active real-domain partners with human traffic but zero search-bot crawls
 }
 
 // LegacyManagedLink contains the normalized repository row. PHPJSON preserves
@@ -63,6 +65,8 @@ type LegacyManagedLink struct {
 	Enabled       bool            `json:"enabled"`
 	Remark        string          `json:"remark"`
 	PHPJSON       json.RawMessage `json:"-"`
+	extHashCache  []byte
+	intHashCache  []byte
 }
 
 type LegacyLink struct {
@@ -170,7 +174,7 @@ type LegacyPage struct {
 	StatusCode                                                                            int
 	Config                                                                                SiteConfig
 	Host, EntryHost, RequestHost, Scheme, RequestURI, HashURI, ClientIP                   string
-	NormalizedPath, ContentPath, DisplayPath, RoutePrefix                                 string
+	NormalizedPath, ContentPath, DisplayPath, RoutePrefix, MountSubdir                    string
 	RequestedLanguage, Language, PageType, Hash, ContentHash                              string
 	RecommendTierFilter                                                                   int
 	RecommendFiltered                                                                     bool
@@ -230,6 +234,11 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	if len(p.Keywords) > 0 {
 		p.Brand = p.Keywords[0]
 	}
+	isExtPartner := p.Host != "" && p.Host != p.EntryHost && !isTestOrInternalHost(p.Host)
+	spec := partnerPageUniverseSpec(p.Host, snapshot.PartnerBotHits)
+	if isExtPartner {
+		p.Brand = resolvePyramidFocusedBrand(p.Brand, p.Language, p.NormalizedPath, p.RoutePrefix, p.Keywords, &snapshot, spec)
+	}
 	p.Title = legacyTitle(p.Brand, p.Hash, p.Language, snapshot)
 	sentences := snapshot.LanguageBank.Sentences(p.Language, p.Hash, 8, 0)
 	p.Paragraphs = legacyParagraphs(sentences, p.Title, p.Brand, p.Keywords)
@@ -261,15 +270,31 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	p.CanonicalHref = p.RawCanonical
 	p.BaseURL = p.Scheme + "://" + p.Host
 	p.SEOBaseURL = "https://" + p.Host
-	p.HomeURL = p.internalURL("/", false)
-	p.SEOHomeURL = p.internalURL("/", true)
-	p.GameURL = p.internalURL("/category/game", false)
-	p.CategoryURL = p.internalURL("/category/adventure", false)
-	p.KeywordURL = ApplyLegacyPrefix("/apps/"+legacySlug(p.Brand), p.RoutePrefix)
-	p.KeywordChips = phpKeywordChips(p.Keywords, p.Hash, p.Brand)
 	p.IsExternalPartner = p.Host != "" && p.Host != p.EntryHost && !isTestOrInternalHost(p.Host)
+	if p.IsExternalPartner {
+		p.MountSubdir, _ = detectPartnerMountSubdir(p.NormalizedPath)
+	}
+	p.HomeURL = prependMountSubdir(p.internalURL("/", false), p.MountSubdir)
+	p.SEOHomeURL = p.internalURL("/", true)
+	if p.MountSubdir != "" {
+		p.SEOHomeURL = p.SEOBaseURL + p.MountSubdir + "/"
+	}
+	p.GameURL = prependMountSubdir(p.internalURL("/category/game", false), p.MountSubdir)
+	p.CategoryURL = prependMountSubdir(p.internalURL("/category/adventure", false), p.MountSubdir)
+	p.KeywordURL = prependMountSubdir(ApplyLegacyPrefix("/apps/"+legacySlug(p.Brand), p.RoutePrefix), p.MountSubdir)
+	p.KeywordChips = phpKeywordChips(p.Keywords, p.Hash, p.Brand)
 	_, _, p.IsEditionPage = parseEditionDateFromPath(p.NormalizedPath)
+	if !p.IsEditionPage && p.MountSubdir != "" {
+		_, inner := detectPartnerMountSubdir(p.NormalizedPath)
+		_, _, p.IsEditionPage = parseEditionDateFromPath(inner)
+	}
+	if p.IsExternalPartner {
+		p.Title = decoratePyramidPageTitle(p.Title, p.Brand, p.Language, p.NormalizedPath, p.RoutePrefix, spec)
+	}
 	legacyBuildLinks(&p, snapshot)
+	if p.IsExternalPartner && spec.HighAuthority && len(snapshot.DormantPartners) > 0 {
+		injectDormantPartnerIgnitionLink(&p, snapshot.DormantPartners)
+	}
 	legacyMetadata(&p, snapshot.Now)
 	p.LayoutVariant = partnerLayoutVariant(p.Host, p.EntryHost)
 	p.EditorialIntro = diversifiedEditorialIntro(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
@@ -280,7 +305,7 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 		}
 	}
 	p.LeadEditorialParagraphs, p.BodyExternalLinks = buildContextualEditorialParagraphs(p.Paragraphs, p.ExternalLinks, extraSentences, p.Language, p.Brand, p.Hash, p.IsExternalPartner)
-	p.TopicSiloLinks = buildPartnerTopicSiloLinks(p.Host, p.EntryHost, p.NormalizedPath, p.RoutePrefix, p.Language, p.Brand, p.Hash, p.Keywords, snapshot.Now)
+	p.TopicSiloLinks = buildPartnerPyramidLinks(p.Host, p.EntryHost, p.NormalizedPath, p.RoutePrefix, p.MountSubdir, p.Language, p.Brand, p.Hash, p.Keywords, &snapshot, snapshot.PartnerBotHits, snapshot.Now)
 	p.TechDigest = buildEvergreenActionGuide(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 	if p.IsExternalPartner {
 		// 外部合作站彻底剥离假二级域名 DNS 死链与页脚 20 条无意义薄页内链陷阱

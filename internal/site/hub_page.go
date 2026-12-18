@@ -111,7 +111,8 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 		legacy.LanguageBank = &LanguageBank{}
 	}
 	req := legacyRequest(r, config, legacy, false)
-	if !ShouldHandleHub(req.NormalizedPath, snapshot.Config) {
+	mountSubdir, innerHubPath := detectPartnerMountSubdir(req.NormalizedPath)
+	if !ShouldHandleHub(req.NormalizedPath, snapshot.Config) && !(mountSubdir != "" && ShouldHandleHub(innerHubPath, snapshot.Config)) {
 		return HubPage{}, ErrNotHubRoute
 	}
 	cfg := hubConfig(snapshot.Config)
@@ -161,6 +162,10 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 	}
 	if d, _, ok := ParseHubDateRoute(req.NormalizedPath, cfg.DateNavNumMax); ok {
 		date = d
+	} else if mountSubdir != "" {
+		if d2, _, ok2 := ParseHubDateRoute(innerHubPath, cfg.DateNavNumMax); ok2 {
+			date = d2
+		}
 	}
 	images := hubLocalImages(req, config, legacy, brand, hash)
 	recommendTier, recommendFiltered := req.RecommendTierFilter, req.RecommendFiltered
@@ -173,7 +178,10 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 	if page.SuppressCanonical {
 		page.Alternates = nil
 	}
-	page.TopicSiloLinks = buildPartnerTopicSiloLinks(req.Host, req.EntryHost, req.NormalizedPath, req.RoutePrefix, lang, brand, hash, nil, now)
+	page.TopicSiloLinks = buildPartnerPyramidLinks(req.Host, req.EntryHost, req.NormalizedPath, req.RoutePrefix, mountSubdir, lang, brand, hash, nil, &legacy, legacy.PartnerBotHits, now)
+	if mountSubdir != "" && page.IsExternalPartner {
+		rewriteHubMountSubdir(&page, mountSubdir)
+	}
 	page.RequestHost = r.Host
 	if page.RequestHost != "" && req.Host == req.EntryHost {
 		page.CanonicalHref = page.Scheme + "://" + page.RequestHost + hubPageHref(page.Path, page.Language)

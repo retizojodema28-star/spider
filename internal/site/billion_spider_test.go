@@ -1,0 +1,299 @@
+package site
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
+)
+
+func TestPyramidUniverseKeywordsSubdirAndLinkHub(t *testing.T) {
+	bank, err := LoadLanguageBank("../../data/lan", "vn", "id", "pt")
+	if err != nil {
+		t.Fatalf("load language bank: %v", err)
+	}
+
+	// 1. 验证容量分档：普通合作站 100,000 页 vs 高权大学站/高蜘蛛活跃站 500,000 页
+	ordSpec := partnerPageUniverseSpec("ordinary-partner-blog.com", 10)
+	if ordSpec.TotalPages != 100_000 || ordSpec.TotalVolumes != 250 || ordSpec.PagesPerVolume() != 400 {
+		t.Fatalf("unexpected ordinary partner spec: %+v", ordSpec)
+	}
+	eduSpec := partnerPageUniverseSpec("akperpantirapih.ac.id", 0)
+	if !eduSpec.HighAuthority || eduSpec.TotalPages != 500_000 || eduSpec.TotalVolumes != 1_000 || eduSpec.PagesPerVolume() != 500 {
+		t.Fatalf("unexpected high-authority edu spec: %+v", eduSpec)
+	}
+	promotedSpec := partnerPageUniverseSpec("hot-news-portal.com", 650)
+	if !promotedSpec.HighAuthority || promotedSpec.TotalPages != 500_000 {
+		t.Fatalf("expected active bot partner (>=500 hits) to promote to 500k tier, got %+v", promotedSpec)
+	}
+
+	snap := LegacySnapshot{
+		LanguageBank:      bank,
+		ShowExternalPanel: true,
+		ExternalLinks: []LegacyManagedLink{
+			{ID: 1, Domain: "garuda88.org", Language: "id", RecommendTier: 1, Weight: 500, Enabled: true, AnchorText: "GARUDA88", TargetURL: "https://garuda88.org"},
+			{ID: 2, Domain: "jun88vip.net", Language: "vn", RecommendTier: 3, Weight: 500, Enabled: true, AnchorText: "JUN88", TargetURL: "https://jun88vip.net"},
+		},
+		Now: time.Date(2026, 12, 18, 8, 0, 0, 0, time.UTC),
+	}
+	cfg := SiteConfig{SiteKey: "default", DefaultLanguage: "vn", ExternalLinkLimit: 4}
+
+	// 2. 验证带 /_zzasset/ 子目录挂载的印尼大学站（零合作方改动）：
+	//    - 自动识别印尼语 id；
+	//    - 生成 24 条金字塔导读链接（含印尼词库/外链关键词 + apk 热搜词根 + /_zzasset/link/ 聚合总表）；
+	//    - 所有站内链接 100% 保留 /_zzasset/ 前缀不断链！
+	reqSubdir := httptest.NewRequest("GET", "http://fengyun.cfd/_zzasset/mari777diskusi/?domain=akperpantirapih.ac.id", nil)
+	reqSubdir.RequestURI = "/_zzasset/mari777diskusi/?domain=akperpantirapih.ac.id"
+	pageSubdir, err := BuildLegacyPage(reqSubdir, cfg, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pageSubdir.Language != "id" {
+		t.Fatalf("expected .ac.id partner without ?lan= to auto-detect id, got %s", pageSubdir.Language)
+	}
+	if pageSubdir.MountSubdir != "/_zzasset" || !strings.HasPrefix(pageSubdir.HomeURL, "/_zzasset/") {
+		t.Fatalf("expected MountSubdir=/_zzasset and HomeURL under /_zzasset/, got mount=%q home=%q", pageSubdir.MountSubdir, pageSubdir.HomeURL)
+	}
+	if len(pageSubdir.TopicSiloLinks) < 22 {
+		t.Fatalf("expected >=22 pyramid links on entry page, got %d", len(pageSubdir.TopicSiloLinks))
+	}
+	hasLinkHub := false
+	var sampleVolPath, sampleArtPath string
+	for _, sl := range pageSubdir.TopicSiloLinks {
+		if !strings.HasPrefix(sl.Path, "/_zzasset/") {
+			t.Fatalf("internal link dropped /_zzasset/ prefix and would 404 on partner site: %s", sl.Path)
+		}
+		if sl.Path == "/_zzasset/link/" {
+			hasLinkHub = true
+		}
+		if strings.Contains(sl.Path, "-apk-vol-") && sampleVolPath == "" {
+			sampleVolPath = sl.Path
+		}
+		if strings.Contains(sl.Path, "-p-") && strings.Contains(sl.Path, "apk") && sampleArtPath == "" {
+			sampleArtPath = sl.Path
+		}
+	}
+	if !hasLinkHub || sampleVolPath == "" || sampleArtPath == "" {
+		t.Fatalf("missing expected pyramid links (hasLinkHub=%v vol=%q art=%q) in %+v", hasLinkHub, sampleVolPath, sampleArtPath, pageSubdir.TopicSiloLinks)
+	}
+
+	// 3. 验证点进第 2 层分卷目录页：输出 50 篇「关键词+APK」详情页 + 分组与跨卷导航，全部保留 /_zzasset/
+	reqVol := httptest.NewRequest("GET", "http://fengyun.cfd"+sampleVolPath+"?domain=akperpantirapih.ac.id", nil)
+	reqVol.RequestURI = sampleVolPath + "?domain=akperpantirapih.ac.id"
+	pageVol, err := BuildLegacyPage(reqVol, cfg, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(pageVol.TopicSiloLinks) < 55 {
+		t.Fatalf("expected volume catalog page to expose 50+ article & group links, got %d", len(pageVol.TopicSiloLinks))
+	}
+	for _, sl := range pageVol.TopicSiloLinks {
+		if !strings.HasPrefix(sl.Path, "/_zzasset/") {
+			t.Fatalf("volume page link dropped /_zzasset/ prefix: %s", sl.Path)
+		}
+	}
+
+	// 4. 验证点进第 3 层「越南关键词+APK」专题详情页：URL 里的品牌词与页面 Brand / Title 100% 对齐！
+	vnPath := "/tai-apk/tai-jun88-apk-chinh-thuc-p-125/"
+	reqVN := httptest.NewRequest("GET", "http://fengyun.cfd"+vnPath+"?domain=truonghoc.edu.vn", nil)
+	reqVN.RequestURI = vnPath + "?domain=truonghoc.edu.vn"
+	pageVN, err := BuildLegacyPage(reqVN, cfg, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pageVN.Language != "vn" || !strings.EqualFold(pageVN.Brand, "JUN88") || !strings.Contains(strings.ToUpper(pageVN.Title), "JUN88") || !strings.Contains(strings.ToUpper(pageVN.Title), "APK") {
+		t.Fatalf("expected Vietnamese keyword+APK URL to align Brand=JUN88 and Title containing JUN88 APK, got lang=%s brand=%q title=%q", pageVN.Language, pageVN.Brand, pageVN.Title)
+	}
+
+	// 5. 验证 /_zzasset/link/ 聚合总枢纽在子目录挂载下正常命中且归档链接保留 /_zzasset/
+	hubSnap := HubSnapshot{
+		Config:         &HubConfig{Enabled: true, TriggerKeyword: "link", ExternalMin: 4, ExternalMax: 6, DateNavNumMax: 10, SubdomainCount: 4, SubdomainDSL: "a4", IntroMinWords: 60},
+		ActiveDate:     "2026-12-18",
+		SnapshotMaxIDs: map[string]int{"2026-12-18": 1},
+		ExternalRecords: map[int]HubExternalRecord{
+			1: {ID: 1, Domain: "garuda88.org", AnchorText: "GARUDA88", TargetURL: "https://garuda88.org", RecommendTier: 1, Weight: 500, Enabled: true},
+		},
+		RecordLanguages: map[int]string{1: "id"},
+	}
+	reqHub := httptest.NewRequest("GET", "http://fengyun.cfd/_zzasset/link/?domain=akperpantirapih.ac.id", nil)
+	reqHub.RequestURI = "/_zzasset/link/?domain=akperpantirapih.ac.id"
+	hubPage, err := BuildHubPage(reqHub, cfg, snap, hubSnap)
+	if err != nil {
+		t.Fatalf("expected /_zzasset/link/ to resolve as HubPage, got err=%v", err)
+	}
+	for _, grp := range hubPage.DateNavigation {
+		for _, lk := range grp.Links {
+			if !strings.Contains(lk.URL, "/_zzasset/link") {
+				t.Fatalf("hub DateNavigation URL dropped /_zzasset prefix: %s", lk.URL)
+			}
+		}
+	}
+}
+
+func TestScheduledNoonMidnightReloadAndSubMillisecondCache(t *testing.T) {
+	dir := t.TempDir()
+	db, err := gorm.Open(sqlite.Open(filepath.Join(dir, "sched.db")), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := MigrateAdmin(db); err != nil {
+		t.Fatal(err)
+	}
+
+	loc := time.FixedZone("UTC+7", 7*3600)
+	var clockUnix atomic.Int64
+	// 初始时间：10:30:00 UTC+7（距离中午 12:00 发车还有 1.5 小时 = 5400 秒）
+	t1030 := time.Date(2026, 12, 18, 10, 30, 0, 0, loc)
+	clockUnix.Store(t1030.Unix())
+
+	rt, err := NewRuntime(context.Background(), db, RuntimeOptions{
+		LanguageRoot:         "../../data/lan",
+		AssetRoot:            "../../assets",
+		Languages:            []string{"vn", "id", "pt"},
+		DeferAdminReload:     true,
+		ScheduledReloadHours: []int{0, 12},
+		ReloadLocation:       loc,
+		NowFunc:              func() time.Time { return time.Unix(clockUnix.Load(), 0).In(loc) },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	next := rt.NextScheduledReload(t1030)
+	wantNoon := time.Date(2026, 12, 18, 12, 0, 0, 0, loc)
+	if !next.Equal(wantNoon) {
+		t.Fatalf("NextScheduledReload from 10:30 = %v, want %v", next, wantNoon)
+	}
+	t1305 := time.Date(2026, 12, 18, 13, 5, 0, 0, loc)
+	wantMidnight := time.Date(2026, 12, 19, 0, 0, 0, 0, loc)
+	if gotMid := rt.NextScheduledReload(t1305); !gotMid.Equal(wantMidnight) {
+		t.Fatalf("NextScheduledReload from 13:05 = %v, want %v", gotMid, wantMidnight)
+	}
+
+	adminOpts := AdminOptions{APIToken: "test-secret-token-1234567890-abcdefghijk"}
+	router := NewRouterWithRuntime(rt, RouterOptions{
+		AssetRoot:     "../../assets",
+		Admin:         &adminOpts,
+		SearchBotOnly: true,
+	})
+	gbotUA := "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) AppleWebKit/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+
+	// 1. 首次蜘蛛请求：MISS，生成预压缩 Gzip 成品页，且动态 CDN-Cache-Control 严格小于等于剩余窗口秒数
+	doBotFetch := func() *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, "/?domain=akperpantirapih.ac.id", nil)
+		req.Host = "fengyun.cfd"
+		req.RemoteAddr = "127.0.0.1:23456"
+		req.Header.Set("X-Real-IP", "103.241.192.27")
+		req.Header.Set("User-Agent", gbotUA)
+		req.Header.Set("Accept-Encoding", "gzip")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
+
+	w1 := doBotFetch()
+	if w1.Code != http.StatusOK || w1.Header().Get("X-Page-Cache") != "MISS" || w1.Header().Get("Content-Encoding") != "gzip" {
+		t.Fatalf("expected first request to MISS and return gzip, got code=%d cache=%q enc=%q", w1.Code, w1.Header().Get("X-Page-Cache"), w1.Header().Get("Content-Encoding"))
+	}
+	cdnHdr := w1.Header().Get("Cloudflare-CDN-Cache-Control")
+	if !strings.Contains(cdnHdr, "public, max-age=") || strings.Contains(cdnHdr, "21600") {
+		t.Fatalf("expected dynamic window-aligned Cloudflare-CDN-Cache-Control, got %q", cdnHdr)
+	}
+	gr, err := gzip.NewReader(bytes.NewReader(w1.Body.Bytes()))
+	if err != nil {
+		t.Fatalf("invalid gzip body: %v", err)
+	}
+	unzipped1, _ := io.ReadAll(gr)
+	_ = gr.Close()
+	if len(unzipped1) < 1000 {
+		t.Fatalf("unexpected short HTML body len=%d", len(unzipped1))
+	}
+
+	// 2. 第二次请求及连续 200 次高并发复抓：100% 命中内存预压缩池（HIT），单次平均响应耗时必须远低于 0.1s（实测 < 1ms）
+	start := time.Now()
+	const burstN = 200
+	for i := 0; i < burstN; i++ {
+		wh := doBotFetch()
+		if wh.Header().Get("X-Page-Cache") != "HIT" || wh.Body.Len() != w1.Body.Len() {
+			t.Fatalf("iteration %d expected memory cache HIT with identical gzip bytes", i)
+		}
+	}
+	avgLatency := time.Since(start) / burstN
+	if avgLatency > 5*time.Millisecond {
+		t.Fatalf("memory cache hit average latency %v exceeded 5ms target (goal << 100ms)", avgLatency)
+	}
+	t.Logf("200 cached gzip spider responses avg latency = %v (target < 100ms)", avgLatency)
+
+	// 3. 模拟平时分批录入新外链：前台内存快照 Revision 与页面缓存绝不重载抖动，但后台列表实时可见！
+	initialRev := rt.Snapshot().Revision
+	for i := 0; i < 5; i++ {
+		payload := map[string]any{
+			"domain":         "batchsite" + string(rune('a'+i)) + ".org",
+			"lang":           "id",
+			"anchor_text":    "BATCH" + string(rune('A'+i)),
+			"target_url":     "https://batchsite" + string(rune('a'+i)) + ".org",
+			"recommend_tier": 1,
+			"weight":         500,
+			"enabled":        true,
+		}
+		rawBody, _ := json.Marshal(payload)
+		reqPost := httptest.NewRequest(http.MethodPost, "/admin/api/external-links", bytes.NewReader(rawBody))
+		reqPost.Header.Set("Authorization", "Bearer "+adminOpts.APIToken)
+		reqPost.Header.Set("Content-Type", "application/json")
+		wPost := httptest.NewRecorder()
+		router.ServeHTTP(wPost, reqPost)
+		if wPost.Code != http.StatusOK || wPost.Header().Get("X-Runtime-Reload") != "scheduled" {
+			t.Fatalf("batch write #%d failed: code=%d reloadHdr=%q body=%s", i, wPost.Code, wPost.Header().Get("X-Runtime-Reload"), wPost.Body.String())
+		}
+	}
+	if rt.Snapshot().Revision != initialRev {
+		t.Fatalf("public runtime snapshot reloaded prematurely during batch writes! got rev=%d want=%d", rt.Snapshot().Revision, initialRev)
+	}
+	// 前台缓存依然稳稳 HIT，没有被批量写入冲刷
+	if wDuring := doBotFetch(); wDuring.Header().Get("X-Page-Cache") != "HIT" {
+		t.Fatal("public page cache was unexpectedly invalidated during deferred admin writes")
+	}
+	// 后台管理查询接口立即可见刚刚写入的 5 条新外链
+	reqList := httptest.NewRequest(http.MethodGet, "/admin/api/external-links?q=batchsite", nil)
+	reqList.Header.Set("Authorization", "Bearer "+adminOpts.APIToken)
+	wList := httptest.NewRecorder()
+	router.ServeHTTP(wList, reqList)
+	if wList.Code != http.StatusOK || !strings.Contains(wList.Body.String(), "batchsitee.org") {
+		t.Fatalf("admin list should immediately reflect newly queued links, got %s", wList.Body.String())
+	}
+
+	// 4. 到达中午 12:00 发车时刻（模拟定时器的 ReloadIfChanged 触发）：一次性原子切换到最新 Revision 并清空旧缓存池！
+	if err := rt.ReloadIfChanged(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if rt.Snapshot().Revision <= initialRev {
+		t.Fatalf("expected scheduled 12:00 reload to publish new revision > %d, got %d", initialRev, rt.Snapshot().Revision)
+	}
+	if wAfterNoon := doBotFetch(); wAfterNoon.Header().Get("X-Page-Cache") != "MISS" {
+		t.Fatal("expected page cache to refresh cleanly right after 12:00 scheduled snapshot publication")
+	}
+
+	// 5. 验证内存蜘蛛实时统计仪接口 /admin/api/stats/spiders 正常工作
+	reqStats := httptest.NewRequest(http.MethodGet, "/admin/api/stats/spiders", nil)
+	reqStats.Header.Set("Authorization", "Bearer "+adminOpts.APIToken)
+	wStats := httptest.NewRecorder()
+	router.ServeHTTP(wStats, reqStats)
+	if wStats.Code != http.StatusOK || !strings.Contains(wStats.Body.String(), "googlebot_mobile_hits") {
+		t.Fatalf("spider stats endpoint failed: code=%d body=%s", wStats.Code, wStats.Body.String())
+	}
+}

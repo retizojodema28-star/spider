@@ -26,6 +26,10 @@ services:
       ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:-}
       # 生产默认只给搜索引擎蜘蛛输出页面；本地预览由 prepare-env.py 写入 false
       SEARCH_BOT_ONLY: ${SEARCH_BOT_ONLY:-true}
+      # 生产默认开启每日 00:00 与 12:00 定时发车刷新内存快照，平时批量录入外链零内存重载、零缓存抖动
+      SCHEDULED_RELOAD_ONLY: ${SCHEDULED_RELOAD_ONLY:-true}
+      RELOAD_HOURS: ${RELOAD_HOURS:-0,12}
+      RELOAD_TZ: ${RELOAD_TZ:-UTC+7}
       SEED_FILE: /app/data/seed/apps.json
     expose:
       - "8080"

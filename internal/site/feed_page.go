@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"golang.org/x/net/html"
@@ -33,7 +34,9 @@ func feedPageHandler(renderer pageRenderer, runtime *Runtime, opts RouterOptions
 			}
 			c.Header("Cache-Control", "private, no-store, no-cache, must-revalidate")
 			c.Header("Pragma", "no-cache")
-			c.Header("CDN-Cache-Control", "public, max-age=21600")
+			cdnCtrl := cdnCacheControlHeader(time.Now().UTC(), runtime)
+			c.Header("CDN-Cache-Control", cdnCtrl)
+			c.Header("Cloudflare-CDN-Cache-Control", cdnCtrl)
 		}
 		snapshot := runtime.Snapshot()
 		if snapshot == nil {
@@ -72,13 +75,19 @@ func feedPageHandler(renderer pageRenderer, runtime *Runtime, opts RouterOptions
 		}
 
 		cfg := snapshot.ConfigForHost(domain)
-		lang := strings.ToLower(strings.TrimSpace(query["lan"]))
+		rawLang := strings.TrimSpace(query["lan"])
+		if rawLang == "" {
+			rawLang = strings.TrimSpace(query["lang"])
+		}
+		lang := normalizeQueryLanguage(rawLang)
 		if lang == "" {
-			lang = strings.ToLower(cfg.DefaultLanguage)
+			lang = normalizeQueryLanguage(cfg.DefaultLanguage)
 		}
 		if lang == "" {
 			lang = "id"
 		}
+		tier, filtered := recommendTierFromRequest(c.Request)
+		lang, tier, filtered = alignPartnerLanguageAndTier(domain, normalizePHPHost(c.Request.Host), lang, snapshot.DomainBindings, tier, filtered)
 		siteKey := cfg.SiteKey
 		if siteKey == "" {
 			siteKey = "default"
@@ -97,13 +106,15 @@ func feedPageHandler(renderer pageRenderer, runtime *Runtime, opts RouterOptions
 		recommended := []SiteLink{}
 		_, hasRecommend := query["recommend"]
 		if hasRecommend {
-			tier, filtered := recommendTierFromRequest(c.Request)
 			limit := cfg.ExternalLinkLimit
 			if limit <= 0 || limit > 50 {
 				limit = 12
 			}
 			for _, link := range snapshot.Links {
 				if !link.Enabled || link.SiteKey != siteKey || link.Kind != "external" || link.Language != lang {
+					continue
+				}
+				if isExcludedFreePlatformLink(link.Domain, link.TargetURL) {
 					continue
 				}
 				if link.Domain != "" && link.Domain != "global" && link.Domain != snapshotHost(domain) {
