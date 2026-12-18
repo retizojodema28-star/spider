@@ -187,7 +187,8 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 			c.JSON(503, gin.H{"ok": false})
 			return
 		}
-		c.JSON(200, gin.H{"ok": true, "revision": runtime.Snapshot().Revision})
+		diskRoot, _ := ReadDiskUsageStat("/")
+		c.JSON(200, gin.H{"ok": true, "revision": runtime.Snapshot().Revision, "disk_used_pct": diskRoot.UsedPct, "disk_free_gb": diskRoot.FreeGB, "disk_status": diskRoot.Status})
 	}
 	router.GET("/healthz", health)
 	missingSpecialFile := func(c *gin.Context) {

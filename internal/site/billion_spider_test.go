@@ -288,12 +288,16 @@ func TestScheduledNoonMidnightReloadAndSubMillisecondCache(t *testing.T) {
 		t.Fatal("expected page cache to refresh cleanly right after 12:00 scheduled snapshot publication")
 	}
 
-	// 5. 验证内存蜘蛛实时统计仪接口 /admin/api/stats/spiders 正常工作
+	// 5. 验证内存蜘蛛实时统计仪接口 /admin/api/stats/spiders 与实时硬盘水位监测正常工作
 	reqStats := httptest.NewRequest(http.MethodGet, "/admin/api/stats/spiders", nil)
 	reqStats.Header.Set("Authorization", "Bearer "+adminOpts.APIToken)
 	wStats := httptest.NewRecorder()
 	router.ServeHTTP(wStats, reqStats)
-	if wStats.Code != http.StatusOK || !strings.Contains(wStats.Body.String(), "googlebot_mobile_hits") {
+	if wStats.Code != http.StatusOK || !strings.Contains(wStats.Body.String(), "googlebot_mobile_hits") || !strings.Contains(wStats.Body.String(), "disk_health") {
 		t.Fatalf("spider stats endpoint failed: code=%d body=%s", wStats.Code, wStats.Body.String())
+	}
+	diskStat, ok := ReadDiskUsageStat("/")
+	if !ok || diskStat.TotalBytes == 0 {
+		t.Fatalf("expected valid ReadDiskUsageStat for /, got ok=%v stat=%+v", ok, diskStat)
 	}
 }

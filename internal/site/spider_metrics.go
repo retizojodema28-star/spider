@@ -245,6 +245,7 @@ func (m *spiderMetrics) Summary(cache *publicPageCache, tracker *partnerDomainTr
 			"dormant_partners":    dormantCount,
 			"top_partners":        rows,
 		},
-		"hourly_utc": hours,
+		"disk_health": collectRuntimeDiskHealth(),
+		"hourly_utc":  hours,
 	}
 }
