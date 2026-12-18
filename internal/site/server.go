@@ -333,12 +333,15 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 					}
 					return
 				}
-				c.Header("Content-Length", strconv.Itoa(len(hit.rawHTML)))
-				c.Status(http.StatusOK)
-				if c.Request.Method != http.MethodHead {
-					_, _ = c.Writer.Write(hit.rawHTML)
+				rawOut, decErr := decompressGzipFast(hit.gzipHTML)
+				if decErr == nil {
+					c.Header("Content-Length", strconv.Itoa(len(rawOut)))
+					c.Status(http.StatusOK)
+					if c.Request.Method != http.MethodHead {
+						_, _ = c.Writer.Write(rawOut)
+					}
+					return
 				}
-				return
 			}
 		}
 
@@ -371,7 +374,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 				pageCache.Put(&cachedRenderedPage{
 					key:          cacheKey,
 					windowTag:    windowTag,
-					rawHTML:      rawBytes,
+					rawLen:       len(rawBytes),
 					gzipHTML:     gzBytes,
 					lastModified: lastMod,
 					revisionStr:  revStr,

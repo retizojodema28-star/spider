@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"hash/fnv"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -154,10 +155,23 @@ func clientAcceptsGzip(r *http.Request) bool {
 	return false
 }
 
+func decompressGzipFast(gz []byte) ([]byte, error) {
+	if len(gz) == 0 {
+		return nil, nil
+	}
+	r, err := gzip.NewReader(bytes.NewReader(gz))
+	if err != nil {
+		return nil, err
+	}
+	out, err := io.ReadAll(r)
+	_ = r.Close()
+	return out, err
+}
+
 type cachedRenderedPage struct {
 	key          string
 	windowTag    string
-	rawHTML      []byte
+	rawLen       int
 	gzipHTML     []byte
 	lastModified string
 	revisionStr  string
