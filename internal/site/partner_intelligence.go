@@ -356,10 +356,26 @@ func (r *Runtime) RunBackgroundHealthMonitor(ctx context.Context) {
 	}
 }
 
-// ==================== 方向 3：按当日曝光缺口自动动态加权补量 ====================
+// ==================== 方向 3 + 战略语种主次配比（印尼第一 > 越南第二 > 巴西第三） ====================
+
+// strategicMarketPriorityFactor 定义跨区国际站（.com/.net/.org/裸IP 等全池通挂来源）的业务市场主次权重倾斜：
+// 确保无论总盘还是头部单站曝光均严格遵循「印尼主力第一 > 越南第二 > 巴西第三」，防止小盘子高权重巴西站喧宾夺主。
+// （注：.ac.id / .vn / .com.br 等专属国别合作站内部只筛选同语种外链，同语种内部乘数相同，完全不影响本土站内部排序。）
+func strategicMarketPriorityFactor(lang string) float64 {
+	switch normalizeQueryLanguage(lang) {
+	case "id":
+		return 1.55 // 印尼主力大盘优先倾斜
+	case "vn":
+		return 1.00 // 越南标准第二梯队
+	case "pt":
+		return 0.42 // 巴西控制配额在第三梯队
+	default:
+		return 1.00
+	}
+}
 
 // computeExposureHungerMultipliers 读取当日已入库的各目标站谷歌蜘蛛曝光账本，
-// 为曝光显著低于池子均值的“饥饿站点”计算 1.35x ~ 2.20x 的快照发车补量乘数，同时对已熔断死链降权至 0.01x。
+// 叠加「印尼 1.55x > 越南 1.00x > 巴西 0.42x」战略市场主次系数，并按各市场各自配额基准计算饥饿补量与死链熔断系数。
 func computeExposureHungerMultipliers(ctx context.Context, db *gorm.DB, loc *time.Location, links []SiteLink, cb *targetLinkCircuitBreaker, now time.Time) map[string]float64 {
 	if loc == nil {
 		loc = time.FixedZone("UTC+7", 7*3600)
@@ -370,13 +386,20 @@ func computeExposureHungerMultipliers(ctx context.Context, db *gorm.DB, loc *tim
 	today := now.In(loc).Format("2006-01-02")
 
 	activeTargets := make([]string, 0, len(links))
+	langByTarget := make(map[string]string, len(links))
 	seen := make(map[string]bool, len(links))
 	for _, lk := range links {
 		if !lk.Enabled || lk.Kind != "external" {
 			continue
 		}
 		d := normalizeExposureTargetDomain(lk.Domain, lk.TargetURL)
-		if d == "" || seen[d] {
+		if d == "" {
+			continue
+		}
+		if langByTarget[d] == "" && strings.TrimSpace(lk.Language) != "" {
+			langByTarget[d] = normalizeQueryLanguage(lk.Language)
+		}
+		if seen[d] {
 			continue
 		}
 		seen[d] = true
@@ -406,17 +429,26 @@ func computeExposureHungerMultipliers(ctx context.Context, db *gorm.DB, loc *tim
 	enableHungerBoost := totalGoogleExp >= 50 && avgExp >= 1.0
 
 	for _, d := range activeTargets {
-		mult := 1.0
+		mktFactor := strategicMarketPriorityFactor(langByTarget[d])
+		mult := mktFactor
 		if enableHungerBoost {
+			// 每个语种按其战略配额基准（avgExp * mktFactor）衡量是否没吃饱，杜绝巴西站借饥饿补量反超印尼
+			targetBaseline := avgExp * mktFactor
 			got := float64(expByDomain[d])
+			hunger := 1.0
 			switch {
 			case got == 0:
-				mult = 2.20 // 当日 0 曝光饥饿新站：优先强补量破零
-			case got < avgExp*0.35:
-				mult = 1.75
-			case got < avgExp*0.70:
-				mult = 1.35
+				if langByTarget[d] == "pt" {
+					hunger = 1.25
+				} else {
+					hunger = 2.00
+				}
+			case got < targetBaseline*0.35:
+				hunger = 1.60
+			case got < targetBaseline*0.70:
+				hunger = 1.25
 			}
+			mult *= hunger
 		}
 		if cb != nil && cb.IsTripped(d, "") {
 			mult = 0.01 // 死链熔断期间临时压低选链概率，把蜘蛛权重全留给活站

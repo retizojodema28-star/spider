@@ -582,8 +582,8 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly b
 	p.RecommendTierFilter, p.RecommendFiltered = recommendTierFromRequest(r)
 	lang, p.RecommendTierFilter, p.RecommendFiltered = alignPartnerLanguageAndTier(p.Host, p.EntryHost, lang, s.DomainBindings, p.RecommendTierFilter, p.RecommendFiltered)
 	p.RegionAgnosticLinks = shouldBypassRegionalLinkFilter(p.Host, p.EntryHost, explicitQueryLang, lang, p.SuppressCanonical, s.DomainBindings)
-	// 裸 IP 访问过来的地址一律不区分挂外链的地区，即使携带了旧版地区 tier 参数也自动解绑放开全池
-	if p.SuppressCanonical || isLiteralIPHost(p.Host) {
+	// 跨区全池国际站点与裸 IP 访问地址一律不区分挂外链的地区，即使携带了旧版地区 recommend=3/4 参数也自动解锁回全池按主次比例分配
+	if p.RegionAgnosticLinks || p.SuppressCanonical || isLiteralIPHost(p.Host) {
 		p.RecommendTierFilter = 0
 		p.RecommendFiltered = false
 	}
