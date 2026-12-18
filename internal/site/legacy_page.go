@@ -210,6 +210,7 @@ type LegacyPage struct {
 	RecommendedHeading                                                                    string
 	RecommendedHTML                                                                       template.HTML
 	PartnerSVGIcon                                                                        template.HTML
+	PartnerSVGPreviews                                                                    []template.HTML
 }
 
 // BuildLegacyPage ports the default ApkDetailRenderer/SeoRenderer pipeline.
@@ -311,6 +312,7 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 		p.Paragraphs, extraSentences = buildPartnerCleanParagraphs(snapshot.LanguageBank, sentences, p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 		p.FAQ = buildLocalizedPartnerFAQs(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 		p.PartnerSVGIcon = buildPartnerInlineSVGIcon(p.Brand, p.Hash)
+		p.PartnerSVGPreviews = buildPartnerInlineSVGPreviews(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 		p.Comparison = buildPartnerComparisonBlock(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 	} else if snapshot.LanguageBank != nil {
 		if ld, ok := snapshot.LanguageBank.languages[p.Language]; ok {

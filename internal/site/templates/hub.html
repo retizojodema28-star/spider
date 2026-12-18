@@ -37,7 +37,7 @@ h1,h2,h3,p{margin-top:0}
 .article-block p{font-size:14px;line-height:1.8;color:#41484d}
 .article-block a{font-weight:650}
 .seo-image{margin:22px 0;background:var(--soft);padding:16px;overflow:hidden}
-.seo-image img{display:block;width:100%;max-width:100%;height:auto;max-height:300px;object-fit:contain}
+.seo-image img,.seo-image svg{display:block;width:100%;max-width:100%;height:auto;max-height:300px;object-fit:contain}
 .date-nav-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
 .date-nav-day{border-top:2px solid #dcebe2;padding-top:12px}
 .date-nav-day h3{font-size:13px;color:var(--muted);margin:0 0 10px}
@@ -72,7 +72,7 @@ h1,h2,h3,p{margin-top:0}
 {{if .Breadcrumbs}}<nav class="breadcrumbs" aria-label="Breadcrumb">{{range $i,$crumb:=.Breadcrumbs}}{{if $i}}<span>/</span>{{end}}<a {{$.Href $crumb.URL}}>{{$crumb.Anchor}}</a>{{end}}</nav>{{end}}
 <h1>{{.Labels.main_heading}}</h1><p class="sub">{{.Labels.main_subtitle}}</p><p>{{.IntroText}}</p>
 {{if .LeadArticles}}<section class="article article-lead" aria-label="专题正文"><h2>{{.Sections.article}}</h2>{{range .LeadArticles}}<article class="article-block"><h3>{{.Heading}}</h3><p>{{.Lead}}{{with .Link}}<a {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{end}}{{.Tail}}</p></article>{{end}}</section>{{end}}
-{{if .Images.Primary}}<figure class="seo-image"><img src="{{.Images.Primary}}" alt="{{.Images.Alt}}" width="1200" height="630" loading="eager"></figure>{{end}}
+{{if .Images.Primary}}<figure class="seo-image"><img src="{{.Images.Primary}}" alt="{{.Images.Alt}}" width="1200" height="630" loading="eager"></figure>{{else if .PartnerSVGBanner}}<figure class="seo-image">{{.PartnerSVGBanner}}</figure>{{end}}
 {{if .DateNavigation}}<section class="date-nav" aria-label="{{.Sections.internal_nav}}"><h2>{{.Sections.internal_nav}}</h2><div class="date-nav-grid">{{range .DateNavigation}}<div class="date-nav-day"><h3>{{.Label}}</h3><div class="date-nav-links">{{range .Links}}<a {{$.Href .URL}}>{{.Anchor}}</a>{{end}}</div></div>{{end}}</div></section>{{end}}
 {{if .RestArticles}}<section class="article article-more" aria-label="延伸正文"><h2>{{.Sections.article}}</h2>{{range .RestArticles}}<article class="article-block"><h3>{{.Heading}}</h3><p>{{.Lead}}{{with .Link}}<a {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{end}}{{.Tail}}</p></article>{{end}}</section>{{end}}
 {{if .DisplayLeftLinks}}<section class="hub-link-section" aria-label="{{.Sections.external}}"><h2>{{.Sections.external}}</h2><div class="hub-link-list">{{range .DisplayLeftLinks}}<div class="hub-link-item"><a class="hub-link-button" {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{if .Context}}<p class="hub-link-context">{{.Context}}</p>{{end}}</div>{{end}}</div></section>{{else if and .LeftLinks (not .LeadArticles)}}<section class="hub-link-section" aria-label="{{.Sections.external}}"><h2>{{.Sections.external}}</h2><div class="hub-link-list">{{range .LeftLinks}}<div class="hub-link-item"><a class="hub-link-button" {{$.AbsoluteHref .URL}}{{if $.Config.LinkRel}} rel="{{$.Config.LinkRel}}"{{end}} target="_blank">{{.Anchor}}</a>{{if .Context}}<p class="hub-link-context">{{.Context}}</p>{{end}}</div>{{end}}</div></section>{{end}}

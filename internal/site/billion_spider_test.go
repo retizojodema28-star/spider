@@ -754,4 +754,21 @@ func TestAllTenSEOOptimizationDirections(t *testing.T) {
 	if wHealth.Code != http.StatusOK || !strings.Contains(wHealth.Body.String(), "circuit_breaker") || !strings.Contains(wHealth.Body.String(), "vesselsrent.com") {
 		t.Fatalf("partner-health endpoint failed: code=%d body=%s", wHealth.Code, wHealth.Body.String())
 	}
+
+	// 7. 验证零损耗内联手机应用截图画廊（详情页 1 个图标 + 3 张界面预览图 = 4 个 <svg>，聚合页 1 张宽屏专题矢量图）
+	if svgCnt := strings.Count(w1.Body.String(), "<svg "); svgCnt < 4 {
+		t.Fatalf("expected detail partner page to contain hero SVG icon + 3 UI screenshot SVGs (>=4), got %d", svgCnt)
+	}
+	gzDetail := compressGzipFast(w1.Body.Bytes())
+	if len(gzDetail) > 14336 {
+		t.Fatalf("expected gzipped partner page with inline SVG gallery to remain ultra-compact (<14KB), got %d bytes", len(gzDetail))
+	}
+}
+
+func BenchmarkPartnerSVGPreviewsGeneration(b *testing.B) {
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		_ = buildPartnerInlineSVGIcon("88BET APK", "abcdef0123456789abcdef0123456789abcdef01")
+		_ = buildPartnerInlineSVGPreviews("id", "88BET APK", "6.4.0", "41.8 MB", "abcdef0123456789abcdef0123456789abcdef01")
+	}
 }

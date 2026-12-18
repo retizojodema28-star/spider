@@ -65,6 +65,7 @@ type HubPage struct {
 	JSONLD                                                       []template.JS
 	RecommendedHeading                                           string
 	RecommendedHTML                                              template.HTML
+	PartnerSVGBanner                                             template.HTML
 }
 
 func (p HubPage) Href(u string) template.HTMLAttr {
@@ -292,6 +293,7 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 	}
 	if p.IsExternalPartner {
 		p.Images = HubImages{}
+		p.PartnerSVGBanner = buildPartnerInlineHubBanner(brand, p.HonestModifiedISO, hash)
 	} else {
 		p.Images = images
 	}
