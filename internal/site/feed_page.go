@@ -79,15 +79,23 @@ func feedPageHandler(renderer pageRenderer, runtime *Runtime, opts RouterOptions
 		if rawLang == "" {
 			rawLang = strings.TrimSpace(query["lang"])
 		}
-		lang := normalizeQueryLanguage(rawLang)
+		explicitQueryLang := normalizeQueryLanguage(rawLang)
+		lang := explicitQueryLang
 		if lang == "" {
 			lang = normalizeQueryLanguage(cfg.DefaultLanguage)
 		}
 		if lang == "" {
 			lang = "id"
 		}
+		entryHost := normalizePHPHost(c.Request.Host)
+		isBareIP := isLiteralIPHost(domain)
 		tier, filtered := recommendTierFromRequest(c.Request)
-		lang, tier, filtered = alignPartnerLanguageAndTier(domain, normalizePHPHost(c.Request.Host), lang, snapshot.DomainBindings, tier, filtered)
+		lang, tier, filtered = alignPartnerLanguageAndTier(domain, entryHost, lang, snapshot.DomainBindings, tier, filtered)
+		regionAgnostic := shouldBypassRegionalLinkFilter(domain, entryHost, explicitQueryLang, lang, isBareIP, snapshot.DomainBindings)
+		if isBareIP {
+			tier = 0
+			filtered = false
+		}
 		siteKey := cfg.SiteKey
 		if siteKey == "" {
 			siteKey = "default"
@@ -111,7 +119,10 @@ func feedPageHandler(renderer pageRenderer, runtime *Runtime, opts RouterOptions
 				limit = 12
 			}
 			for _, link := range snapshot.Links {
-				if !link.Enabled || link.SiteKey != siteKey || link.Kind != "external" || link.Language != lang {
+				if !link.Enabled || link.SiteKey != siteKey || link.Kind != "external" {
+					continue
+				}
+				if !regionAgnostic && link.Language != lang {
 					continue
 				}
 				if isExcludedFreePlatformLink(link.Domain, link.TargetURL) {

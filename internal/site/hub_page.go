@@ -173,7 +173,11 @@ func BuildHubPage(r *http.Request, config SiteConfig, legacy LegacySnapshot, sna
 	if partnerRampRootDomain(req.Host) != "" && partnerRampRootDomain(req.Host) != partnerRampRootDomain(req.EntryHost) {
 		partnerHost = req.Host
 	}
-	page := buildHubPage(req.Scheme, req.Host, req.NormalizedPath, lang, requestedLang, hash, brand, date, now, cfg, legacy, snapshot, images, recommendTier, recommendFiltered, partnerHost)
+	filterLang := requestedLang
+	if req.RegionAgnosticLinks {
+		filterLang = "*"
+	}
+	page := buildHubPage(req.Scheme, req.Host, req.NormalizedPath, lang, filterLang, hash, brand, date, now, cfg, legacy, snapshot, images, recommendTier, recommendFiltered, partnerHost)
 	page.SuppressCanonical = req.SuppressCanonical
 	if page.SuppressCanonical {
 		page.Alternates = nil

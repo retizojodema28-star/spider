@@ -345,6 +345,48 @@ func alignPartnerLanguageAndTier(host, entryHost, currentLang string, bindings [
 	return outLang, outTier, outFiltered
 }
 
+func hasExplicitDomainLangBinding(host, entryHost string, bindings []DomainBinding) bool {
+	for _, h := range []string{host, entryHost} {
+		if h == "" {
+			continue
+		}
+		for _, b := range bindings {
+			if normalizePHPHost(b.Domain) == h && legacyTrim(b.Language) != "" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// shouldBypassRegionalLinkFilter 判断当前访问来源是否属于「不区分挂外链地区（全地区跨语种混挂）」模式：
+// 1) 裸 IP 访问过来的地址（如 ?domain=103.241.192.27 或入口直接用裸 IP 访问）：一律不区分外链地区；
+// 2) 英语站点（页面请求语言为 en）：属于国际通用站点，不区分外链地区；
+// 3) 国际通用域名合作站（如 .com / .net / .org / .deal / .co.uk 等非 .id/.vn/.br 单一小语种国别后缀，且未显式传专属小语种或后台专门绑定专属小语种）：
+//    页面默认按系统默认语言（印尼语 id）渲染，挂外链时彻底放开地区限制，让印尼、越南、巴西全池外链按权重公平共享曝光！
+func shouldBypassRegionalLinkFilter(host, entryHost, explicitQueryLang, resolvedLang string, isBareIP bool, bindings []DomainBinding) bool {
+	if isBareIP || isLiteralIPHost(host) || (host == entryHost && isLiteralIPHost(entryHost)) {
+		return true
+	}
+	if explicitQueryLang == "en" || resolvedLang == "en" {
+		return true
+	}
+	// 若请求 URL 或后台绑定显式指定了特定小语种（id / vn / pt / th），尊重该专属语种定向
+	if explicitQueryLang != "" && explicitQueryLang != "en" {
+		return false
+	}
+	if hasExplicitDomainLangBinding(host, entryHost, bindings) {
+		return false
+	}
+	if host != "" && host != entryHost && !isTestOrInternalHost(host) {
+		// 非特定小语种国别后缀（即非 .id / .vn / .br）的外部国际合作站，外链不区分地区
+		if inferGeoLangFromPartnerTLD(host) == "" {
+			return true
+		}
+	}
+	return false
+}
+
 // isHighAuthorityPartnerHost 识别顶级教育网（大学 .ac.id/.edu、中小学 .sch.id）、政府与非营利组织（.or.id/.go.id）合作好站。
 func isHighAuthorityPartnerHost(host string) bool {
 	h := strings.ToLower(strings.Trim(strings.TrimSpace(host), "."))

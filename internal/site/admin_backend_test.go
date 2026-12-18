@@ -259,7 +259,7 @@ func TestAdminLinksImportRollbackAndPreprocess(t *testing.T) {
 	id := created["data"].(map[string]any)["link"].(map[string]any)["id"]
 	var link SiteLink
 	h.db.First(&link)
-	if link.Enabled || link.Weight != 0 || link.Language != "vn" || link.RecommendTier != 1 {
+	if link.Enabled || link.Weight != 0 || link.Language != "id" || link.RecommendTier != 1 {
 		t.Fatalf("defaults overrode explicit values: %+v", link)
 	}
 	h.call("PUT", "/admin/api/external-links", map[string]any{"id": id, "anchor_text": "Changed", "target_url": "https://example.com/new", "recommend_tier": 0, "enabled": true}, 200)

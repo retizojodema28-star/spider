@@ -95,6 +95,9 @@ func partnerRampRootDomain(rawHost string) string {
 	if h == "" {
 		return ""
 	}
+	if net.ParseIP(strings.Trim(h, "[]")) != nil {
+		return strings.Trim(h, "[]")
+	}
 	parts := strings.Split(h, ".")
 	if len(parts) <= 2 {
 		return h

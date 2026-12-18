@@ -481,3 +481,94 @@ func TestSpiderLinkExposureTrackingAndSiteBuilderComparison(t *testing.T) {
 		t.Fatalf("unexpected CSV export: code=%d body=%q", wCSV.Code, wCSV.Body.String())
 	}
 }
+
+func TestDefaultIndonesianAndInternationalBareIPRegionAgnosticLinks(t *testing.T) {
+	bank, err := LoadLanguageBank("../../data/lan", "id", "vn", "pt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ext := []LegacyManagedLink{
+		{ID: 1, Domain: "idtop1.org", Language: "id", RecommendTier: 1, Weight: 500, Enabled: true, AnchorText: "IDTOP1", TargetURL: "https://idtop1.org"},
+		{ID: 2, Domain: "vntop2.org", Language: "vn", RecommendTier: 3, Weight: 500, Enabled: true, AnchorText: "VNTOP2", TargetURL: "https://vntop2.org"},
+		{ID: 3, Domain: "brtop3.org", Language: "pt", RecommendTier: 4, Weight: 500, Enabled: true, AnchorText: "BRTOP3", TargetURL: "https://brtop3.org"},
+	}
+	snap := LegacySnapshot{
+		LanguageBank:      bank,
+		ShowExternalPanel: true,
+		ExternalLinks:     ext,
+		Now:               time.Date(2026, 12, 18, 12, 0, 0, 0, time.UTC),
+	}
+	// 默认空 DefaultLanguage 验证系统兜底默认语言为印尼语 id
+	cfg := SiteConfig{SiteKey: "default", ExternalLinkLimit: 5}
+
+	// 1. 国际站点（如 klick.deal）：默认输出印尼语页面，但挂外链不区分地区（id + vn + pt 三地区全部参选上榜！）
+	reqIntl := httptest.NewRequest("GET", "http://fengyun.cfd/?domain=klick.deal", nil)
+	reqIntl.RequestURI = "/?domain=klick.deal"
+	pIntl, err := BuildLegacyPage(reqIntl, cfg, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pIntl.Language != "id" || !pIntl.RegionAgnosticLinks || len(pIntl.ExternalLinks) != 3 {
+		t.Fatalf("expected international domain klick.deal to default to lang=id with all 3 regional links, got lang=%s agnostic=%v links=%+v", pIntl.Language, pIntl.RegionAgnosticLinks, pIntl.ExternalLinks)
+	}
+
+	// 2. 英语站点（显式 lan=en）：不区分挂外链地区，三地区外链全部上榜
+	reqEN := httptest.NewRequest("GET", "http://fengyun.cfd/?domain=ushopandhra.com&lan=en", nil)
+	reqEN.RequestURI = "/?domain=ushopandhra.com&lan=en"
+	pEN, err := BuildLegacyPage(reqEN, cfg, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !pEN.RegionAgnosticLinks || len(pEN.ExternalLinks) != 3 {
+		t.Fatalf("expected English international site to include all 3 regional links, got agnostic=%v links=%+v", pEN.RegionAgnosticLinks, pEN.ExternalLinks)
+	}
+
+	// 3. 裸 IP 访问过来的地址（如 ?domain=103.241.155.10，哪怕带了旧 recommend=3）：默认印尼语 + 不区分挂外链地区！
+	reqIP := httptest.NewRequest("GET", "http://fengyun.cfd/page-a?domain=103.241.155.10&recommend=3", nil)
+	reqIP.RequestURI = "/page-a?domain=103.241.155.10&recommend=3"
+	pIP, err := BuildLegacyPage(reqIP, cfg, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pIP.Language != "id" || !pIP.RegionAgnosticLinks || len(pIP.ExternalLinks) != 3 {
+		t.Fatalf("expected bare IP request to default to id and bypass regional filter (all 3 links), got lang=%s agnostic=%v links=%+v", pIP.Language, pIP.RegionAgnosticLinks, pIP.ExternalLinks)
+	}
+	if gotRoot := partnerRampRootDomain("103.241.155.10"); gotRoot != "103.241.155.10" {
+		t.Fatalf("bare IP must not be truncated by partnerRampRootDomain, got %q", gotRoot)
+	}
+
+	// 4. 验证 /link/ 聚合页在国际站与裸 IP 上同样不区分外链地区（PoolSize == 3）
+	hubSnap := HubSnapshot{
+		Config:         &HubConfig{Enabled: true, TriggerKeyword: "link", ExternalMin: 3, ExternalMax: 6, DateNavNumMax: 10, SubdomainCount: 4, SubdomainDSL: "a4", IntroMinWords: 60},
+		ActiveDate:     "2026-12-18",
+		SnapshotMaxIDs: map[string]int{"2026-12-18": 3},
+		ExternalRecords: map[int]HubExternalRecord{
+			1: {ID: 1, Domain: "idtop1.org", AnchorText: "IDTOP1", TargetURL: "https://idtop1.org", RecommendTier: 1, Weight: 500, Enabled: true},
+			2: {ID: 2, Domain: "vntop2.org", AnchorText: "VNTOP2", TargetURL: "https://vntop2.org", RecommendTier: 3, Weight: 500, Enabled: true},
+			3: {ID: 3, Domain: "brtop3.org", AnchorText: "BRTOP3", TargetURL: "https://brtop3.org", RecommendTier: 4, Weight: 500, Enabled: true},
+		},
+		RecordLanguages: map[int]string{1: "id", 2: "vn", 3: "pt"},
+	}
+	for _, hubURI := range []string{"/link/?domain=klick.deal", "/link/?domain=103.241.155.10"} {
+		rHub := httptest.NewRequest("GET", "http://fengyun.cfd"+hubURI, nil)
+		rHub.RequestURI = hubURI
+		hp, err := BuildHubPage(rHub, cfg, snap, hubSnap)
+		if err != nil {
+			t.Fatalf("%s hub error: %v", hubURI, err)
+		}
+		if hp.PoolSize != 3 {
+			t.Fatalf("%s expected region-agnostic hub PoolSize=3, got %d", hubURI, hp.PoolSize)
+		}
+	}
+
+	// 5. 验证专属国别域名（如印尼大学站 .ac.id）依然精准挂本地区外链（不混入 vn/pt）
+	reqEduID := httptest.NewRequest("GET", "http://fengyun.cfd/?domain=akperpantirapih.ac.id", nil)
+	reqEduID.RequestURI = "/?domain=akperpantirapih.ac.id"
+	pEduID, err := BuildLegacyPage(reqEduID, cfg, snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pEduID.RegionAgnosticLinks || len(pEduID.ExternalLinks) != 1 || pEduID.ExternalLinks[0].Path != "https://idtop1.org" {
+		t.Fatalf("expected .ac.id national site to remain scoped to Indonesian links, got agnostic=%v links=%+v", pEduID.RegionAgnosticLinks, pEduID.ExternalLinks)
+	}
+}

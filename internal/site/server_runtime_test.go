@@ -200,8 +200,8 @@ func TestVietnameseLanguageBankShipsWithRepository(t *testing.T) {
 	}
 }
 
-// 未指定 lan 时默认输出越南语页面：标准语言/地区标记，路径里的关键词去掉声调。
-func TestPublicPagesDefaultToVietnamese(t *testing.T) {
+// 未指定 lan 时默认输出印尼语页面（id-ID）。
+func TestPublicPagesDefaultToIndonesian(t *testing.T) {
 	db := testSiteDB(t)
 	if err := MigrateAdmin(db); err != nil {
 		t.Fatal(err)
@@ -209,7 +209,7 @@ func TestPublicPagesDefaultToVietnamese(t *testing.T) {
 	if err := Seed(db, "../../data/seed/apps.json"); err != nil {
 		t.Fatal(err)
 	}
-	rt, err := NewRuntime(context.Background(), db, RuntimeOptions{LanguageRoot: "../../data/lan", Languages: []string{"vn"}})
+	rt, err := NewRuntime(context.Background(), db, RuntimeOptions{LanguageRoot: "../../data/lan", Languages: []string{"id", "vn"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -226,22 +226,18 @@ func TestPublicPagesDefaultToVietnamese(t *testing.T) {
 		return w.Body.String()
 	}
 	detail := fetch("/apps/ghi-chu")
-	for _, want := range []string{`<html lang="vi-VN">`, `content="vi_VN"`, "Tải APK", "Trang web này không lưu trữ"} {
+	for _, want := range []string{`<html lang="id">`, `content="id_ID"`, "Unduh APK"} {
 		if !strings.Contains(detail, want) {
 			t.Errorf("detail page missing %q", want)
 		}
 	}
-	if strings.Contains(detail, "Informasi pada halaman") {
-		t.Error("Vietnamese detail page still shows the Indonesian notice")
-	}
-	// 关键词进入 /apps/<slug> 与导航路径，链接里不应残留越南语声调字母。
 	for _, href := range regexp.MustCompile(`href="([^"]*)"`).FindAllStringSubmatch(detail, -1) {
 		if strings.ContainsFunc(href[1], func(r rune) bool { return r > 127 }) {
 			t.Errorf("link keeps non-ASCII letters: %s", href[1])
 		}
 	}
 	hub := fetch("/link/")
-	for _, want := range []string{`<html lang="vi-VN">`, `hreflang="vi-VN"`, `content="vi_VN"`, `"inLanguage":"vi-VN"`, "Trung tâm tải APK"} {
+	for _, want := range []string{`<html lang="id">`, `hreflang="id"`, `content="id_ID"`, `"inLanguage":"id"`} {
 		if !strings.Contains(hub, want) {
 			t.Errorf("hub page missing %q", want)
 		}

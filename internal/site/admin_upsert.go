@@ -112,7 +112,7 @@ func (a *adminServer) prepareUpsertCandidate(siteKey, defaultDate, defaultSource
 		rawDomain = hostKey
 	}
 
-	rawLang := "vn"
+	rawLang := "id"
 	if langPtr != nil && strings.TrimSpace(*langPtr) != "" {
 		rawLang = strings.TrimSpace(*langPtr)
 	}

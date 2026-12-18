@@ -179,6 +179,7 @@ type LegacyPage struct {
 	RecommendTierFilter                                                                   int
 	RecommendFiltered                                                                     bool
 	HomeFallback, HubRoute, Preview, SuppressCanonical, IsExternalPartner, IsEditionPage  bool
+	RegionAgnosticLinks                                                                   bool
 	LayoutVariant                                                                         int
 	EditorialIntro                                                                        string
 	LeadEditorialParagraphs                                                               []LeadEditorialParagraph

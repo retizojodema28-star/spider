@@ -265,7 +265,13 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 		if targetPageLang == "" {
 			targetPageLang = p.Language
 		}
-		rows := filterLegacyLinksByPageLanguage(legacyExternalCandidatePool(external, p.RecommendTierFilter, p.RecommendFiltered), targetPageLang, p.RecommendFiltered)
+		candidates := legacyExternalCandidatePool(external, p.RecommendTierFilter, p.RecommendFiltered)
+		var rows []LegacyManagedLink
+		if p.RegionAgnosticLinks {
+			rows = candidates
+		} else {
+			rows = filterLegacyLinksByPageLanguage(candidates, targetPageLang, p.RecommendFiltered)
+		}
 		partnerHost := ""
 		if partnerRampRootDomain(p.Host) != "" && partnerRampRootDomain(p.Host) != partnerRampRootDomain(p.EntryHost) {
 			partnerHost = p.Host
@@ -301,15 +307,17 @@ func legacyBuildLinks(p *LegacyPage, s LegacySnapshot) {
 	}
 	if externalLimit > 0 {
 		rows := legacyExternalCandidatePool(main, 0, false)
-		preferred := []LegacyManagedLink{}
-		for _, row := range rows {
-			lang := legacyLower(row.Language)
-			if lang == p.Language || lang == "" || lang == "global" {
-				preferred = append(preferred, row)
+		if !p.RegionAgnosticLinks {
+			preferred := []LegacyManagedLink{}
+			for _, row := range rows {
+				lang := legacyLower(row.Language)
+				if lang == p.Language || lang == "" || lang == "global" {
+					preferred = append(preferred, row)
+				}
 			}
-		}
-		if len(preferred) > 0 {
-			rows = preferred
+			if len(preferred) > 0 {
+				rows = preferred
+			}
 		}
 		p.MainExternalLinks = legacySelectWeightedTargets(rows, p.Hash, "|main-page-external-link|", externalLimit)
 	}

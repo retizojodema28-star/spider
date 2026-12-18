@@ -81,7 +81,7 @@ func run() error {
 	runtime, err := site.NewRuntime(initCtx, db, site.RuntimeOptions{
 		LanguageRoot:         env("LANGUAGE_DATA_DIR", "data/lan"),
 		AssetRoot:            env("ASSET_DIR", "assets"),
-		Languages:            strings.Split(env("LANGUAGES", "vn,id,pt"), ","),
+		Languages:            strings.Split(env("LANGUAGES", "id,vn,pt"), ","),
 		DeferAdminReload:     scheduledReloadOnly,
 		ScheduledReloadHours: reloadHours,
 		ReloadLocation:       reloadLoc,

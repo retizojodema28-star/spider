@@ -558,12 +558,13 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly b
 	if !ok {
 		rawLang = q["lang"]
 	}
-	lang := normalizeQueryLanguage(rawLang)
+	explicitQueryLang := normalizeQueryLanguage(rawLang)
+	lang := explicitQueryLang
 	if lang == "" {
 		lang = normalizeQueryLanguage(cfg.DefaultLanguage)
 	}
 	if lang == "" {
-		lang = "vn"
+		lang = "id"
 	}
 	for _, host := range []string{p.Host, p.EntryHost} {
 		bound := ""
@@ -580,6 +581,12 @@ func legacyRequest(r *http.Request, cfg SiteConfig, s LegacySnapshot, homeOnly b
 	}
 	p.RecommendTierFilter, p.RecommendFiltered = recommendTierFromRequest(r)
 	lang, p.RecommendTierFilter, p.RecommendFiltered = alignPartnerLanguageAndTier(p.Host, p.EntryHost, lang, s.DomainBindings, p.RecommendTierFilter, p.RecommendFiltered)
+	p.RegionAgnosticLinks = shouldBypassRegionalLinkFilter(p.Host, p.EntryHost, explicitQueryLang, lang, p.SuppressCanonical, s.DomainBindings)
+	// 裸 IP 访问过来的地址一律不区分挂外链的地区，即使携带了旧版地区 tier 参数也自动解绑放开全池
+	if p.SuppressCanonical || isLiteralIPHost(p.Host) {
+		p.RecommendTierFilter = 0
+		p.RecommendFiltered = false
+	}
 	p.RequestedLanguage = lang
 	p.Language = s.LanguageBank.legacyEffectiveLanguage(lang, s.FallbackLanguage, cfg.DefaultLanguage)
 	p.Hash = sha1Hex(p.Scheme + "|" + p.Host + "|" + p.ClientIP + "|" + p.Language + "|" + p.EntryHost + "|" + p.HashURI)
@@ -618,7 +625,7 @@ func (b *LanguageBank) legacyEffectiveLanguage(lang, fallback, def string) strin
 		fallback = "en"
 	}
 	if def == "" {
-		def = "vn"
+		def = "id"
 	}
 	for _, candidate := range []string{lang, fallback, def} {
 		candidate = legacyLanguage.ReplaceAllString(legacyLower(legacyTrim(candidate)), "")

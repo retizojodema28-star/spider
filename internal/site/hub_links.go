@@ -248,7 +248,7 @@ func (s HubSnapshot) recordLanguage(id int) string {
 // snapshotPreferredLang 判断在未显式传 recommend=N 时，当前快照是否包含与 pageLang 严格同语种的启用记录。
 // 若包含则返回归一化后的目标语种（仅允许同语种 + 未标语种通用记录入选）；若不包含则返回空串表示回退全池。
 func (s HubSnapshot) snapshotPreferredLang(date, pageLang string, filterTier int, filtered bool) string {
-	if filtered {
+	if filtered || pageLang == "*" {
 		return ""
 	}
 	pLang := normalizeAnchorVariantLang(pageLang)
@@ -449,7 +449,12 @@ func hubSelectLinksForSourceWithLang(hash, date, today, pageLang string, cfg Hub
 			}
 		}
 		// Sample from the full filtered pool rather than truncating at row 200.
-		rows = filterLegacyLinksByPageLanguage(legacyExternalCandidatePool(rows, recommendTier, recommendFiltered), pageLang, recommendFiltered)
+		candidates := legacyExternalCandidatePool(rows, recommendTier, recommendFiltered)
+		if pageLang == "*" {
+			rows = candidates
+		} else {
+			rows = filterLegacyLinksByPageLanguage(candidates, pageLang, recommendFiltered)
+		}
 		valid = []LegacyManagedLink{}
 		for _, r := range rows {
 			if hubHTTP.MatchString(r.TargetURL) {

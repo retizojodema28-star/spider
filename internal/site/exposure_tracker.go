@@ -263,7 +263,7 @@ func (p *spiderExposurePersistence) RecordBotVisitAndExposures(ua, partnerDomain
 	if partnerRoot == "" {
 		partnerRoot = strings.ToLower(strings.TrimSpace(partnerDomain))
 	}
-	if !isTrackablePublicDomain(partnerRoot) {
+	if partnerRoot != "" && !isTrackablePublicDomain(partnerRoot) && !isLiteralIPHost(partnerRoot) {
 		partnerRoot = ""
 	}
 

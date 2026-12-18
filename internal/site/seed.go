@@ -110,7 +110,7 @@ func Seed(db *gorm.DB, seedPath string) error {
 			}
 		}
 		if err := tx.Clauses(gormclause.OnConflict{DoNothing: true}).Create(&SiteConfig{
-			SiteKey: "default", DisplayName: "APK Hub", DefaultLanguage: "vn", RoutePrefix: "",
+			SiteKey: "default", DisplayName: "APK Hub", DefaultLanguage: "id", RoutePrefix: "",
 			DownloadBaseURL: "https://download.invalid/apk/", ImageBasePath: "/assets", ExternalLinkLimit: 12, MaxRelatedLinks: 6,
 		}).Error; err != nil {
 			return err
