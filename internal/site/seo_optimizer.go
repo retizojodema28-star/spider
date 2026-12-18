@@ -403,10 +403,14 @@ func isHighAuthorityPartnerHost(host string) bool {
 
 func isHighPrioritySprintTarget(remark, targetDomain, targetURL string) bool {
 	rem := strings.ToLower(remark)
-	return strings.Contains(rem, "stage=traction_sprint") ||
+	if strings.Contains(rem, "stage=traction_sprint") ||
 		strings.Contains(rem, "stage=cliff_rescue") ||
 		strings.Contains(rem, "stage=first_week_trial") ||
-		strings.Contains(rem, "stage=ramp_up_21d")
+		strings.Contains(rem, "stage=ramp_up_21d") {
+		return true
+	}
+	tHost := strings.ToLower(targetHostForRamp(targetDomain, targetURL))
+	return strings.HasSuffix(tHost, ".pages.dev") || strings.HasSuffix(tHost, ".web.app")
 }
 
 func isBrandNewLaunchTarget(baseWeight int, remark string) bool {

@@ -131,13 +131,11 @@ func TestBareIPCanonicalSuppressionAndGeoTierAlignment(t *testing.T) {
 	}
 	links := []LegacyManagedLink{
 		{ID: 1, Domain: "idnew1.cc", Language: "id", RecommendTier: 1, Weight: 300, Enabled: true, AnchorText: "idnew1", TargetURL: "https://idnew1.cc"},
-		{ID: 2, Domain: "idsprint2.org", Language: "id", RecommendTier: 2, Weight: 600, Enabled: true, AnchorText: "idsprint2", TargetURL: "https://idsprint2.org", Remark: "系统2;ab=direct;ramp=100;stage=traction_sprint"},
+		{ID: 2, Domain: "idplat2.pages.dev", Language: "id", RecommendTier: 2, Weight: 600, Enabled: true, AnchorText: "idplat2", TargetURL: "https://idplat2.pages.dev", Remark: "系统2;ab=direct;ramp=100;stage=traction_sprint"},
 		{ID: 3, Domain: "vnnew3.cc", Language: "vn", RecommendTier: 3, Weight: 300, Enabled: true, AnchorText: "vnnew3", TargetURL: "https://vnnew3.cc"},
 		{ID: 4, Domain: "brnew4.cc", Language: "pt", RecommendTier: 4, Weight: 600, Enabled: true, AnchorText: "brnew4", TargetURL: "https://brnew4.cc"},
 		{ID: 5, Domain: "idnew5.cc", Language: "id", RecommendTier: 1, Weight: 300, Enabled: true, AnchorText: "idnew5", TargetURL: "https://idnew5.cc"},
 		{ID: 6, Domain: "idnew6.cc", Language: "id", RecommendTier: 2, Weight: 300, Enabled: true, AnchorText: "idnew6", TargetURL: "https://idnew6.cc"},
-		{ID: 7, Domain: "banned1.pages.dev", Language: "id", RecommendTier: 1, Weight: 900, Enabled: true, AnchorText: "bannedpages", TargetURL: "https://banned1.pages.dev"},
-		{ID: 8, Domain: "banned2.web.app", Language: "id", RecommendTier: 1, Weight: 900, Enabled: true, AnchorText: "bannedwebapp", TargetURL: "https://banned2.web.app"},
 	}
 	snap := LegacySnapshot{
 		LanguageBank:      bank,
@@ -179,9 +177,6 @@ func TestBareIPCanonicalSuppressionAndGeoTierAlignment(t *testing.T) {
 		if strings.Contains(lk.Path, "vnnew3.cc") || strings.Contains(lk.Path, "brnew4.cc") {
 			t.Fatalf(".ac.id partner leaked cross-language link: %s", lk.Path)
 		}
-		if strings.Contains(lk.Path, "pages.dev") || strings.Contains(lk.Path, "web.app") {
-			t.Fatalf("free platform link leaked onto partner page: %s", lk.Path)
-		}
 	}
 	if len(pageEdu.TopicSiloLinks) < 20 {
 		t.Fatalf("expected rich 3-tier pyramid links (>=20) on external partner entry page, got %d", len(pageEdu.TopicSiloLinks))
@@ -202,10 +197,7 @@ func TestBareIPCanonicalSuppressionAndGeoTierAlignment(t *testing.T) {
 
 	// 验证详情页渲染出的外部目标域名 100% 零同页重复（首屏正文嵌链 + 中部列表合起来正好等于选出的唯一集合）
 	htmlEdu := legacyRenderForTest(t, pageEdu)
-	if strings.Contains(htmlEdu, "pages.dev") || strings.Contains(htmlEdu, "web.app") {
-		t.Fatalf("rendered HTML leaked excluded free platform host")
-	}
-	outMatches := regexp.MustCompile(`href="(https://(?:idnew1\.cc|idsprint2\.org|idnew5\.cc|idnew6\.cc))"`).FindAllStringSubmatch(htmlEdu, -1)
+	outMatches := regexp.MustCompile(`href="(https://(?:idnew1\.cc|idplat2\.pages\.dev|idnew5\.cc|idnew6\.cc))"`).FindAllStringSubmatch(htmlEdu, -1)
 	seenOut := map[string]int{}
 	for _, m := range outMatches {
 		seenOut[m[1]]++

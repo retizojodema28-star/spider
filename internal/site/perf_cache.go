@@ -19,10 +19,8 @@ const (
 	pageCacheEntriesPerShard = 256 // 64 * 256 = 16,384 hot pre-compressed pages (~90MB RAM max)
 )
 
-var excludedFreePlatformSuffixes = []string{
-	".pages.dev",
-	".web.app",
-}
+// 默认不屏蔽 .pages.dev 与 .web.app（已花 AI 额度建站且自带免费流量价值，完整保留参与外链投放与蜘蛛曝光统计）。
+var excludedFreePlatformSuffixes []string
 
 // isExcludedFreePlatformHost 判断主机名是否属于已被清退的免费托管二级域名（*.pages.dev / *.web.app）。
 func isExcludedFreePlatformHost(rawHost string) bool {
