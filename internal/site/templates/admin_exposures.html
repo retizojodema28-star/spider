@@ -1,0 +1,574 @@
+{{define "admin_exposures.html"}}<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谷歌蜘蛛与外链站点曝光配比看板</title>
+<style>
+:root{--bg:#f2f5fa;--card:#ffffff;--line:#dde3ee;--ink:#162033;--muted:#5b677d;--brand:#1456c2;--brand-soft:#eaf1fe;--green:#0f8a54;--green-soft:#e7f7ef;--amber:#b96a09;--amber-soft:#fef4e6;--red:#c0272d}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.55 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1380px;margin:0 auto;padding:20px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:var(--card);padding:16px 20px;border:1px solid var(--line);border-radius:12px;margin-bottom:16px}
+.topbar h1{margin:0;font-size:21px;line-height:1.25}
+.topbar p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button,.btn{font:inherit;padding:8px 13px;border-radius:7px;border:1px solid #c2cde0;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{background:#f5f8fd}
+.btn-primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn-primary:hover{background:#0e45a1}
+.btn-green{background:var(--green);border-color:var(--green);color:#fff}
+.btn-green:hover{background:#0b6e43}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.card h2{margin:0 0 6px;font-size:17px}
+.sub{margin:0 0 14px;color:var(--muted);font-size:13px}
+.filter-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+.filter-bar label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+input,select{font:inherit;padding:7px 10px;border:1px solid #c2cde0;border-radius:6px;background:#fff;color:var(--ink);min-height:36px}
+.range-pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.range-pills button.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(205px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi .label{font-size:12px;color:var(--muted);font-weight:600}
+.kpi .val{font-size:27px;font-weight:800;margin:6px 0 4px;color:var(--ink);letter-spacing:-.02em}
+.kpi .val.blue{color:var(--brand)}
+.kpi .val.green{color:var(--green)}
+.kpi .note{font-size:12px;color:var(--muted)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:980px){.grid-2{grid-template-columns:1fr}}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 9px;border-bottom:1px solid #ebeff6;text-align:left;vertical-align:middle}
+th{background:#f7f9fc;color:#425068;font-weight:700;white-space:nowrap}
+tr:hover td{background:#f9fbff}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.b-blue{background:var(--brand-soft);color:var(--brand)}
+.b-green{background:var(--green-soft);color:var(--green)}
+.b-amber{background:var(--amber-soft);color:var(--amber)}
+.b-gray{background:#eef1f6;color:#526075}
+.bar-track{width:100%;min-width:70px;height:7px;background:#edf1f8;border-radius:99px;overflow:hidden;margin-top:4px}
+.bar-fill{height:100%;background:var(--brand);border-radius:99px}
+.bar-fill.green{background:var(--green)}
+.partner-tags{display:flex;flex-wrap:wrap;gap:4px;max-width:300px}
+.partner-tags span{background:#f1f5fb;color:#34445c;padding:1px 6px;border-radius:4px;font-size:11px}
+.status-msg{padding:10px 14px;border-radius:8px;margin-bottom:14px;font-weight:600}
+.status-msg.err{background:#fdebec;color:var(--red);border:1px solid #f6c6c8}
+.status-msg.ok{background:var(--green-soft);color:var(--green)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <header class="topbar">
+    <div>
+      <h1>📊 在库外链站点 · 谷歌蜘蛛曝光与建站配比看板</h1>
+      <p>实时统计每个外链主站被真实谷歌蜘蛛（Googlebot）抓取并看到外链的次数、供血合作站数量，方便与建站系统收录/出词排名做配比对比</p>
+    </div>
+    <div class="actions">
+      <a class="btn" href="/admin">← 返回外链配置后台</a>
+      <button id="exportCsvBtn" class="btn-green" hidden>📥 导出 Excel 配比表 (.csv)</button>
+      <button id="refreshBtn" class="btn-primary" hidden>🔄 立即刷新</button>
+    </div>
+  </header>
+
+  <div id="msg" class="status-msg" hidden></div>
+
+  <section id="loginBox" class="card" hidden>
+    <h2>管理员登录</h2>
+    <p class="sub">请先登录后台账号以查看外链站点谷歌蜘蛛曝光统计数据。</p>
+    <form id="loginForm" class="filter-bar">
+      <label>用户名 <input name="username" autocomplete="username" required></label>
+      <label>密码 <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="btn-primary">登录查看看板</button>
+    </form>
+  </section>
+
+  <div id="dashboard" hidden>
+    <section class="card">
+      <div class="range-pills" id="rangePills">
+        <button data-range="today">今日实时</button>
+        <button data-range="yesterday">昨日全天</button>
+        <button data-range="7d" class="active">近 7 天</button>
+        <button data-range="30d">近 30 天</button>
+        <button data-range="all">全部历史累计</button>
+      </div>
+      <div class="filter-bar">
+        <label>语种市场
+          <select id="fLang">
+            <option value="">全部语种</option>
+            <option value="id">印尼站 (id)</option>
+            <option value="vn">越南站 (vn)</option>
+            <option value="pt">巴西葡语站 (pt)</option>
+            <option value="en">英语/国际站 (en)</option>
+          </select>
+        </label>
+        <label>建站系统分组
+          <select id="fSystem"><option value="">全部建站系统</option></select>
+        </label>
+        <label>新站试飞/运营阶段
+          <select id="fStage"><option value="">全部阶段</option></select>
+        </label>
+        <label>蜘蛛曝光状态
+          <select id="fExposure">
+            <option value="all">全部在库外链站</option>
+            <option value="exposed">仅看已吃到谷歌蜘蛛的站</option>
+            <option value="zero">仅看 0 曝光（待提权）的站</option>
+          </select>
+        </label>
+        <label>排序依据
+          <select id="fSort">
+            <option value="google_exposures">按所选周期谷歌总曝光 ↓</option>
+            <option value="today">按今日实时谷歌曝光 ↓</option>
+            <option value="partners">按投喂合作源站个数 ↓</option>
+            <option value="weight">按当前设定权重 ↓</option>
+            <option value="recent">按最近一次蜘蛛抓取时间 ↓</option>
+          </select>
+        </label>
+        <label>搜索目标域名 / 关键词 / 合作源站
+          <input id="fQuery" placeholder="如 taif168 或 pelangi4d">
+        </label>
+        <label>自动刷新
+          <select id="autoRefresh">
+            <option value="15" selected>每 15 秒自动更新</option>
+            <option value="60">每 60 秒自动更新</option>
+            <option value="0">手动刷新</option>
+          </select>
+        </label>
+      </div>
+      <p id="windowNote" class="sub" style="margin:10px 0 0"></p>
+    </section>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">谷歌蜘蛛总抓取量 (Googlebot)</div>
+        <div class="val blue" id="kGoogleTotal">0</div>
+        <div class="note" id="kGoogleSplit">移动蜘蛛 0 · 桌面蜘蛛 0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">外链站点获谷歌总曝光人次</div>
+        <div class="val green" id="kLinkExposures">0</div>
+        <div class="note" id="kExpPerBot">每只谷歌蜘蛛平均曝光 0 个我方站点</div>
+      </div>
+      <div class="kpi">
+        <div class="label">已吃到蜘蛛的站点 / 在库总站数</div>
+        <div class="val" id="kCoverage">0 / 0</div>
+        <div class="bar-track"><div class="bar-fill green" id="kCoverageBar" style="width:0%"></div></div>
+        <div class="note" id="kCoverageNote" style="margin-top:4px">覆盖率 0% · 待曝光 0 站</div>
+      </div>
+      <div class="kpi">
+        <div class="label">单站平均获喂谷歌蜘蛛曝光</div>
+        <div class="val blue" id="kAvgPerSite">0</div>
+        <div class="note">用于和建站系统单站出词速度做基准配比</div>
+      </div>
+      <div class="kpi">
+        <div class="label">活跃供血合作源站数</div>
+        <div class="val" id="kActivePartners">0</div>
+        <div class="note" id="kRouteSplit">详情金字塔页 0 · /link/ 聚合页 0</div>
+      </div>
+      <div class="kpi">
+        <div class="label">必应蜘蛛 & 已拦普通访客</div>
+        <div class="val" id="kBingHits">0</div>
+        <div class="note" id="kHumanFiltered">已静默回空正文的非蜘蛛请求：0</div>
+      </div>
+    </div>
+
+    <section class="card">
+      <h2>📈 每日谷歌蜘蛛量与外链曝光爬升趋势（近 14 天）</h2>
+      <p class="sub">按天（UTC+7 时区）对齐建站系统日报，方便对比每天喂出去的蜘蛛曝光总量与次日建站系统的谷歌收录/排名变化。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th class="num">谷歌蜘蛛总抓取</th>
+              <th class="num">移动蜘蛛 (Mobile)</th>
+              <th class="num">桌面蜘蛛 (Desktop)</th>
+              <th class="num">外链获谷歌总曝光人次</th>
+              <th>当日曝光火力条</th>
+              <th class="num">当日吃到蜘蛛的我方站数</th>
+              <th class="num">当日供血合作站数</th>
+            </tr>
+          </thead>
+          <tbody id="trendBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>⚖️ 配比对照一：按「建站系统来源」对比</h2>
+        <p class="sub">对比不同建站系统投放到蜘蛛池的站点数、吃蜘蛛覆盖率与站均获得的谷歌蜘蛛曝光量。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>建站系统分组</th>
+                <th class="num">在库站数</th>
+                <th class="num">已曝光站 (覆盖率)</th>
+                <th class="num">谷歌总曝光</th>
+                <th class="num">站均蜘蛛曝光</th>
+                <th class="num">平均合作源站数</th>
+              </tr>
+            </thead>
+            <tbody id="cmpSystemBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>🚀 配比对照二：按「新站试飞 / 运营阶段」对比</h2>
+        <p class="sub">验证刚上线的新站（皇冠首推 / 1~5天试飞期）是否拿到了成倍倾斜的谷歌蜘蛛火力。</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>站点阶段</th>
+                <th class="num">在库站数</th>
+                <th class="num">已曝光站 (覆盖率)</th>
+                <th class="num">谷歌总曝光</th>
+                <th class="num">站均蜘蛛曝光</th>
+                <th class="num">每100权重曝光</th>
+              </tr>
+            </thead>
+            <tbody id="cmpStageBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <h2>🌏 配比对照三：按「语种市场（印尼 / 越南 / 巴西）」对比</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>语种市场</th>
+                <th class="num">在库站数</th>
+                <th class="num">已曝光站 (覆盖率)</th>
+                <th class="num">谷歌总曝光</th>
+                <th class="num">曝光占比</th>
+                <th class="num">站均蜘蛛曝光</th>
+              </tr>
+            </thead>
+            <tbody id="cmpLangBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>🧪 配比对照四：按「A/B 投放策略组」对比</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>投放策略分组</th>
+                <th class="num">在库站数</th>
+                <th class="num">已曝光站 (覆盖率)</th>
+                <th class="num">谷歌总曝光</th>
+                <th class="num">站均蜘蛛曝光</th>
+                <th class="num">平均覆盖源站数</th>
+              </tr>
+            </thead>
+            <tbody id="cmpABBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>🎯 在库外链站点 · 谷歌蜘蛛曝光排行榜与投喂明细</h2>
+      <p class="sub" id="siteTableSummary">展示每个我方外链站点被谷歌蜘蛛抓到曝光的具体次数，以及是哪些合作站域名喂给它的（点击右上角“导出 Excel 配比表”可下载完整 CSV 与建站系统比对）。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>我方外链目标站域名</th>
+              <th>锚文本关键词</th>
+              <th>语种</th>
+              <th>建站系统 / 阶段</th>
+              <th class="num">设定权重</th>
+              <th class="num">今日谷歌曝光</th>
+              <th class="num">周期谷歌总曝光</th>
+              <th class="num">移动 / 桌面蜘蛛</th>
+              <th class="num">投喂合作站数</th>
+              <th>代表投喂合作源站（谁给它喂的蜘蛛）</th>
+              <th>最近蜘蛛抓取时间</th>
+            </tr>
+          </thead>
+          <tbody id="sitesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>🐄 供血合作源站（流量奶牛）贡献谷歌蜘蛛排行 Top 30</h2>
+      <p class="sub">统计当前池子里哪些合作站域名送来的真实搜索引擎蜘蛛最多，以及系统为它自动开放的金字塔页库容量（10万页 / 50万页）。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>合作方源站域名</th>
+              <th class="num">贡献真实蜘蛛抓取数</th>
+              <th class="num">已拦普通真人请求数</th>
+              <th class="num">已开放金字塔页库规模</th>
+            </tr>
+          </thead>
+          <tbody id="partnersBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+let csrf = '';
+let currentRange = '7d';
+let timerId = null;
+let initializedFilters = false;
+
+function fmt(n) {
+  return Number(n || 0).toLocaleString('zh-CN');
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s == null ? '' : String(s);
+  return d.innerHTML;
+}
+
+function showMsg(text, isErr = false) {
+  const el = $('msg');
+  if (!text) { el.hidden = true; return; }
+  el.textContent = text;
+  el.className = 'status-msg ' + (isErr ? 'err' : 'ok');
+  el.hidden = false;
+}
+
+async function reqAPI(path, method = 'GET', body) {
+  const res = await fetch('/admin/api' + path, {
+    method,
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    if (res.status === 401) {
+      setAuthed(false);
+      throw new Error('请先登录管理员账号');
+    }
+    throw new Error(data.message || ('请求失败 HTTP ' + res.status));
+  }
+  return data.data;
+}
+
+function setAuthed(ok) {
+  $('loginBox').hidden = ok;
+  $('dashboard').hidden = !ok;
+  $('refreshBtn').hidden = !ok;
+  $('exportCsvBtn').hidden = !ok;
+}
+
+function buildQueryParams() {
+  const p = new URLSearchParams();
+  p.set('range', currentRange);
+  if ($('fLang').value) p.set('lang', $('fLang').value);
+  if ($('fSystem').value) p.set('system', $('fSystem').value);
+  if ($('fStage').value) p.set('stage', $('fStage').value);
+  if ($('fExposure').value) p.set('exposure_filter', $('fExposure').value);
+  if ($('fSort').value) p.set('sort', $('fSort').value);
+  if ($('fQuery').value.trim()) p.set('q', $('fQuery').value.trim());
+  p.set('limit', '1000');
+  return p.toString();
+}
+
+function renderComparisonTable(tbodyId, rows, mode) {
+  const tb = $(tbodyId);
+  if (!rows || !rows.length) {
+    tb.innerHTML = '<tr><td colspan="6" style="color:#6c788e;text-align:center">暂无分组数据</td></tr>';
+    return;
+  }
+  tb.innerHTML = rows.map(r => {
+    const col5 = mode === 'lang'
+      ? `${r.exposure_share_pct}%`
+      : `<strong>${r.avg_exposures_per_site}</strong> 次/站`;
+    const col6 = mode === 'stage'
+      ? `${r.exposures_per_100_weight}`
+      : mode === 'lang'
+        ? `<strong>${r.avg_exposures_per_site}</strong> 次/站`
+        : `${r.avg_partner_spread} 个`;
+    return `<tr>
+      <td><strong>${esc(r.group_name)}</strong></td>
+      <td class="num">${fmt(r.site_count)}</td>
+      <td class="num">${fmt(r.exposed_site_count)} <span class="badge ${r.coverage_pct >= 50 ? 'b-green' : 'b-amber'}">${r.coverage_pct}%</span></td>
+      <td class="num"><strong>${fmt(r.google_exposures)}</strong></td>
+      <td class="num">${col5}</td>
+      <td class="num">${col6}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function loadDashboard() {
+  try {
+    showMsg('');
+    const d = await reqAPI('/stats/exposures?' + buildQueryParams());
+    const ov = d.overview || {};
+    $('windowNote').textContent = `当前统计窗口：${d.window.range_label} ｜ 数据刷新时间：${d.generated_at} (${d.timezone})`;
+
+    $('kGoogleTotal').textContent = fmt(ov.googlebot_total_hits);
+    $('kGoogleSplit').textContent = `手机移动蜘蛛 ${fmt(ov.googlebot_mobile_hits)} · 桌面蜘蛛 ${fmt(ov.googlebot_desktop_hits)}`;
+    $('kLinkExposures').textContent = fmt(ov.google_link_exposures);
+    $('kExpPerBot').textContent = `每只谷歌蜘蛛平均顺带曝光 ${ov.avg_exposures_per_googlebot} 个我方站点`;
+    $('kCoverage').textContent = `${fmt(ov.exposed_sites)} / ${fmt(ov.total_pool_sites)}`;
+    $('kCoverageBar').style.width = Math.min(100, ov.coverage_pct || 0) + '%';
+    $('kCoverageNote').textContent = `蜘蛛喂食覆盖率 ${ov.coverage_pct}% · 暂未吃到蜘蛛 ${fmt(ov.zero_exposure_sites)} 站`;
+    $('kAvgPerSite').textContent = fmt(ov.avg_exposures_per_site) + ' 次';
+    $('kActivePartners').textContent = fmt(ov.active_partner_count) + ' 个';
+    $('kRouteSplit').textContent = `金字塔详情页 ${fmt(ov.detail_route_bot_hits)} · /link/ 聚合页 ${fmt(ov.hub_route_bot_hits)}`;
+    $('kBingHits').textContent = fmt(ov.bingbot_hits) + ' 次';
+    $('kHumanFiltered').textContent = `已静默回空正文的普通访客请求：${fmt(ov.filtered_human_hits)}`;
+
+    if (!initializedFilters && d.filter_options) {
+      const sysSel = $('fSystem');
+      (d.filter_options.systems || []).forEach(s => sysSel.add(new Option(s, s)));
+      const stgSel = $('fStage');
+      (d.filter_options.stages || []).forEach(item => stgSel.add(new Option(item.label, item.key)));
+      initializedFilters = true;
+    }
+
+    // 每日趋势表
+    const trends = d.daily_trend || [];
+    const maxDayExp = Math.max(1, ...trends.map(t => t.google_link_exposures || 0));
+    $('trendBody').innerHTML = trends.length ? trends.slice().reverse().map(t => {
+      const pct = Math.max(2, Math.round((t.google_link_exposures || 0) * 100 / maxDayExp));
+      return `<tr>
+        <td><strong>${esc(t.stat_date)}</strong></td>
+        <td class="num"><strong>${fmt(t.googlebot_hits)}</strong></td>
+        <td class="num">${fmt(t.googlebot_mobile_hits)}</td>
+        <td class="num">${fmt(t.googlebot_desktop_hits)}</td>
+        <td class="num"><strong style="color:var(--green)">${fmt(t.google_link_exposures)}</strong></td>
+        <td style="min-width:140px"><div class="bar-track"><div class="bar-fill green" style="width:${pct}%"></div></div></td>
+        <td class="num">${fmt(t.exposed_sites)} 站</td>
+        <td class="num">${fmt(t.active_partners)} 个</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="8" style="text-align:center;color:#6c788e">统计引擎已上线，等待首批谷歌蜘蛛抓取写入实时趋势…</td></tr>';
+
+    // 四维配比表
+    const cmp = d.comparisons || {};
+    renderComparisonTable('cmpSystemBody', cmp.by_system, 'system');
+    renderComparisonTable('cmpStageBody', cmp.by_stage, 'stage');
+    renderComparisonTable('cmpLangBody', cmp.by_language, 'lang');
+    renderComparisonTable('cmpABBody', cmp.by_ab_mode, 'ab');
+
+    // 单站明细表
+    $('siteTableSummary').textContent = `符合当前筛选条件的外链站共 ${fmt(d.filtered_total)} 个（当前表格显示前 ${fmt(d.displayed_count)} 个；导出 CSV 可下载全量明细与建站系统做配比）。`;
+    const sites = d.sites || [];
+    $('sitesBody').innerHTML = sites.length ? sites.map((s, idx) => {
+      const partnersHTML = (s.sample_partners || []).slice(0, 6).map(p => `<span>${esc(p)}</span>`).join('');
+      const moreCnt = Math.max(0, (s.partner_count || 0) - 6);
+      const stageBadgeClass = s.stage_key === 'brand_new_crown' || s.stage_key === 'first_week_trial' ? 'b-green' : s.stage_key === 'traction_sprint' ? 'b-blue' : 'b-gray';
+      return `<tr>
+        <td>${idx + 1}</td>
+        <td>
+          <strong><a href="${esc(s.target_url)}" target="_blank" rel="noopener" style="color:var(--brand);text-decoration:none">${esc(s.target_domain)}</a></strong>
+          ${!s.enabled ? '<span class="badge b-amber">已停用</span>' : ''}
+        </td>
+        <td>${esc(s.anchor_text || '-')}</td>
+        <td><span class="badge b-blue">${esc(s.lang || '通用')}</span></td>
+        <td><div><strong>${esc(s.system_group)}</strong></div><span class="badge ${stageBadgeClass}">${esc(s.stage_label)}</span></td>
+        <td class="num">${fmt(s.weight)}</td>
+        <td class="num"><strong style="color:var(--brand)">${fmt(s.today_google_exposures)}</strong></td>
+        <td class="num"><strong style="color:${s.period_google_exposures > 0 ? 'var(--green)' : '#8a94a6'};font-size:15px">${fmt(s.period_google_exposures)}</strong></td>
+        <td class="num">${fmt(s.google_mobile_exposures)} / ${fmt(s.google_desktop_exposures)}</td>
+        <td class="num"><strong>${fmt(s.partner_count)}</strong> 个</td>
+        <td><div class="partner-tags">${partnersHTML}${moreCnt > 0 ? `<span>+${moreCnt}个源站</span>` : ''}</div></td>
+        <td style="white-space:nowrap;color:var(--muted)">${esc(s.last_bot_at || '等待蜘蛛光顾')}</td>
+      </tr>`;
+    }).join('') : '<tr><td colspan="12" style="text-align:center;color:#6c788e">当前筛选条件下暂无外链站点记录</td></tr>';
+
+    // 合作源站奶牛榜
+    const partners = (d.top_partners || []).slice(0, 30);
+    $('partnersBody').innerHTML = partners.length ? partners.map((p, idx) => `<tr>
+      <td>${idx + 1}</td>
+      <td><strong>${esc(p.domain)}</strong></td>
+      <td class="num"><strong style="color:var(--brand)">${fmt(p.bot_hits)}</strong></td>
+      <td class="num">${fmt(p.human_hits)}</td>
+      <td class="num"><span class="badge ${p.page_universe_cap >= 500000 ? 'b-green' : 'b-blue'}">${fmt(p.page_universe_cap)} 页</span></td>
+    </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:#6c788e">正在收集进程启动后的实时合作站蜘蛛排行…</td></tr>';
+
+  } catch (err) {
+    showMsg(err.message, true);
+  }
+}
+
+function resetAutoTimer() {
+  if (timerId) { clearInterval(timerId); timerId = null; }
+  const sec = Number($('autoRefresh').value || 0);
+  if (sec > 0) {
+    timerId = setInterval(() => {
+      if (!$('dashboard').hidden) loadDashboard();
+    }, sec * 1000);
+  }
+}
+
+$('rangePills').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-range]');
+  if (!btn) return;
+  currentRange = btn.dataset.range;
+  document.querySelectorAll('#rangePills button').forEach(b => b.classList.toggle('active', b === btn));
+  loadDashboard();
+});
+
+['fLang', 'fSystem', 'fStage', 'fExposure', 'fSort'].forEach(id => {
+  $(id).addEventListener('change', loadDashboard);
+});
+$('fQuery').addEventListener('input', () => {
+  clearTimeout(window.__qTimer);
+  window.__qTimer = setTimeout(loadDashboard, 250);
+});
+$('autoRefresh').addEventListener('change', resetAutoTimer);
+$('refreshBtn').addEventListener('click', loadDashboard);
+$('exportCsvBtn').addEventListener('click', () => {
+  window.location.href = '/admin/api/stats/exposures.csv?' + buildQueryParams();
+});
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  try {
+    const fd = new FormData(e.target);
+    const d = await reqAPI('/session/login', 'POST', {
+      username: fd.get('username'),
+      password: fd.get('password')
+    });
+    csrf = d.csrf_token;
+    e.target.reset();
+    setAuthed(true);
+    await loadDashboard();
+    resetAutoTimer();
+  } catch (err) {
+    showMsg(err.message, true);
+  }
+});
+
+(async () => {
+  try {
+    const s = await reqAPI('/session');
+    csrf = s.csrf_token;
+    setAuthed(Boolean(s.authenticated));
+    if (s.authenticated) {
+      await loadDashboard();
+      resetAutoTimer();
+    }
+  } catch (err) {
+    setAuthed(false);
+  }
+})();
+</script>
+</body>
+</html>{{end}}

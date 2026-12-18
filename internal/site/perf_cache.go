@@ -169,12 +169,14 @@ func decompressGzipFast(gz []byte) ([]byte, error) {
 }
 
 type cachedRenderedPage struct {
-	key          string
-	windowTag    string
-	rawLen       int
-	gzipHTML     []byte
-	lastModified string
-	revisionStr  string
+	key            string
+	windowTag      string
+	rawLen         int
+	gzipHTML       []byte
+	lastModified   string
+	revisionStr    string
+	isHub          bool
+	exposedTargets []string
 }
 
 type pageCacheShard struct {

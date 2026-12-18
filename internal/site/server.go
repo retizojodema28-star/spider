@@ -206,6 +206,8 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		adminOpts.spiderStatsHandler = func(c *gin.Context) {
 			adminOK(c, metrics.Summary(pageCache, partnerTracker))
 		}
+		adminOpts.exposureStatsHandler = buildExposureStatsHandler(runtime, metrics, partnerTracker, false)
+		adminOpts.exposureCSVHandler = buildExposureStatsHandler(runtime, metrics, partnerTracker, true)
 		if err := RegisterAdminRoutes(router, runtime, adminOpts); err != nil {
 			panic(err)
 		}
@@ -291,6 +293,9 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 			isVerifiedBot = isVerifiedSearchBotRequest(c.Request, clientIP)
 			if !isVerifiedBot || isPassthroughProtocolRequest(c.Request) {
 				metrics.RecordFilteredHuman(reqDomain, nowUTC)
+				if exp := runtime.ExposureTracker(); exp != nil {
+					exp.RecordHumanFiltered(nowUTC)
+				}
 				c.Data(http.StatusOK, "text/html; charset=utf-8", nil)
 				return
 			}
@@ -312,8 +317,16 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		if !useFeed {
 			cacheKey = buildPublicPageCacheKey(c.Request, clientIP)
 			if hit, ok := pageCache.Get(cacheKey, windowTag); ok {
-				isHubHit := strings.Contains(strings.ToLower(raw), "link")
-				metrics.RecordVerifiedBot(c.Request.UserAgent(), reqDomain, isHubHit, true, nowUTC)
+				metrics.RecordVerifiedBot(c.Request.UserAgent(), reqDomain, hit.isHub, true, nowUTC)
+				if opts.SearchBotOnly || isSearchBot(c.Request) {
+					if exp := runtime.ExposureTracker(); exp != nil {
+						rk := spiderRouteDetail
+						if hit.isHub {
+							rk = spiderRouteHub
+						}
+						exp.RecordBotVisitAndExposures(c.Request.UserAgent(), reqDomain, rk, hit.exposedTargets, nowUTC)
+					}
+				}
 				if opts.SearchBotOnly && hit.lastModified != "" {
 					c.Header("Last-Modified", hit.lastModified)
 				}
@@ -359,7 +372,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		snapshot.DormantPartners = dormantPartners
 		revStr := strconv.FormatUint(s.Revision, 10)
 
-		writeAndCachePage := func(templateName string, data any, lastMod string, isHub bool) {
+		writeAndCachePage := func(templateName string, data any, lastMod string, isHub bool, exposedTargets []string) {
 			var body bytes.Buffer
 			body.Grow(24576)
 			if err := renderer.templates.ExecuteTemplate(&body, templateName, data); err != nil {
@@ -373,16 +386,27 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 			if !useFeed && cacheKey != "" {
 				gzBytes = compressGzipFast(rawBytes)
 				pageCache.Put(&cachedRenderedPage{
-					key:          cacheKey,
-					windowTag:    windowTag,
-					rawLen:       len(rawBytes),
-					gzipHTML:     gzBytes,
-					lastModified: lastMod,
-					revisionStr:  revStr,
+					key:            cacheKey,
+					windowTag:      windowTag,
+					rawLen:         len(rawBytes),
+					gzipHTML:       gzBytes,
+					lastModified:   lastMod,
+					revisionStr:    revStr,
+					isHub:          isHub,
+					exposedTargets: exposedTargets,
 				})
 				c.Header("X-Page-Cache", "MISS")
 			}
 			metrics.RecordVerifiedBot(c.Request.UserAgent(), reqDomain, isHub, false, nowUTC)
+			if opts.SearchBotOnly || isSearchBot(c.Request) {
+				if exp := runtime.ExposureTracker(); exp != nil {
+					rk := spiderRouteDetail
+					if isHub {
+						rk = spiderRouteHub
+					}
+					exp.RecordBotVisitAndExposures(c.Request.UserAgent(), reqDomain, rk, exposedTargets, nowUTC)
+				}
+			}
 			if opts.SearchBotOnly && lastMod != "" {
 				c.Header("Last-Modified", lastMod)
 			}
@@ -427,7 +451,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 			if opts.SearchBotOnly {
 				lastMod = honestPageTimestamp(nowUTC, hubPage.Hash, hubPage.Path, hubPage.RequestedDate).Format(http.TimeFormat)
 			}
-			writeAndCachePage("hub.html", hubPage, lastMod, true)
+			writeAndCachePage("hub.html", hubPage, lastMod, true, extractExposedTargetHostsFromHub(hubPage))
 			return
 		}
 		if !errors.Is(hubErr, ErrNotHubRoute) {
@@ -454,7 +478,7 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		if opts.SearchBotOnly {
 			lastMod = honestPageTimestamp(nowUTC, page.Hash, page.NormalizedPath, "").Format(http.TimeFormat)
 		}
-		writeAndCachePage("legacy.html", page, lastMod, false)
+		writeAndCachePage("legacy.html", page, lastMod, false, extractExposedTargetHostsFromLegacy(page))
 	}
 	// Gin matches decoded URL.Path. The shared dispatcher rechecks the raw
 	// PHP path without rewriting the request or entering admin/static routes.

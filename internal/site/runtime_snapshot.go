@@ -57,6 +57,7 @@ type Runtime struct {
 	opts         RuntimeOptions
 	current      atomic.Pointer[Snapshot]
 	adminCurrent atomic.Pointer[Snapshot]
+	exposures    *spiderExposurePersistence
 	reloadMu     sync.Mutex
 	adminMu      sync.Mutex
 	hooksMu      sync.Mutex
@@ -99,11 +100,22 @@ func NewRuntime(ctx context.Context, db *gorm.DB, opts RuntimeOptions) (*Runtime
 	if opts.ReloadLocation == nil {
 		opts.ReloadLocation = time.FixedZone("UTC+7", 7*3600)
 	}
-	r := &Runtime{db: db, opts: opts}
+	r := &Runtime{
+		db:        db,
+		opts:      opts,
+		exposures: newSpiderExposurePersistence(db, opts.ReloadLocation),
+	}
 	if err := r.Reload(ctx); err != nil {
 		return nil, err
 	}
 	return r, nil
+}
+
+func (r *Runtime) ExposureTracker() *spiderExposurePersistence {
+	if r == nil {
+		return nil
+	}
+	return r.exposures
 }
 
 func (r *Runtime) Snapshot() *Snapshot     { return r.current.Load() }
@@ -381,6 +393,14 @@ func (r *Runtime) ReloadIfChanged(ctx context.Context) error {
 }
 
 func (r *Runtime) Run(ctx context.Context) error {
+	if r.exposures != nil {
+		flusherDone := make(chan struct{})
+		go func() {
+			defer close(flusherDone)
+			r.exposures.RunBackgroundFlusher(ctx)
+		}()
+		defer func() { <-flusherDone }()
+	}
 	if r.opts.DeferAdminReload {
 		return r.runScheduled(ctx)
 	}

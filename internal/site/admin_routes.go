@@ -41,7 +41,7 @@ func RegisterAdminRoutes(router *gin.Engine, runtime *Runtime, opts AdminOptions
 		return err
 	}
 	a := &adminServer{runtime: runtime, opts: opts, dummyHash: dummy}
-	page, err := template.ParseFS(templateFiles, "templates/admin.html")
+	page, err := template.ParseFS(templateFiles, "templates/admin.html", "templates/admin_exposures.html")
 	if err != nil {
 		return err
 	}
@@ -68,6 +68,12 @@ func RegisterAdminRoutes(router *gin.Engine, runtime *Runtime, opts AdminOptions
 			}
 		})
 	}
+	group.GET("/exposures", func(c *gin.Context) {
+		c.Header("Content-Type", "text/html; charset=utf-8")
+		if err := page.ExecuteTemplate(c.Writer, "admin_exposures.html", nil); err != nil {
+			c.AbortWithStatus(500)
+		}
+	})
 	group.GET("/api/session", a.sessionInfo)
 	for _, p := range []string{"/api/session/login", "/api/session/verify"} {
 		group.POST(p, a.require(false), a.login)
@@ -110,6 +116,16 @@ func RegisterAdminRoutes(router *gin.Engine, runtime *Runtime, opts AdminOptions
 		protected.GET("/api/stats/spiders", func(c *gin.Context) {
 			adminOK(c, gin.H{"verified_bot_hits": 0})
 		})
+	}
+	if opts.exposureStatsHandler != nil {
+		protected.GET("/api/stats/exposures", opts.exposureStatsHandler)
+	} else {
+		protected.GET("/api/stats/exposures", buildExposureStatsHandler(runtime, nil, nil, false))
+	}
+	if opts.exposureCSVHandler != nil {
+		protected.GET("/api/stats/exposures.csv", opts.exposureCSVHandler)
+	} else {
+		protected.GET("/api/stats/exposures.csv", buildExposureStatsHandler(runtime, nil, nil, true))
 	}
 	return nil
 }

@@ -47,7 +47,7 @@ func MigrateAdmin(db *gorm.DB) error {
 	if err := migrateRuntimeExternalIndexes(db); err != nil {
 		return err
 	}
-	if err := db.AutoMigrate(&AdminUser{}, &AdminSession{}, &RuntimeRevision{}, &LanguageVersion{}, &InternalDomain{}, &RefreshJob{}, &RefreshJobEvent{}, &WorkerHeartbeat{}, &RuntimeHubState{}, &RuntimeHubSubdomain{}, &RuntimeExternalDate{}, &RuntimeExternalRecord{}, &RuntimeLinkMetadata{}); err != nil {
+	if err := db.AutoMigrate(&AdminUser{}, &AdminSession{}, &RuntimeRevision{}, &LanguageVersion{}, &InternalDomain{}, &RefreshJob{}, &RefreshJobEvent{}, &WorkerHeartbeat{}, &RuntimeHubState{}, &RuntimeHubSubdomain{}, &RuntimeExternalDate{}, &RuntimeExternalRecord{}, &RuntimeLinkMetadata{}, &SpiderDailyOverview{}, &SpiderLinkExposureDaily{}); err != nil {
 		return err
 	}
 	if err := db.Clauses(clause.OnConflict{DoNothing: true}).Create(&RuntimeRevision{ID: 1, Revision: 1}).Error; err != nil {

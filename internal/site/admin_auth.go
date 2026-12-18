@@ -49,9 +49,11 @@ type AdminOptions struct {
 	Origin        string
 	CookieName    string
 	SessionTTL    time.Duration
-	SecureCookies      bool
-	APIToken           string
-	spiderStatsHandler gin.HandlerFunc
+	SecureCookies        bool
+	APIToken             string
+	spiderStatsHandler   gin.HandlerFunc
+	exposureStatsHandler gin.HandlerFunc
+	exposureCSVHandler   gin.HandlerFunc
 }
 
 func ValidateAdminEnvironment() error {

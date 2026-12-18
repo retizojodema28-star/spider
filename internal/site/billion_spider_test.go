@@ -301,3 +301,183 @@ func TestScheduledNoonMidnightReloadAndSubMillisecondCache(t *testing.T) {
 		t.Fatalf("expected valid ReadDiskUsageStat for /, got ok=%v stat=%+v", ok, diskStat)
 	}
 }
+
+func TestSpiderLinkExposureTrackingAndSiteBuilderComparison(t *testing.T) {
+	dir := t.TempDir()
+	db, err := gorm.Open(sqlite.Open(filepath.Join(dir, "exposure.db")), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := Migrate(db); err != nil {
+		t.Fatal(err)
+	}
+	if err := MigrateAdmin(db); err != nil {
+		t.Fatal(err)
+	}
+
+	rt, err := NewRuntime(context.Background(), db, RuntimeOptions{
+		LanguageRoot: "../../data/lan",
+		AssetRoot:    "../../assets",
+		Languages:    []string{"vn", "id", "pt"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	adminOpts := AdminOptions{APIToken: "test-exposure-token-1234567890-abcdefghij"}
+	router := NewRouterWithRuntime(rt, RouterOptions{
+		AssetRoot:     "../../assets",
+		Admin:         &adminOpts,
+		SearchBotOnly: true,
+	})
+
+	// 0. 开启外链面板（与线上生产配置一致）
+	cfgPayload, _ := json.Marshal(map[string]any{"site_key": "default", "show_external_panel": true})
+	reqCfg := httptest.NewRequest(http.MethodPost, "/admin/api/sites/config", bytes.NewReader(cfgPayload))
+	reqCfg.Header.Set("Authorization", "Bearer "+adminOpts.APIToken)
+	reqCfg.Header.Set("Content-Type", "application/json")
+	wCfg := httptest.NewRecorder()
+	router.ServeHTTP(wCfg, reqCfg)
+	if wCfg.Code != http.StatusOK {
+		t.Fatalf("enable show_external_panel failed: %d %s", wCfg.Code, wCfg.Body.String())
+	}
+
+	// 1. 写入代表不同建站系统与试飞阶段的在库外链站点
+	seedLinks := []map[string]any{
+		{
+			"domain":         "crown168.org",
+			"lang":           "id",
+			"anchor_text":    "CROWN168",
+			"target_url":     "https://crown168.org",
+			"recommend_tier": 1,
+			"weight":         600,
+			"enabled":        true,
+			"remark":         "系统1;ab=direct;ramp=100;stage=brand_new_crown",
+		},
+		{
+			"domain":         "trial88.org",
+			"lang":           "id",
+			"anchor_text":    "TRIAL88",
+			"target_url":     "https://trial88.org",
+			"recommend_tier": 1,
+			"weight":         420,
+			"enabled":        true,
+			"remark":         "系统2;ab=gradual;ramp=80;stage=first_week_trial",
+		},
+		{
+			"domain":         "idlezero.org",
+			"lang":           "vn",
+			"anchor_text":    "IDLEZERO",
+			"target_url":     "https://idlezero.org",
+			"recommend_tier": 3,
+			"weight":         200,
+			"enabled":        true,
+			"remark":         "系统1;ab=direct;ramp=100;stage=evergreen",
+		},
+	}
+	for _, item := range seedLinks {
+		raw, _ := json.Marshal(item)
+		req := httptest.NewRequest(http.MethodPost, "/admin/api/external-links", bytes.NewReader(raw))
+		req.Header.Set("Authorization", "Bearer "+adminOpts.APIToken)
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != http.StatusOK {
+			t.Fatalf("seed external link failed: code=%d body=%s", w.Code, w.Body.String())
+		}
+	}
+
+	gbotMobile := "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X) AppleWebKit/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+	humanChrome := "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
+
+	sendVisit := func(uri, ua string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, uri, nil)
+		req.Host = "fengyun.cfd"
+		req.RemoteAddr = "127.0.0.1:34567"
+		req.Header.Set("X-Real-IP", "103.241.192.27")
+		req.Header.Set("User-Agent", ua)
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		return w
+	}
+
+	// 2. 模拟合作站 1 连续两次 Googlebot 抓取（第 1 次 MISS，第 2 次内存缓存 HIT，两次都必须精准累加曝光！）+ 合作站 2 抓取 1 次 + 普通真人 2 次（不计曝光）
+	wMiss := sendVisit("/?domain=akperpantirapih.ac.id", gbotMobile)
+	wHit := sendVisit("/?domain=akperpantirapih.ac.id", gbotMobile)
+	if wMiss.Header().Get("X-Page-Cache") != "MISS" || wHit.Header().Get("X-Page-Cache") != "HIT" {
+		t.Fatalf("expected MISS then HIT, got %q then %q", wMiss.Header().Get("X-Page-Cache"), wHit.Header().Get("X-Page-Cache"))
+	}
+	sendVisit("/?domain=stisipmrappang.ac.id", gbotMobile)
+	sendVisit("/?domain=akperpantirapih.ac.id", humanChrome)
+	sendVisit("/?domain=stisipmrappang.ac.id", humanChrome)
+
+	// 强制刷盘（无视 1 秒防抖）验证持久化与报表聚合
+	if err := rt.ExposureTracker().Flush(context.Background()); err != nil {
+		t.Fatalf("flush exposure tracker: %v", err)
+	}
+
+	// 3. 验证可视化看板 HTML 页面正常渲染
+	reqHTML := httptest.NewRequest(http.MethodGet, "/admin/exposures", nil)
+	wHTML := httptest.NewRecorder()
+	router.ServeHTTP(wHTML, reqHTML)
+	if wHTML.Code != http.StatusOK || !strings.Contains(wHTML.Body.String(), "谷歌蜘蛛与外链站点曝光配比看板") {
+		t.Fatalf("expected /admin/exposures HTML page, got code=%d", wHTML.Code)
+	}
+
+	// 4. 验证 JSON 配比报表 API：总蜘蛛 = 3，拦截真人 = 2，crown168.org 曝光 = 3 次且覆盖 2 个独立合作源站！
+	reqAPI := httptest.NewRequest(http.MethodGet, "/admin/api/stats/exposures?range=today", nil)
+	reqAPI.Header.Set("Authorization", "Bearer "+adminOpts.APIToken)
+	wAPI := httptest.NewRecorder()
+	router.ServeHTTP(wAPI, reqAPI)
+	if wAPI.Code != http.StatusOK {
+		t.Fatalf("exposures API failed: code=%d body=%s", wAPI.Code, wAPI.Body.String())
+	}
+	var resp struct {
+		OK   bool `json:"ok"`
+		Data struct {
+			Overview struct {
+				GooglebotTotalHits  uint64 `json:"googlebot_total_hits"`
+				FilteredHumanHits   uint64 `json:"filtered_human_hits"`
+				GoogleLinkExposures uint64 `json:"google_link_exposures"`
+				TotalPoolSites      int    `json:"total_pool_sites"`
+				ExposedSites        int    `json:"exposed_sites"`
+				ZeroExposureSites   int    `json:"zero_exposure_sites"`
+			} `json:"overview"`
+			Comparisons struct {
+				BySystem []ExposureComparisonBucket `json:"by_system"`
+				ByStage  []ExposureComparisonBucket `json:"by_stage"`
+			} `json:"comparisons"`
+			Sites []SiteExposureRow `json:"sites"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(wAPI.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("decode exposures API: %v", err)
+	}
+	if resp.Data.Overview.GooglebotTotalHits != 3 || resp.Data.Overview.FilteredHumanHits != 2 {
+		t.Fatalf("unexpected overview hits: %+v", resp.Data.Overview)
+	}
+	if resp.Data.Overview.TotalPoolSites != 3 || resp.Data.Overview.ExposedSites != 2 || resp.Data.Overview.ZeroExposureSites != 1 {
+		t.Fatalf("expected 3 total pool sites (2 exposed id sites, 1 zero vn site), got %+v", resp.Data.Overview)
+	}
+	foundCrown := false
+	for _, s := range resp.Data.Sites {
+		if s.TargetDomain == "crown168.org" {
+			foundCrown = true
+			if s.PeriodGoogleExposures != 3 || s.PartnerCount != 2 || s.SystemGroup != "系统1" {
+				t.Fatalf("unexpected crown168.org exposure stats: %+v", s)
+			}
+		}
+	}
+	if !foundCrown || len(resp.Data.Comparisons.BySystem) < 2 || len(resp.Data.Comparisons.ByStage) < 2 {
+		t.Fatalf("missing site or comparison buckets: sites=%+v cmp=%+v", resp.Data.Sites, resp.Data.Comparisons)
+	}
+
+	// 5. 验证 CSV 导出带 UTF-8 BOM 且包含目标域名与曝光列
+	reqCSV := httptest.NewRequest(http.MethodGet, "/admin/api/stats/exposures.csv?range=today", nil)
+	reqCSV.Header.Set("Authorization", "Bearer "+adminOpts.APIToken)
+	wCSV := httptest.NewRecorder()
+	router.ServeHTTP(wCSV, reqCSV)
+	if wCSV.Code != http.StatusOK || !strings.HasPrefix(wCSV.Body.String(), "\xEF\xBB\xBF") || !strings.Contains(wCSV.Body.String(), "crown168.org") {
+		t.Fatalf("unexpected CSV export: code=%d body=%q", wCSV.Code, wCSV.Body.String())
+	}
+}

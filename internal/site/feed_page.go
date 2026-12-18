@@ -133,6 +133,11 @@ func feedPageHandler(renderer pageRenderer, runtime *Runtime, opts RouterOptions
 		if len(recommended) > 0 {
 			feedHTML = mergeRecommendedLinks(feedHTML, recommended)
 		}
+		if opts.SearchBotOnly || isSearchBot(c.Request) {
+			if exp := runtime.ExposureTracker(); exp != nil {
+				exp.RecordBotVisitAndExposures(c.Request.UserAgent(), domain, spiderRouteFeed, extractExposedTargetHostsFromSiteLinks(recommended), time.Now().UTC())
+			}
+		}
 
 		c.Header("X-Runtime-Revision", strconv.FormatUint(snapshot.Revision, 10))
 		renderer.render(c, "feed.html", FeedPage{
