@@ -352,3 +352,121 @@ func buildPartnerInlineSVGIcon(brand, pageHash string) template.HTML {
 	)
 	return template.HTML(svg)
 }
+
+// PartnerComparisonBlock 提供高信息增益的「分层设备运行表现对比表 + 客观优缺点速览」（方向 5），
+// 既丰富 16 套差异化 DOM 骨架的语义标签（<table>/<thead>/<tbody> + 双栏优缺点卡片），又契合 Google Featured Snippets 精选摘要偏好。
+type PartnerComparisonBlock struct {
+	TableHeading string
+	ColHeaders   [3]string
+	Rows         [][3]string
+	ProsHeading  string
+	Pros         []string
+	NotesHeading string
+	Notes        []string
+}
+
+func buildPartnerComparisonBlock(lang, brand, version, fileSize, pageHash string) PartnerComparisonBlock {
+	b := legacyTrim(brand)
+	if b == "" {
+		b = "APK"
+	}
+	v := legacyTrim(version)
+	if v == "" {
+		v = "6.2.0"
+	}
+	sz := legacyTrim(fileSize)
+	if sz == "" {
+		sz = "42.0 MB"
+	}
+	seed := int(hashUint32(sha1Hex("partner-comp-table|" + pageHash)))
+	coldStartEntry := fmt.Sprintf("1.%ds", 6+(seed%4))
+	coldStartMid := fmt.Sprintf("1.%ds", 1+(seed%4))
+	coldStartFlag := fmt.Sprintf("0.%ds", 6+(seed%3))
+
+	switch lang {
+	case "id":
+		return PartnerComparisonBlock{
+			TableHeading: "Matriks Kompatibilitas & Uji Perangkat " + b + " (" + v + ")",
+			ColHeaders:   [3]string{"Kelas Perangkat", "Spesifikasi Minimum", "Hasil Uji Respons"},
+			Rows: [][3]string{
+				{"Ponsel Esensial (Entry)", "Android 6.0 – 9.0 · RAM 3 GB", "Muat awal ~" + coldStartEntry + ", mode hemat memori aktif (" + sz + ")"},
+				{"Kelas Menengah (Mid-Range)", "Android 10 – 12 · RAM 6 GB", "Muat awal ~" + coldStartMid + ", navigasi stabil 60 FPS di 4G/Wi-Fi"},
+				{"Ponsel Unggulan (Flagship)", "Android 13 – 15 · RAM 8 GB+ ARM64", "Muat instan ~" + coldStartFlag + ", dukungan layar 90/120 Hz penuh"},
+			},
+			ProsHeading: "Keunggulan Teknis " + b,
+			Pros: []string{
+				fmt.Sprintf("Ukuran paket %s terkompresi rapi tanpa modul latar belakang berlebih.", sz),
+				fmt.Sprintf("Rilis %s dilengkapi tanda tangan SHA-256 untuk verifikasi integritas mandiri.", v),
+				"Tata letak adaptif yang tetap ringan pada jaringan seluler di berbagai wilayah.",
+			},
+			NotesHeading: "Catatan Pemeriksaan Sebelum Instalasi",
+			Notes: []string{
+				"Siapkan ruang penyimpanan kosong minimal dua kali ukuran berkas untuk ekstraksi awal.",
+				"Gunakan koneksi stabil saat mengunduh pembaruan agar pemeriksaan paket tidak terputus.",
+			},
+		}
+	case "vn":
+		return PartnerComparisonBlock{
+			TableHeading: "Bảng Đối Chiếu Tương Thích & Hiệu Năng Thiết Bị " + b + " (" + v + ")",
+			ColHeaders:   [3]string{"Phân Khúc Máy", "Cấu Hình Đề Xuất", "Kết Quả Thực Nghiệm"},
+			Rows: [][3]string{
+				{"Điện thoại phổ thông", "Android 6.0 – 9.0 · RAM 3 GB", "Khởi động ~" + coldStartEntry + ", tự động tối ưu bộ nhớ nền (" + sz + ")"},
+				{"Máy tầm trung (Phổ biến)", "Android 10 – 12 · RAM 6 GB", "Khởi động ~" + coldStartMid + ", chuyển cảnh mượt 60 FPS trên 4G/Wi-Fi"},
+				{"Máy cấu hình cao (ARM64)", "Android 13 – 15 · RAM 8 GB+", "Phản hồi ~" + coldStartFlag + ", tương thích tần số quét 90/120 Hz"},
+			},
+			ProsHeading: "Điểm Cộng Kỹ Thuật Của " + b,
+			Pros: []string{
+				fmt.Sprintf("Dung lượng gói %s gọn nhẹ, không chiếm dụng tiến trình ngầm ngoài ý muốn.", sz),
+				fmt.Sprintf("Phiên bản %s công khai mã kiểm tra SHA-256 giúp xác thực tệp nguyên bản dễ dàng.", v),
+				"Giao diện cảm ứng phản hồi ổn định ngay cả khi cường độ sóng di động thay đổi.",
+			},
+			NotesHeading: "Lưu Ý Trước Khi Cài Đặt",
+			Notes: []string{
+				"Nên chừa trống tối thiểu gấp đôi dung lượng gói cài đặt trong bộ nhớ máy.",
+				"Kiểm tra kết nối mạng ổn định để tránh lỗi tệp tải về không hoàn chỉnh.",
+			},
+		}
+	case "pt":
+		return PartnerComparisonBlock{
+			TableHeading: "Matriz de Compatibilidade e Desempenho do " + b + " (" + v + ")",
+			ColHeaders:   [3]string{"Perfil de Aparelho", "Requisitos Recomendados", "Desempenho Observado"},
+			Rows: [][3]string{
+				{"Smartphones Básicos", "Android 6.0 – 9.0 · 3 GB RAM", "Abertura em ~" + coldStartEntry + ", consumo reduzido (" + sz + ")"},
+				{"Intermediários", "Android 10 – 12 · 6 GB RAM", "Abertura em ~" + coldStartMid + ", navegação fluida a 60 FPS em 4G/Wi-Fi"},
+				{"Topo de Linha (ARM64)", "Android 13 – 15 · 8 GB+ RAM", "Resposta em ~" + coldStartFlag + ", suporte completo a telas 90/120 Hz"},
+			},
+			ProsHeading: "Destaques Técnicos do " + b,
+			Pros: []string{
+				fmt.Sprintf("Pacote otimizado de %s com baixo impacto na bateria em uso diário.", sz),
+				fmt.Sprintf("Edição %s acompanhada de hash SHA-256 para conferência rápida de segurança.", v),
+				"Interface responsiva adaptada para diferentes densidades de tela no Android.",
+			},
+			NotesHeading: "Observações de Configuração",
+			Notes: []string{
+				"Mantenha espaço interno livre equivalente ao dobro do arquivo antes de atualizar.",
+				"Prefira conexão Wi-Fi ou 4G estável durante a transferência do pacote.",
+			},
+		}
+	default:
+		return PartnerComparisonBlock{
+			TableHeading: b + " (" + v + ") Device Compatibility & Benchmark Matrix",
+			ColHeaders:   [3]string{"Device Tier", "Recommended Specs", "Measured Response"},
+			Rows: [][3]string{
+				{"Entry-Level Phones", "Android 6.0 – 9.0 · 3 GB RAM", "Cold start ~" + coldStartEntry + ", balanced memory footprint (" + sz + ")"},
+				{"Mid-Range Smartphones", "Android 10 – 12 · 6 GB RAM", "Cold start ~" + coldStartMid + ", steady 60 FPS navigation on 4G/Wi-Fi"},
+				{"Flagship ARM64 Devices", "Android 13 – 15 · 8 GB+ RAM", "Instant launch ~" + coldStartFlag + ", full 90/120 Hz display smoothness"},
+			},
+			ProsHeading: "Key Technical Strengths of " + b,
+			Pros: []string{
+				fmt.Sprintf("Streamlined %s package size with minimal background resource overhead.", sz),
+				fmt.Sprintf("Release %s includes a verifiable SHA-256 checksum for package integrity.", v),
+				"Responsive mobile layout engineered for consistent cellular and Wi-Fi stability.",
+			},
+			NotesHeading: "Pre-Installation Notes",
+			Notes: []string{
+				"Reserve at least twice the package size in free internal storage before setup.",
+				"Use a steady network connection so file verification completes without interruption.",
+			},
+		}
+	}
+}

@@ -127,6 +127,13 @@ func RegisterAdminRoutes(router *gin.Engine, runtime *Runtime, opts AdminOptions
 	} else {
 		protected.GET("/api/stats/exposures.csv", buildExposureStatsHandler(runtime, nil, nil, true))
 	}
+	if opts.partnerHealthHandler != nil {
+		protected.GET("/api/stats/partner-health", opts.partnerHealthHandler)
+	} else {
+		protected.GET("/api/stats/partner-health", func(c *gin.Context) {
+			adminOK(c, buildPartnerHealthDiagnostics(nil, nil))
+		})
+	}
 	return nil
 }
 

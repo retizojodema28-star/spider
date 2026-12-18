@@ -316,9 +316,11 @@ func buildHubPage(scheme, domain, path, lang, filterLang, hash, brand, date stri
 				if link.Domain != "" {
 					d = link.Domain
 				}
-				// 保留真实品牌词作为正文首链锚文本，遵循 Google First-Link-Priority，仅在锚文本为空时兜底。
+				// 保留真实品牌词作为正文首链锚文本，遵循 Google First-Link-Priority，在外部合作站按 6:2:2 黄金白帽比例自然变化锚文本。
 				if legacyTrim(link.Anchor) == "" {
 					link.Anchor = map[string]string{"id": "cek di sini", "en": "check here", "th": "ตรวจสอบที่นี่", "vn": "kiểm tra tại đây", "pt": "acesse aqui"}[lang]
+				} else if p.IsExternalPartner {
+					link.Anchor = diversifyPartnerAnchorText(link.Anchor, link.URL, lang, hash, i)
 				}
 				a.Link = &link
 			}

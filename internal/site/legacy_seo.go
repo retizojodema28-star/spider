@@ -251,6 +251,29 @@ func legacyBuildSEO(p *LegacyPage) {
 			articleNode["mainEntityOfPage"] = p.CanonicalHref
 		}
 		partnerNodes := []any{articleNode}
+		// 方向 6：补齐干净的相对路径 BreadcrumbList 面包屑结构化卡片（末级省略 item URL 遵循 Google 规范，兼容一切子路径反代不泄密）
+		homePath := p.HomeURL
+		if homePath == "" {
+			homePath = "/"
+		}
+		crumbItems := []any{
+			map[string]any{"@type": "ListItem", "position": 1, "name": p.Labels["home"], "item": homePath},
+		}
+		if len(p.TopicSiloLinks) > 0 && p.TopicSiloLinks[0].Path != "" && p.TopicSiloLinks[0].Title != "" {
+			crumbItems = append(crumbItems,
+				map[string]any{"@type": "ListItem", "position": 2, "name": p.TopicSiloLinks[0].Title, "item": p.TopicSiloLinks[0].Path},
+				map[string]any{"@type": "ListItem", "position": 3, "name": p.Brand},
+			)
+		} else {
+			crumbItems = append(crumbItems,
+				map[string]any{"@type": "ListItem", "position": 2, "name": p.Brand},
+			)
+		}
+		partnerNodes = append(partnerNodes, map[string]any{
+			"@context":        "https://schema.org",
+			"@type":           "BreadcrumbList",
+			"itemListElement": crumbItems,
+		})
 		if len(faq) > 0 {
 			partnerNodes = append(partnerNodes, map[string]any{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faq})
 		}

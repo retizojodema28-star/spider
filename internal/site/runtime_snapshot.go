@@ -34,9 +34,10 @@ type RuntimeOptions struct {
 // Snapshot and everything reachable from it are read-only after publication.
 // Retain one Snapshot for an entire HTTP request to avoid mixing revisions.
 type Snapshot struct {
-	Hub                   HubSnapshot
-	LinkMetadata          map[uint]RuntimeLinkMetadata
-	LocalImageFiles       map[string]bool
+	Hub                     HubSnapshot
+	LinkMetadata            map[uint]RuntimeLinkMetadata
+	TargetWeightMultipliers map[string]float64
+	LocalImageFiles         map[string]bool
 	Revision              uint64
 	LoadedAt              time.Time
 	Config                SiteConfig
@@ -266,6 +267,7 @@ func (r *Runtime) Reload(ctx context.Context) error {
 	}
 	r.current.Store(s)
 	r.adminCurrent.Store(s)
+	publishActiveTargetMultipliers(s.TargetWeightMultipliers)
 	if r.opts.OnReload != nil {
 		r.opts.OnReload(s)
 	}
@@ -376,6 +378,7 @@ func (r *Runtime) buildSnapshotFromDB(ctx context.Context) (*Snapshot, error) {
 		s.LocalImageFiles = files
 	}
 	s.Bank = bank
+	s.TargetWeightMultipliers = computeExposureHungerMultipliers(ctx, r.db, r.ReloadLocation(), s.Links, globalTargetCircuitBreaker, r.now())
 	s.LoadedAt = time.Now().UTC()
 	return s, nil
 }
@@ -401,6 +404,7 @@ func (r *Runtime) Run(ctx context.Context) error {
 		}()
 		defer func() { <-flusherDone }()
 	}
+	go r.RunBackgroundHealthMonitor(ctx)
 	if r.opts.DeferAdminReload {
 		return r.runScheduled(ctx)
 	}
@@ -434,7 +438,8 @@ func (r *Runtime) runScheduled(ctx context.Context) error {
 			timer.Stop()
 			return nil
 		case <-timer.C:
-			if err := r.ReloadIfChanged(ctx); err != nil && r.opts.OnError != nil {
+			// 每日 00:00 / 12:00 定时发车时强制刷新一次快照，使新入库外链与当日曝光缺口补量权重、死链熔断状态准点同步生效
+			if err := r.Reload(ctx); err != nil && r.opts.OnError != nil {
 				r.opts.OnError(err)
 			}
 		}

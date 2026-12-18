@@ -180,11 +180,12 @@ type LegacyPage struct {
 	RecommendFiltered                                                                     bool
 	HomeFallback, HubRoute, Preview, SuppressCanonical, IsExternalPartner, IsEditionPage  bool
 	RegionAgnosticLinks                                                                   bool
-	LayoutVariant                                                                         int
+	LayoutVariant, ShellVariant, SectionOrder                                             int
 	EditorialIntro                                                                        string
 	LeadEditorialParagraphs                                                               []LeadEditorialParagraph
 	BodyExternalLinks, TopicSiloLinks                                                     []LegacyLink
 	TechDigest                                                                            DailyFreshDigest
+	Comparison                                                                            PartnerComparisonBlock
 	Title, Brand, Description                                                             string
 	Keywords, Paragraphs                                                                  []string
 	FAQ                                                                                   []LegacyFAQ
@@ -302,12 +303,15 @@ func BuildLegacyPage(r *http.Request, config SiteConfig, snapshot LegacySnapshot
 	}
 	legacyMetadata(&p, snapshot.Now)
 	p.LayoutVariant = partnerLayoutVariant(p.Host, p.EntryHost)
+	p.ShellVariant = p.LayoutVariant % 4
+	p.SectionOrder = (p.LayoutVariant / 4) % 4
 	p.EditorialIntro = diversifiedEditorialIntro(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 	var extraSentences []string
 	if p.IsExternalPartner {
 		p.Paragraphs, extraSentences = buildPartnerCleanParagraphs(snapshot.LanguageBank, sentences, p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 		p.FAQ = buildLocalizedPartnerFAQs(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 		p.PartnerSVGIcon = buildPartnerInlineSVGIcon(p.Brand, p.Hash)
+		p.Comparison = buildPartnerComparisonBlock(p.Language, p.Brand, p.Version, p.FileSize, p.Hash)
 	} else if snapshot.LanguageBank != nil {
 		if ld, ok := snapshot.LanguageBank.languages[p.Language]; ok {
 			extraSentences = ld.sentences

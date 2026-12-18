@@ -115,6 +115,9 @@ func isPassthroughProtocolRequest(r *http.Request) bool {
 	if strings.HasPrefix(path, "/wp-json/") || path == "/wp-json" || strings.HasPrefix(path, "/wp-admin/") || path == "/wp-admin" {
 		return true
 	}
+	if partnerAPKSitemapPattern.MatchString(path) {
+		return false
+	}
 	if strings.HasSuffix(path, ".xml") || strings.HasSuffix(path, ".xml.gz") || strings.HasSuffix(path, ".rss") || strings.HasSuffix(path, ".atom") {
 		return true
 	}
@@ -208,6 +211,9 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		}
 		adminOpts.exposureStatsHandler = buildExposureStatsHandler(runtime, metrics, partnerTracker, false)
 		adminOpts.exposureCSVHandler = buildExposureStatsHandler(runtime, metrics, partnerTracker, true)
+		adminOpts.partnerHealthHandler = func(c *gin.Context) {
+			adminOK(c, buildPartnerHealthDiagnostics(metrics, partnerTracker))
+		}
 		if err := RegisterAdminRoutes(router, runtime, adminOpts); err != nil {
 			panic(err)
 		}
@@ -313,8 +319,9 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		activePartners, activeSources, partnerBotHits, dormantPartners := partnerTracker.ObserveRequest(reqDomain, c.Request.Host, isVerifiedBot, nowUTC)
 		useFeed := recommendationFeedEnabled(c.Request) && opts.RecommendationFeed != nil
 		windowTag := currentCacheWindowTag(nowUTC, runtime, s.Revision)
+		windowStartUTC := currentSnapshotWindowStart(nowUTC, runtime)
 		var cacheKey string
-		if !useFeed {
+		if !useFeed && !partnerAPKSitemapPattern.MatchString(path) {
 			cacheKey = buildPublicPageCacheKey(c.Request, clientIP)
 			if hit, ok := pageCache.Get(cacheKey, windowTag); ok {
 				metrics.RecordVerifiedBot(c.Request.UserAgent(), reqDomain, hit.isHub, true, nowUTC)
@@ -327,11 +334,18 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 						exp.RecordBotVisitAndExposures(c.Request.UserAgent(), reqDomain, rk, hit.exposedTargets, nowUTC)
 					}
 				}
-				if opts.SearchBotOnly && hit.lastModified != "" {
+				if hit.etag != "" {
+					c.Header("ETag", hit.etag)
+				}
+				if (opts.SearchBotOnly || hit.isExtPartner) && hit.lastModified != "" {
 					c.Header("Last-Modified", hit.lastModified)
 				}
 				c.Header("X-Runtime-Revision", hit.revisionStr)
 				c.Header("X-Page-Cache", "HIT")
+				if shouldReturnNotModified(c.Request, hit.etag, hit.lastModified, windowStartUTC) {
+					c.Status(http.StatusNotModified)
+					return
+				}
 				c.Header("Content-Type", "text/html; charset=utf-8")
 				if clientAcceptsGzip(c.Request) && len(hit.gzipHTML) > 0 {
 					if opts.SearchBotOnly {
@@ -372,7 +386,12 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 		snapshot.DormantPartners = dormantPartners
 		revStr := strconv.FormatUint(s.Revision, 10)
 
-		writeAndCachePage := func(templateName string, data any, lastMod string, isHub bool, exposedTargets []string) {
+		if tryServePartnerDynamicSitemap(c, cfg, snapshot, nowUTC) {
+			metrics.RecordVerifiedBot(c.Request.UserAgent(), reqDomain, true, false, nowUTC)
+			return
+		}
+
+		writeAndCachePage := func(templateName string, data any, pageHash, partnerHost, lastMod string, isHub, isExtPartner bool, exposedTargets []string) {
 			var body bytes.Buffer
 			body.Grow(24576)
 			if err := renderer.templates.ExecuteTemplate(&body, templateName, data); err != nil {
@@ -380,19 +399,27 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 				c.AbortWithStatus(http.StatusInternalServerError)
 				return
 			}
-			rawBytes := make([]byte, body.Len())
-			copy(rawBytes, body.Bytes())
+			var rawBytes []byte
+			if isExtPartner && partnerHost != "" {
+				rawBytes = obfuscatePartnerHTML(body.Bytes(), partnerHost)
+			} else {
+				rawBytes = make([]byte, body.Len())
+				copy(rawBytes, body.Bytes())
+			}
+			etag := computePageETag(windowTag, pageHash, len(rawBytes))
 			var gzBytes []byte
 			if !useFeed && cacheKey != "" {
 				gzBytes = compressGzipFast(rawBytes)
 				pageCache.Put(&cachedRenderedPage{
 					key:            cacheKey,
 					windowTag:      windowTag,
+					etag:           etag,
 					rawLen:         len(rawBytes),
 					gzipHTML:       gzBytes,
 					lastModified:   lastMod,
 					revisionStr:    revStr,
 					isHub:          isHub,
+					isExtPartner:   isExtPartner,
 					exposedTargets: exposedTargets,
 				})
 				c.Header("X-Page-Cache", "MISS")
@@ -407,10 +434,17 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 					exp.RecordBotVisitAndExposures(c.Request.UserAgent(), reqDomain, rk, exposedTargets, nowUTC)
 				}
 			}
-			if opts.SearchBotOnly && lastMod != "" {
+			if etag != "" {
+				c.Header("ETag", etag)
+			}
+			if (opts.SearchBotOnly || isExtPartner) && lastMod != "" {
 				c.Header("Last-Modified", lastMod)
 			}
 			c.Header("X-Runtime-Revision", revStr)
+			if shouldReturnNotModified(c.Request, etag, lastMod, windowStartUTC) {
+				c.Status(http.StatusNotModified)
+				return
+			}
 			c.Header("Content-Type", "text/html; charset=utf-8")
 			if clientAcceptsGzip(c.Request) {
 				if len(gzBytes) == 0 {
@@ -448,10 +482,10 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 				}
 			}
 			lastMod := ""
-			if opts.SearchBotOnly {
+			if opts.SearchBotOnly || hubPage.IsExternalPartner {
 				lastMod = honestPageTimestamp(nowUTC, hubPage.Hash, hubPage.Path, hubPage.RequestedDate).Format(http.TimeFormat)
 			}
-			writeAndCachePage("hub.html", hubPage, lastMod, true, extractExposedTargetHostsFromHub(hubPage))
+			writeAndCachePage("hub.html", hubPage, hubPage.Hash, hubPage.Domain, lastMod, true, hubPage.IsExternalPartner, extractExposedTargetHostsFromHub(hubPage))
 			return
 		}
 		if !errors.Is(hubErr, ErrNotHubRoute) {
@@ -475,10 +509,10 @@ func NewRouterWithRuntime(runtime *Runtime, opts RouterOptions) *gin.Engine {
 			}
 		}
 		lastMod := ""
-		if opts.SearchBotOnly {
+		if opts.SearchBotOnly || page.IsExternalPartner {
 			lastMod = honestPageTimestamp(nowUTC, page.Hash, page.NormalizedPath, "").Format(http.TimeFormat)
 		}
-		writeAndCachePage("legacy.html", page, lastMod, false, extractExposedTargetHostsFromLegacy(page))
+		writeAndCachePage("legacy.html", page, page.Hash, page.Host, lastMod, false, page.IsExternalPartner, extractExposedTargetHostsFromLegacy(page))
 	}
 	// Gin matches decoded URL.Path. The shared dispatcher rechecks the raw
 	// PHP path without rewriting the request or entering admin/static routes.

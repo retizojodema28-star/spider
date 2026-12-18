@@ -54,6 +54,7 @@ type AdminOptions struct {
 	spiderStatsHandler   gin.HandlerFunc
 	exposureStatsHandler gin.HandlerFunc
 	exposureCSVHandler   gin.HandlerFunc
+	partnerHealthHandler gin.HandlerFunc
 }
 
 func ValidateAdminEnvironment() error {

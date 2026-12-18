@@ -5,6 +5,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -612,18 +613,145 @@ func TestVesselsrentPartnerFixes(t *testing.T) {
 		}
 
 		if !strings.HasPrefix(uri, "/link/") {
-			// 2. 详情页包含原生高清矢量图标 <svg class="hero-icon partner-svg-icon" 与无挤压栅格类
+			// 2. 详情页包含原生高清矢量图标 <svg、打乱后的合作站专属 CSS 类名、对比表格以及 BreadcrumbList 面包屑卡片
+			prof := getPartnerObfuscationProfile("vesselsrent.com")
+			obfSVGCls := prof.mapClass("partner-svg-icon")
+			obfGridCls := prof.mapClass("partner-single-grid")
 			for _, must := range []string{
-				`<svg class="hero-icon partner-svg-icon"`,
-				`partner-single-grid`,
-				`partner-hero`,
+				`<svg `,
+				obfSVGCls,
+				obfGridCls,
+				`<table `,
+				`"BreadcrumbList"`,
 				`<meta name="robots" content="index, follow">`,
 				`<meta name="twitter:card" content="summary">`,
+				`/apk-sitemap.xml`,
 			} {
 				if !strings.Contains(htmlBody, must) {
 					t.Fatalf("GET %s missing expected partner fix marker %q", uri, must)
 				}
 			}
+			// 原始模板通用类名已被彻底打乱消除
+			for _, rawCls := range []string{`class="detail-grid`, `class="app-hero`, `partner-single-grid`, `partner-svg-icon`} {
+				if strings.Contains(htmlBody, rawCls) {
+					t.Fatalf("GET %s still exposed un-obfuscated template class %q", uri, rawCls)
+				}
+			}
 		}
+	}
+}
+
+func TestAllTenSEOOptimizationDirections(t *testing.T) {
+	rt := testRuntime(t)
+	adminOpts := &AdminOptions{
+		APIToken: "0123456789abcdef0123456789abcdef01234567",
+	}
+	router := NewRouterWithRuntime(rt, RouterOptions{Admin: adminOpts})
+	botUA := "Mozilla/5.0 (Linux; Android 6.0.1; Nexus 5X Build/MMB29P) AppleWebKit/537.36 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+
+	// 1. 方向 4：验证 16 套差异化语义骨架分布 & 不同合作站 CSS 类名 100% 互不重合
+	seenVariants := map[int]bool{}
+	for i := 0; i < 96; i++ {
+		dom := fmt.Sprintf("partner-site-%d.co.id", i)
+		v := partnerLayoutVariant(dom, "fengyun.cfd")
+		if v < 0 || v >= 16 {
+			t.Fatalf("unexpected layout variant %d", v)
+		}
+		seenVariants[v] = true
+	}
+	if len(seenVariants) < 12 {
+		t.Fatalf("expected wide coverage across 16 skeleton variants, got only %d distinct variants", len(seenVariants))
+	}
+	profA := getPartnerObfuscationProfile("alpha-news.co.id")
+	profB := getPartnerObfuscationProfile("bravo-portal.vn")
+	if profA.mapClass("detail-grid") == profB.mapClass("detail-grid") {
+		t.Fatal("different partner domains must never share the same obfuscated CSS class")
+	}
+
+	// 2. 方向 1：验证 ETag + If-None-Match 命中智能 HTTP 304 Not Modified 零字节极速响应（含缓存前与缓存后）
+	req1 := httptest.NewRequest(http.MethodGet, "http://fengyun.cfd/panduan-apk/test-304?domain=vesselsrent.com", nil)
+	req1.Host = "fengyun.cfd"
+	req1.Header.Set("User-Agent", botUA)
+	w1 := httptest.NewRecorder()
+	router.ServeHTTP(w1, req1)
+	etag := w1.Header().Get("ETag")
+	if w1.Code != http.StatusOK || etag == "" {
+		t.Fatalf("expected 200 with ETag on initial crawl, got code=%d etag=%q", w1.Code, etag)
+	}
+	req304 := httptest.NewRequest(http.MethodGet, "http://fengyun.cfd/panduan-apk/test-304?domain=vesselsrent.com", nil)
+	req304.Host = "fengyun.cfd"
+	req304.Header.Set("User-Agent", botUA)
+	req304.Header.Set("If-None-Match", etag)
+	w304 := httptest.NewRecorder()
+	router.ServeHTTP(w304, req304)
+	if w304.Code != http.StatusNotModified || w304.Body.Len() != 0 {
+		t.Fatalf("expected 304 Not Modified with 0-byte body on repeat Googlebot crawl, got code=%d len=%d", w304.Code, w304.Body.Len())
+	}
+
+	// 3. 方向 7：验证合作站专属 /apk-sitemap.xml 与挂载子目录 /_zzasset/apk-sitemap.xml 动态输出合法 XML 地图
+	for _, smURI := range []string{"/apk-sitemap.xml?domain=vesselsrent.com", "/_zzasset/apk-sitemap-2.xml?domain=akperpantirapih.ac.id"} {
+		rSM := httptest.NewRequest(http.MethodGet, "http://fengyun.cfd"+smURI, nil)
+		rSM.Host = "fengyun.cfd"
+		rSM.Header.Set("User-Agent", botUA)
+		wSM := httptest.NewRecorder()
+		router.ServeHTTP(wSM, rSM)
+		if wSM.Code != http.StatusOK || !strings.Contains(wSM.Header().Get("Content-Type"), "application/xml") || !strings.Contains(wSM.Body.String(), "<urlset") {
+			t.Fatalf("GET %s expected valid XML sitemap, got code=%d ct=%q body=%s", smURI, wSM.Code, wSM.Header().Get("Content-Type"), wSM.Body.String())
+		}
+	}
+
+	// 4. 方向 9：验证 6:2:2 自然锚文本黄金比例多样化（确定性不抖动且包含三类自然形态）
+	exactCnt, modCnt, domCnt := 0, 0, 0
+	for i := 0; i < 100; i++ {
+		h := sha1Hex(fmt.Sprintf("page-%d", i))
+		got := diversifyPartnerAnchorText("TAIF168", "https://taif168.org", "id", h, 0)
+		switch {
+		case got == "TAIF168":
+			exactCnt++
+		case strings.Contains(got, "taif168.org"):
+			domCnt++
+		default:
+			modCnt++
+		}
+	}
+	if exactCnt < 45 || modCnt < 10 || domCnt < 10 {
+		t.Fatalf("expected ~60/20/20 natural anchor distribution, got exact=%d mod=%d dom=%d", exactCnt, modCnt, domCnt)
+	}
+
+	// 5. 方向 2 & 3：验证死链自动熔断器（连续 3 次 502 熔断、403 Cloudflare 免误伤、200 自动恢复）与曝光缺口补量乘数
+	cb := &targetLinkCircuitBreaker{}
+	now := time.Now().UTC()
+	for i := 0; i < 3; i++ {
+		cb.RecordProbeResult("deadtarget.org", "https://deadtarget.org", false, 502, "HTTP 502", now)
+	}
+	if !cb.IsTripped("deadtarget.org", "") {
+		t.Fatal("expected deadtarget.org to trip after 3 consecutive 502 failures")
+	}
+	// 403 Cloudflare 盾视为存活并立刻解除熔断
+	cb.RecordProbeResult("deadtarget.org", "https://deadtarget.org", !isDeadHTTPStatus(403), 403, "", now)
+	if cb.IsTripped("deadtarget.org", "") {
+		t.Fatal("403 Cloudflare challenge must be treated as alive and clear circuit breaker")
+	}
+
+	// 6. 方向 8 & 10：验证裸 IP 合作站自动认领记忆库 & 后台合作商健康体检榜 API
+	rLearn := httptest.NewRequest(http.MethodGet, "http://fengyun.cfd/?domain=198.51.100.77", nil)
+	rLearn.Header.Set("Referer", "https://www.kampus-mitra.ac.id/artikel-1")
+	resolvedHost, isBare := recoverPartnerHostIfBareIP("198.51.100.77", "fengyun.cfd", rLearn)
+	if isBare || resolvedHost != "www.kampus-mitra.ac.id" {
+		t.Fatalf("expected initial Referer to resolve bare IP, got host=%q isBare=%v", resolvedHost, isBare)
+	}
+	// 后续无 Referer 的纯蜘蛛请求也能从记忆库自动还原出 www.kampus-mitra.ac.id！
+	rNextBot := httptest.NewRequest(http.MethodGet, "http://fengyun.cfd/?domain=198.51.100.77", nil)
+	resolvedAgain, isBareAgain := recoverPartnerHostIfBareIP("198.51.100.77", "fengyun.cfd", rNextBot)
+	if isBareAgain || resolvedAgain != "www.kampus-mitra.ac.id" {
+		t.Fatalf("expected bare IP memory dictionary to auto-recover domain without Referer, got host=%q isBare=%v", resolvedAgain, isBareAgain)
+	}
+
+	rHealth := httptest.NewRequest(http.MethodGet, "/admin/api/stats/partner-health", nil)
+	rHealth.Header.Set("Authorization", "Bearer "+adminOpts.APIToken)
+	wHealth := httptest.NewRecorder()
+	router.ServeHTTP(wHealth, rHealth)
+	if wHealth.Code != http.StatusOK || !strings.Contains(wHealth.Body.String(), "circuit_breaker") || !strings.Contains(wHealth.Body.String(), "vesselsrent.com") {
+		t.Fatalf("partner-health endpoint failed: code=%d body=%s", wHealth.Code, wHealth.Body.String())
 	}
 }

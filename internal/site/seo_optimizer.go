@@ -9,8 +9,39 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
+
+var activeTargetWeightMultipliers atomic.Pointer[map[string]float64]
+
+func publishActiveTargetMultipliers(m map[string]float64) {
+	if len(m) == 0 {
+		activeTargetWeightMultipliers.Store(nil)
+		return
+	}
+	copied := make(map[string]float64, len(m))
+	for k, v := range m {
+		copied[k] = v
+	}
+	activeTargetWeightMultipliers.Store(&copied)
+}
+
+func lookupActiveTargetMultiplier(targetDomain, targetURL string) float64 {
+	d := normalizeExposureTargetDomain(targetDomain, targetURL)
+	if d == "" {
+		return 1.0
+	}
+	if globalTargetCircuitBreaker.IsTripped(d, targetURL) {
+		return 0.01
+	}
+	if ptr := activeTargetWeightMultipliers.Load(); ptr != nil {
+		if mult, ok := (*ptr)[d]; ok && mult > 0 {
+			return mult
+		}
+	}
+	return 1.0
+}
 
 var (
 	// 识别在 User-Agent 中混带扫描器、脚本客户端或自动化无头浏览器特征却伪造 Googlebot/Bingbot 的探测请求。
@@ -234,6 +265,7 @@ func recoverPartnerHostIfBareIP(host, entryHost string, r *http.Request) (resolv
 				first, _, _ := strings.Cut(raw, ",")
 				cand := normalizePHPDomain(strings.TrimSpace(first))
 				if cand != "" && cand != entryHost && !isLiteralIPHost(cand) && strings.Contains(cand, ".") {
+					rememberBareIPPartnerDomain(host, cand)
 					return cand, false
 				}
 			}
@@ -242,10 +274,14 @@ func recoverPartnerHostIfBareIP(host, entryHost string, r *http.Request) (resolv
 			if u, err := url.Parse(ref); err == nil && u.Hostname() != "" {
 				cand := normalizePHPDomain(u.Hostname())
 				if cand != "" && cand != entryHost && !isLiteralIPHost(cand) && strings.Contains(cand, ".") && !strings.HasSuffix(cand, ".google.com") && cand != "google.com" && !strings.HasSuffix(cand, ".bing.com") {
+					rememberBareIPPartnerDomain(host, cand)
 					return cand, false
 				}
 			}
 		}
+	}
+	if remembered, ok := lookupRememberedBareIPDomain(host); ok && remembered != entryHost {
+		return remembered, false
 	}
 	return host, true
 }
@@ -461,7 +497,7 @@ func effectiveWeightForPageContext(baseWeight int, remark, targetDomain, targetU
 		if isHighAuthorityPartnerHost(partnerHost) && isHighPrioritySprintTarget(remark, targetDomain, targetURL) {
 			w *= 1.45
 		}
-		return w * partnerTargetShardFactor(partnerHost, targetDomain, targetURL)
+		return w * partnerTargetShardFactor(partnerHost, targetDomain, targetURL) * lookupActiveTargetMultiplier(targetDomain, targetURL)
 	}
 	if partnerHost != "" && isHighAuthorityPartnerHost(partnerHost) && isHighPrioritySprintTarget(remark, targetDomain, targetURL) {
 		w *= 2.8
@@ -470,7 +506,7 @@ func effectiveWeightForPageContext(baseWeight int, remark, targetDomain, targetU
 		w *= 6.5
 	}
 	if isRealPartner {
-		w *= partnerTargetShardFactor(partnerHost, targetDomain, targetURL)
+		w *= partnerTargetShardFactor(partnerHost, targetDomain, targetURL) * lookupActiveTargetMultiplier(targetDomain, targetURL)
 	}
 	return w
 }
@@ -522,6 +558,7 @@ func buildContextualEditorialParagraphs(paragraphs []string, links []LegacyLink,
 				continue
 			}
 			lk := links[i]
+			lk.Title = diversifyPartnerAnchorText(lk.Title, lk.Path, lang, pageHash, i)
 			lead, tail := localizedEditorialBridge(lang, brand, lk.Title, pageHash, i)
 			leadParas = append(leadParas, LeadEditorialParagraph{
 				Lead: baseText + " " + lead,
@@ -850,7 +887,8 @@ func diversifiedEditorialIntro(lang, brand, version, fileSize, pageHash string) 
 	}
 }
 
-// partnerLayoutVariant 为外部合作站按主域名确定性分配 4 套差异化 HTML 语义骨架（0..3），避免百站同皮触发谷歌查重折叠。
+// partnerLayoutVariant 为外部合作站按主域名确定性分配 16 套差异化 HTML 语义骨架（0..15：4 套外层语义壳 × 4 套章节排布顺序），
+// 配合按域名打乱的 8 大门派 CSS 类名指纹，彻底切断千站同模板关联。
 func partnerLayoutVariant(host, entryHost string) int {
 	if host == "" || host == entryHost || isTestOrInternalHost(host) {
 		return 0
@@ -859,7 +897,7 @@ func partnerLayoutVariant(host, entryHost string) int {
 	if root == "" {
 		root = host
 	}
-	return int(hashUint32(sha1Hex("partner-html-skeleton-v1|"+root)) % 4)
+	return int(hashUint32(sha1Hex("partner-html-skeleton-16v|"+root)) % 16)
 }
 
 // parseVerifiedDeepLinksFromRemark 从外链 remark 解析由同步管家验活通过的真实核心转化内页路径（如 dl=/sl888-apk,/masuk-sl888）。

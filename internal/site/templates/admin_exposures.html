@@ -321,6 +321,28 @@ tr:hover td{background:#f9fbff}
         </table>
       </div>
     </section>
+
+    <section class="card">
+      <h2>🩺 合作商接入健康体检榜 & 外链死链自动熔断监控</h2>
+      <p class="sub" id="healthSummaryNote">实时诊断所有合作商域名的转发质量（自动标记裸 IP 传参、蜘蛛为 0 告警、50万页高权大站，并展示 16 套骨架编号与 8 大 CSS 类名门派）及后台外链存活熔断状态。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>合作方接入标识</th>
+              <th>诊断状态</th>
+              <th class="num">真实蜘蛛数</th>
+              <th class="num">真人过滤数</th>
+              <th class="num">页库容量</th>
+              <th>反关联指纹 (骨架 / CSS门派)</th>
+              <th>智能诊断建议</th>
+            </tr>
+          </thead>
+          <tbody id="partnerHealthBody"></tbody>
+        </table>
+      </div>
+    </section>
   </div>
 </main>
 
@@ -501,6 +523,35 @@ async function loadDashboard() {
       <td class="num">${fmt(p.human_hits)}</td>
       <td class="num"><span class="badge ${p.page_universe_cap >= 500000 ? 'b-green' : 'b-blue'}">${fmt(p.page_universe_cap)} 页</span></td>
     </tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:#6c788e">正在收集进程启动后的实时合作站蜘蛛排行…</td></tr>';
+
+    // 合作商接入健康体检榜 & 死链熔断监控
+    try {
+      const ph = await reqAPI('/stats/partner-health');
+      const cb = ph.circuit_breaker || {};
+      $('healthSummaryNote').textContent = `已监测合作站 ${fmt(ph.total_observed_partners)} 个（高权50万页大站 ${fmt(ph.healthy_high_authority)} 个 · 正常活跃 ${fmt(ph.healthy_active)} 个 · 裸IP传参 ${fmt(ph.bare_ip_partners)} 个 · 低蜘蛛提醒 ${fmt(ph.low_spider_alerts)} 个）｜ 目标外链验活巡检：已探测 ${fmt(cb.probed_targets)} 站，当前自动熔断死链 ${fmt(cb.tripped_count)} 站。`;
+      const hRows = (ph.partners || []).slice(0, 80);
+      const statusLabelMap = {
+        healthy_high_authority: ['50万页高权王牌', 'b-green'],
+        healthy_active: ['接入健康', 'b-blue'],
+        bare_ip_recovered: ['裸IP已自动认领', 'b-green'],
+        bare_ip_warning: ['裸IP传参提醒', 'b-amber'],
+        low_spider_alert: ['0蜘蛛告警', 'b-amber']
+      };
+      $('partnerHealthBody').innerHTML = hRows.length ? hRows.map((r, idx) => {
+        const st = statusLabelMap[r.status] || [r.status, 'b-gray'];
+        const domLabel = r.resolved_domain ? `${esc(r.partner_domain)} → ${esc(r.resolved_domain)}` : esc(r.partner_domain);
+        return `<tr>
+          <td>${idx + 1}</td>
+          <td><strong>${domLabel}</strong></td>
+          <td><span class="badge ${st[1]}">${esc(st[0])}</span></td>
+          <td class="num"><strong style="color:var(--brand)">${fmt(r.bot_hits)}</strong></td>
+          <td class="num">${fmt(r.human_hits)}</td>
+          <td class="num">${fmt(r.universe_pages)} 页</td>
+          <td><span class="badge b-gray">骨架 #${r.skeleton_variant} · CSS门派 #${r.css_family}</span></td>
+          <td style="color:var(--muted);font-size:12px">${esc(r.diagnosis)}</td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="8" style="text-align:center;color:#6c788e">等待实时合作站请求进入体检榜…</td></tr>';
+    } catch (_) {}
 
   } catch (err) {
     showMsg(err.message, true);
